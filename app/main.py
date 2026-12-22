@@ -1,11 +1,41 @@
 """Starts the app and joins the routes together."""
 
-from fastapi import FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
 
-app = FastAPI(title="Twiggy")
+from fastapi import FastAPI
+from starlette.routing import Route
+
+from app.api.stream_test import router as stream_test_router
+from app.mcp.server import mcp, mcp_app
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """FastAPI does not start the MCP server by itself, so it is started and stopped here."""
+    async with mcp.session_manager.run():
+        yield
+
+
+def add_website(app: FastAPI, directory: str | Path) -> None:
+    """Serves the built website. All other routes are checked first.
+
+    check_dir=False lets the app start when the website has not been built, as in tests.
+    """
+    app.frontend("/", directory=directory, check_dir=False)
+
+
+app = FastAPI(title="Twiggy", lifespan=lifespan)
 
 
 @app.get("/healthz")
 def healthz() -> dict[str, str]:
     """Says the server is up. It must not touch the database."""
     return {"status": "ok"}
+
+
+app.include_router(stream_test_router)
+# One exact path. Mounting the MCP app at "/" would hide the website.
+app.router.routes.append(Route("/mcp", endpoint=mcp_app))
+add_website(app, "web/dist")

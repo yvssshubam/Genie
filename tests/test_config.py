@@ -34,3 +34,17 @@ def test_missing_env_file_is_fine(tmp_path, monkeypatch):
 def test_missing_address_gives_a_clear_error(no_address):
     with pytest.raises(RuntimeError, match="DATABASE_URL is not set"):
         config.database_url()
+
+
+def test_allowed_hosts_include_our_address_on_vercel(monkeypatch):
+    monkeypatch.setenv("VERCEL_PROJECT_PRODUCTION_URL", "main.example")
+    monkeypatch.setenv("VERCEL_URL", "one-deployment.example")
+    hosts = config.allowed_hosts()
+    assert "main.example" in hosts
+    assert "one-deployment.example" in hosts
+
+
+def test_allowed_hosts_on_this_computer_are_only_local(monkeypatch):
+    monkeypatch.delenv("VERCEL_PROJECT_PRODUCTION_URL", raising=False)
+    monkeypatch.delenv("VERCEL_URL", raising=False)
+    assert all(host.startswith(("localhost", "127.0.0.1")) for host in config.allowed_hosts())

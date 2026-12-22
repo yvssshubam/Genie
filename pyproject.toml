@@ -6,6 +6,7 @@ requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
     "fastapi>=0.168.4",
+    "mcp>=2.4.0",
     "psycopg[binary]>=3.3.10",
     "python-dotenv>=1.2.4",
     "sqlalchemy>=2.1.10",
@@ -17,6 +18,10 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+
+# Vercel runs this after installing the Python packages. It builds the website into web/dist.
+[tool.vercel.scripts]
+build = "cd web && npm ci && npm run build"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
