@@ -1,0 +1,41 @@
+# Private to this computer: Claude Code files and planning notes
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+planning/
+
+# Dataset: kept out for now, to be decided before submission
+/data/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Build output, hosting and system files
+dist/
+build/
+coverage/
+.vercel/
+.DS_Store
+Thumbs.db
+*.log
+*.zip
