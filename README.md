@@ -1,6 +1,6 @@
 # Twiggy
 
-**Status: in progress.** Nothing here runs yet. This page is updated as each part starts working.
+**Status: in progress.** This page is updated as each part starts working.
 
 Twiggy is for people who can't decide what to eat, or don't want to read a whole menu. Genie, its web chat, is like a good waiter: say what you feel like, and it suggests up to three dishes that fit your food rules, with a true reason for each. It orders only after you say yes.
 
@@ -16,6 +16,65 @@ The AI only understands words. Ordinary code decides which dishes are allowed, p
 
 Python 3.12, FastAPI, Postgres 18 and React.
 
+## What works today
+
+| Part | Status |
+| --- | --- |
+| App starts, health check, first page | working |
+| Restaurants and dishes in the database | working |
+| Login, search, cart and orders | not built yet |
+| MCP server | not built yet |
+| Genie chat | not built yet |
+
 ## Setup
 
-Coming with the first version of the app.
+You need [uv](https://docs.astral.sh/uv/), Node 22.12 or newer, and Postgres 18. uv installs Python 3.12 if you don't have it.
+
+1. Install the packages:
+
+   ```
+   uv sync
+   cd web
+   npm ci
+   cd ..
+   ```
+
+2. Create two local databases, one for the app and one for the tests:
+
+   ```
+   createdb -h localhost -U postgres twiggy_dev
+   createdb -h localhost -U postgres twiggy_test
+   ```
+
+3. Copy `.env.example` to `.env` and put your Postgres password in it.
+
+4. Get the dataset: download [twiggy_genie_v1.zip](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip), and copy `restaurants.json`, `dishes.json` and `intents.json` from it into a folder named `data` in this project.
+
+5. Create the tables and load the dataset. It is safe to run this again:
+
+   ```
+   uv run alembic upgrade head
+   uv run python -m app.seed
+   ```
+
+6. Start the app:
+
+   ```
+   uv run uvicorn app.main:app --reload --port 8000
+   ```
+
+   In a second terminal, start the website, then open http://localhost:5173:
+
+   ```
+   cd web
+   npm run dev
+   ```
+
+## Tests
+
+```
+uv run pytest
+uv run ruff check .
+```
+
+The tests use only `twiggy_test`. They stop with an error if the database is not on this computer.

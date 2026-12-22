@@ -39,3 +39,8 @@ coverage/
 Thumbs.db
 *.log
 *.zip
+
+# Editor and local files
+.vscode/
+.idea/
+*.local

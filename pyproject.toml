@@ -1,0 +1,30 @@
+[project]
+name = "twiggy"
+version = "0.1.0"
+description = "Food delivery backend, MCP server and Genie web chat"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alembic>=1.20.1",
+    "fastapi>=0.168.4",
+    "psycopg[binary]>=3.3.10",
+    "python-dotenv>=1.2.4",
+    "sqlalchemy>=2.1.10",
+    "uvicorn>=0.58.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# E, F: mistakes. I: import order. UP: old syntax. B: likely bugs.
+select = ["E", "F", "I", "UP", "B"]
