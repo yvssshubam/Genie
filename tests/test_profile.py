@@ -100,13 +100,52 @@ def test_skipped_allergies_are_not_the_same_as_no_allergies(newcomer, browser):
         {"address_text": "x" * 301},
         {"address_text": "bad\x00text"},
         {"no_allergies": True, "allergies": ["milk"]},
-        {"lat": 12.97, "lng": 77.59},
+        {"lat": 12.97, "lng": 77.59},  # coordinates that would be ignored
+        {"point": "device"},  # no coordinates
+        {"point": "keep"},  # there is nothing to keep yet
         {"user_id": "someone-else"},
     ],
 )
 def test_a_wrong_setup_saves_nothing(newcomer, changes):
     assert set_up(newcomer, **changes).status_code == 422
     assert profile(newcomer) is None
+
+
+def test_the_setup_can_use_the_current_location(seeded, newcomer):
+    assert set_up(newcomer, city="Pune", **NEAR_PUNE).status_code == 201
+    assert profile(newcomer)["delivery_label"] == "Home, Pune"
+    assert profile(newcomer)["location_source"] == "device"
+    assert saved_point(seeded, newcomer) == (NEAR_PUNE["lat"], NEAR_PUNE["lng"])
+
+
+def test_the_setup_checks_the_location_against_the_city(newcomer):
+    assert set_up(newcomer, city="Delhi", **NEAR_PUNE).json()["code"] == "CITY_MISMATCH"
+    assert set_up(newcomer, city="Pune", **JAIPUR).json()["code"] == "OUTSIDE_DELIVERY_AREA"
+    assert profile(newcomer) is None
+
+
+def find_city(browser, place):
+    body = {"lat": place["lat"], "lng": place["lng"]}
+    return browser.post("/api/profile/nearest-city", json=body)
+
+
+def test_the_nearest_city_is_found_and_nothing_is_saved(newcomer):
+    response = find_city(newcomer, NEAR_PUNE)
+    assert (response.status_code, response.json()) == (200, {"city": "Pune"})
+    assert profile(newcomer) is None
+
+
+def test_no_city_is_near_jaipur(newcomer):
+    response = find_city(newcomer, JAIPUR)
+    assert response.status_code == 422
+    assert response.json()["code"] == "OUTSIDE_DELIVERY_AREA"
+    assert all(city in response.json()["message"] for city in CITY_POINTS)
+
+
+def test_the_nearest_city_needs_a_login_and_real_coordinates(newcomer):
+    assert find_city(new_browser(), NEAR_PUNE).status_code == 401
+    assert find_city(newcomer, {"lat": 91, "lng": 77}).status_code == 422
+    assert find_city(newcomer, {"lat": None, "lng": 77}).status_code == 422
 
 
 @pytest.mark.parametrize("body", [{"diet": "veg"}, {"city": "Pune"}])

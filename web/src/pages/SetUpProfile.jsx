@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { callServer } from '../api.js'
+import FirstPlace from '../FirstPlace.jsx'
 import { goTo } from '../navigation.js'
-import PlaceFields from '../PlaceFields.jsx'
 import Problem from '../Problem.jsx'
 import { rulesFrom, rulesToSend } from '../rules.js'
 import RulesFields from '../RulesFields.jsx'
+import { placeToSend } from '../usePlaceForm.js'
 
 // The page after sign-up. Someone who leaves it comes back here at the next login.
 export default function SetUpProfile({ choices, setProfile }) {
   const [rules, setRules] = useState(rulesFrom(null))
-  const [place, setPlace] = useState({ city: '', address_text: '' })
+  const [place, setPlace] = useState({ city: '', address_text: '', point: 'default' })
   const [problem, setProblem] = useState(null)
   const [busy, setBusy] = useState(false)
 
@@ -18,7 +19,8 @@ export default function SetUpProfile({ choices, setProfile }) {
     setBusy(true)
     setProblem(null)
     try {
-      setProfile(await callServer('POST', '/api/profile/setup', { ...rulesToSend(rules), ...place }))
+      const body = { ...rulesToSend(rules), ...placeToSend(place) }
+      setProfile(await callServer('POST', '/api/profile/setup', body))
       goTo('/')
     } catch (error) {
       setProblem(error)
@@ -29,7 +31,7 @@ export default function SetUpProfile({ choices, setProfile }) {
   return (
     <form onSubmit={save}>
       <h1>Set up your profile</h1>
-      <PlaceFields cities={choices.cities} place={place} setPlace={setPlace} />
+      <FirstPlace cities={choices.cities} place={place} setPlace={setPlace} />
       <RulesFields
         choices={choices}
         rules={rules}

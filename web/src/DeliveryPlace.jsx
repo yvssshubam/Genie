@@ -1,32 +1,26 @@
 import { useState } from 'react'
+import { readCurrentLocation } from './currentLocation.js'
 import PlaceFields from './PlaceFields.jsx'
 
 // City, address and "Use my current location", for the food rules page.
 export default function DeliveryPlace({ cities, place, setPlace }) {
   const [note, setNote] = useState('')
 
-  function noLocation() {
-    setNote('We could not get your location. The saved one stays as it is.')
-  }
-
-  // The browser asks for permission here, so this runs only when the button is tapped.
-  function readLocation() {
-    if (!navigator.geolocation) return noLocation()
+  async function findMe() {
     setNote('Finding your location...')
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setPlace((old) => ({ ...old, point: 'device', lat: coords.latitude, lng: coords.longitude }))
-        setNote('We will use your current location to measure delivery time.')
-      },
-      noLocation,
-      { timeout: 10000 },
-    )
+    const location = await readCurrentLocation()
+    if (!location) {
+      setNote('We could not get your location. The saved one stays as it is.')
+      return
+    }
+    setPlace((old) => ({ ...old, point: 'device', ...location }))
+    setNote('We will use your current location to measure delivery time.')
   }
 
   return (
     <>
       <PlaceFields cities={cities} place={place} setPlace={setPlace} />
-      <button type="button" onClick={readLocation}>
+      <button type="button" onClick={findMe}>
         Use my current location
       </button>
       <p role="status">{note}</p>

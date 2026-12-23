@@ -24,7 +24,7 @@ export default function Menu({ restaurantId }) {
       <h1>{restaurant.name}</h1>
       <p>{restaurant.summary}.</p>
       {!restaurant.is_open && <p className="problem">This restaurant is closed right now.</p>}
-      {menu.delivery_note && <p className="problem">{menu.delivery_note}</p>}
+      {menu.city_note && <p className="problem">{menu.city_note}</p>}
 
       <h2>You can order</h2>
       {menu.allergy_note && <p>{menu.allergy_note}</p>}

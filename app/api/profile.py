@@ -32,13 +32,6 @@ class FoodRules(BaseModel):
     budget: int | None = Field(default=None, ge=1, le=100_000, strict=True)
 
 
-class Setup(FoodRules):
-    """The page after sign-up. Only diet and city are required."""
-
-    city: City
-    address_text: Address = ""
-
-
 class NewPlace(BaseModel):
     """A change of place, and which point the distance is measured from.
 
@@ -64,6 +57,19 @@ class NewPlace(BaseModel):
         if self.point == "device":
             return profiles.device_point(self.city, self.lat, self.lng)
         return profiles.city_centre(self.city) if self.point == "default" else None
+
+
+class Setup(FoodRules, NewPlace):
+    """The page after sign-up. Only diet and city are required."""
+
+    point: Literal["default", "device"] = "default"
+
+
+class CurrentLocation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    lat: float = Field(ge=-90, le=90, allow_inf_nan=False)
+    lng: float = Field(ge=-180, le=180, allow_inf_nan=False)
 
 
 def show_profile(profile: Profile) -> dict:
@@ -104,10 +110,18 @@ def me(user_id: CurrentUserId) -> dict:
         return {"email": user.email, "profile": show_profile(profile) if profile else None}
 
 
+@router.post("/profile/nearest-city")
+def find_nearest_city(body: CurrentLocation, user_id: CurrentUserId) -> dict:
+    """Fills in the city on the setup page. A POST, so the coordinates are not in the address."""
+    return {"city": profiles.city_near(body.lat, body.lng)}
+
+
 @router.post("/profile/setup", status_code=201)
 def set_up_profile(body: Setup, user_id: CurrentUserId) -> dict:
+    values = body.model_dump(exclude={"point", "lat", "lng"})
+    new_point = body.checked_point()
     with transaction() as db:
-        profile = profiles.set_up_profile(db, user_id, **body.model_dump())
+        profile = profiles.set_up_profile(db, user_id, **values, point=new_point)
     return show_profile(profile)
 
 

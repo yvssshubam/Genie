@@ -49,8 +49,8 @@ def load_options(db: Session, profile: Profile, *conditions: object) -> list[Opt
     eater = eater_of(profile)
     options = []
     for dish, restaurant in db.execute(query):
-        # A city the person only looks at has no delivery point, so its centre is used to
-        # compare dishes. That time is never shown.
+        # In another city we don't know the delivery point, so that city's centre is used to
+        # compare dishes. That time is not shown yet.
         is_home = restaurant.city == profile.city
         lat, lng = (profile.lat, profile.lng) if is_home else CITY_POINTS[restaurant.city]
         km = distance_km(lat, lng, restaurant.lat, restaurant.lng)
@@ -59,10 +59,10 @@ def load_options(db: Session, profile: Profile, *conditions: object) -> list[Opt
     return options
 
 
-def delivery_note(profile: Profile, city: str) -> str | None:
+def city_note(profile: Profile, city: str, subject: str = "This restaurant is") -> str | None:
     if city == profile.city:
         return None
-    return f"Restaurants in {city} can't deliver to you in {profile.city}."
+    return f"{subject} in {city}, far from you in {profile.city}."
 
 
 def allergy_note(options: list[Option]) -> str | None:
@@ -83,7 +83,7 @@ def search_restaurants(
 ) -> SearchAnswer:
     """Finds safe dishes that fit the wishes, in the person's own city unless `city` is given."""
     city = city or profile.city
-    can_deliver = city == profile.city
+    in_your_city = city == profile.city
     in_city = load_options(db, profile, Restaurant.city == city)
 
     named, not_found, in_scope = None, None, in_city
@@ -96,7 +96,7 @@ def search_restaurants(
 
     orderable = [option for option in without_refused(in_scope, wishes) if can_order(option)]
     ranked = rank(matching(orderable, wishes), wishes.prefer)
-    matches = group_by_restaurant(ranked, can_deliver)
+    matches = group_by_restaurant(ranked, in_your_city)
 
     no_match = None
     if not ranked:
@@ -107,14 +107,14 @@ def search_restaurants(
             removed_by=why.removed_by,
             message=why.message,
             reasons=show_reasons(why.reasons),
-            alternatives=[show_dish_with_restaurant(one, can_deliver) for one in why.nearest],
+            alternatives=[show_dish_with_restaurant(one, in_your_city) for one in why.nearest],
         )
     return SearchAnswer(
         city=city,
-        can_deliver=can_deliver,
-        delivery_note=delivery_note(profile, city),
+        in_your_city=in_your_city,
+        city_note=city_note(profile, city, "These restaurants are"),
         allergy_note=allergy_note(in_city),
-        picks=[show_dish_with_restaurant(option, can_deliver) for option in pick_dishes(ranked)],
+        picks=[show_dish_with_restaurant(option, in_your_city) for option in pick_dishes(ranked)],
         restaurants=matches[:MAX_RESTAURANTS],
         restaurant_count=len(matches),
         named_restaurant=show_restaurant(named) if named else None,
@@ -123,7 +123,7 @@ def search_restaurants(
     )
 
 
-def group_by_restaurant(ranked: list[Option], can_deliver: bool) -> list[RestaurantMatch]:
+def group_by_restaurant(ranked: list[Option], in_your_city: bool) -> list[RestaurantMatch]:
     """The restaurant with the best dish comes first."""
     groups: dict[str, list[Option]] = {}
     for option in ranked:
@@ -132,7 +132,7 @@ def group_by_restaurant(ranked: list[Option], can_deliver: bool) -> list[Restaur
         RestaurantMatch(
             restaurant=show_restaurant(group[0].restaurant),
             dishes=[
-                show_dish(option, can_deliver)
+                show_dish(option, in_your_city)
                 for option in pick_dishes(group, limit=DISHES_PER_RESTAURANT)
             ],
             match_count=len(group),
@@ -167,7 +167,7 @@ def get_menu(db: Session, profile: Profile, restaurant_id: str, wishes: Wishes) 
     if not options:
         raise AppError(404, "RESTAURANT_NOT_FOUND", "We can't find this restaurant.")
     restaurant = options[0].restaurant
-    can_deliver = restaurant.city == profile.city
+    in_your_city = restaurant.city == profile.city
 
     ranked = rank(matching(without_refused(options, wishes), wishes), wishes.prefer)
     orderable = [option for option in ranked if can_order(option)]
@@ -175,13 +175,13 @@ def get_menu(db: Session, profile: Profile, restaurant_id: str, wishes: Wishes) 
     picks = pick_dishes(orderable) if wishes.has_filter() else []
     return MenuAnswer(
         restaurant=show_restaurant(restaurant),
-        can_deliver=can_deliver,
-        delivery_note=delivery_note(profile, restaurant.city),
+        in_your_city=in_your_city,
+        city_note=city_note(profile, restaurant.city),
         allergy_note=allergy_note(options),
-        picks=[show_dish_with_restaurant(option, can_deliver) for option in picks],
-        dishes=[show_dish(option, can_deliver) for option in orderable],
+        picks=[show_dish_with_restaurant(option, in_your_city) for option in picks],
+        dishes=[show_dish(option, in_your_city) for option in orderable],
         blocked_dishes=[
-            show_blocked_dish(option, why_blocked(option), can_deliver) for option in blocked
+            show_blocked_dish(option, why_blocked(option), in_your_city) for option in blocked
         ],
     )
 

@@ -37,7 +37,7 @@ class DishInfo(BaseModel):
     allergens: list[str]
     tags: list[str]  # our own labels, not the restaurant's
     rating: float
-    eta_minutes: int | None  # None when the restaurant can't deliver to this person
+    eta_minutes: int | None  # None in another city than the person's own
 
 
 class DishWithRestaurant(DishInfo):
@@ -74,8 +74,8 @@ class NoMatch(BaseModel):
 
 class SearchAnswer(BaseModel):
     city: str
-    can_deliver: bool
-    delivery_note: str | None
+    in_your_city: bool
+    city_note: str | None  # set when this is not the person's own city
     allergy_note: str | None
     picks: list[DishWithRestaurant]  # 0 to 3 different dishes, the best first
     restaurants: list[RestaurantMatch]
@@ -87,8 +87,8 @@ class SearchAnswer(BaseModel):
 
 class MenuAnswer(BaseModel):
     restaurant: RestaurantInfo
-    can_deliver: bool
-    delivery_note: str | None
+    in_your_city: bool
+    city_note: str | None  # set when this is not the person's own city
     allergy_note: str | None
     picks: list[DishWithRestaurant]  # only filled when a filter was given
     dishes: list[DishInfo]
@@ -129,20 +129,20 @@ def dish_values(dish: Dish, eta_minutes: float | None) -> dict:
     }
 
 
-def show_dish(option: Option, can_deliver: bool) -> DishInfo:
-    return DishInfo(**dish_values(option.dish, option.eta_minutes if can_deliver else None))
+def show_dish(option: Option, in_your_city: bool) -> DishInfo:
+    return DishInfo(**dish_values(option.dish, option.eta_minutes if in_your_city else None))
 
 
-def show_dish_with_restaurant(option: Option, can_deliver: bool) -> DishWithRestaurant:
+def show_dish_with_restaurant(option: Option, in_your_city: bool) -> DishWithRestaurant:
     return DishWithRestaurant(
-        **dish_values(option.dish, option.eta_minutes if can_deliver else None),
+        **dish_values(option.dish, option.eta_minutes if in_your_city else None),
         restaurant=show_restaurant(option.restaurant),
     )
 
 
-def show_blocked_dish(option: Option, reasons: list[Reason], can_deliver: bool) -> BlockedDish:
+def show_blocked_dish(option: Option, reasons: list[Reason], in_your_city: bool) -> BlockedDish:
     return BlockedDish(
-        **dish_values(option.dish, option.eta_minutes if can_deliver else None),
+        **dish_values(option.dish, option.eta_minutes if in_your_city else None),
         reasons=show_reasons(reasons),
     )
 

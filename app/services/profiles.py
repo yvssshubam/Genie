@@ -22,8 +22,8 @@ def city_centre(city: str) -> Point:
     return Point(*CITY_POINTS[city], "default")
 
 
-def device_point(city: str, lat: float, lng: float) -> Point:
-    """Checks a current location against the picked city. The server never picks one itself."""
+def city_near(lat: float, lng: float) -> str:
+    """The city a current location is in. Nothing is saved here."""
     found = nearest_city(lat, lng)
     if found is None:
         *first_cities, last_city = CITY_POINTS
@@ -33,6 +33,12 @@ def device_point(city: str, lat: float, lng: float) -> Point:
             f"Twiggy delivers only in {', '.join(first_cities)} and {last_city}. "
             "Pick one of these to look around.",
         )
+    return found
+
+
+def device_point(city: str, lat: float, lng: float) -> Point:
+    """Checks a current location against the city on the form, and never changes that city."""
+    found = city_near(lat, lng)
     if found != city:
         raise AppError(
             409,
@@ -114,6 +120,7 @@ def set_up_profile(
     allergies: list[str],
     budget: int | None,
     address_text: str,
+    point: Point,
 ) -> Profile:
     """Saves the first profile. Later changes go through the two functions below."""
     # There may be no profile row to lock yet, so the user row is locked instead.
@@ -131,7 +138,7 @@ def set_up_profile(
         "budget": budget,
         "city": city,
         "address_text": address_text or None,
-        **city_centre(city)._asdict(),
+        **point._asdict(),
     }
     if profile is None:
         profile = Profile(user_id=user_id, version=1, **values)

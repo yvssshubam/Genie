@@ -266,10 +266,10 @@ def test_restaurant_name_with_no_match_at_all(db):
 def test_looking_at_another_city(db):
     answer = search(db, person("Hyderabad"), city="Mumbai", query="biryani")
     assert answer.city == "Mumbai"
-    assert answer.can_deliver is False
-    assert "Hyderabad" in answer.delivery_note
+    assert answer.in_your_city is False
+    assert answer.city_note == "These restaurants are in Mumbai, far from you in Hyderabad."
     assert answer.picks and all(pick.eta_minutes is None for pick in answer.picks)
-    assert search(db).can_deliver is True
+    assert (search(db).in_your_city, search(db).city_note) == (True, None)
 
 
 def test_time_is_measured_from_the_persons_own_point(db):
@@ -315,7 +315,8 @@ def test_menu_of_a_closed_restaurant_has_nothing_to_order(db):
 
 def test_menu_in_another_city_is_readable(db):
     menu = get_menu(db, person("Hyderabad"), "R001", Wishes())
-    assert menu.can_deliver is False
+    assert menu.in_your_city is False
+    assert menu.city_note == "This restaurant is in Bengaluru, far from you in Hyderabad."
     assert menu.dishes and menu.dishes[0].eta_minutes is None
 
 
