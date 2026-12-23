@@ -1,0 +1,113 @@
+"""The logged-in person's food rules and delivery place."""
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+from app.api.visitor import CurrentUserId, check_origin
+from app.db.models import Profile, User
+from app.db.session import transaction
+from app.policy.food_rules import ALLERGENS, DIETS
+from app.policy.location import CITY_POINTS
+from app.services import profiles
+
+router = APIRouter(prefix="/api", dependencies=[Depends(check_origin)])
+
+# Postgres can't save the character \x00, so it is refused here.
+Address = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=300, pattern=r"^[^\x00]*$"),
+]
+AllergyText = Annotated[str, StringConstraints(max_length=100, pattern=r"^[^\x00]*$")]
+
+
+class Place(BaseModel):
+    """Where to deliver, and which point the distance is measured from."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    city: Literal[tuple(CITY_POINTS)]
+    address_text: Address
+    point: Literal["default", "device"]
+    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    lng: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def coordinates_belong_to_a_device_point(self) -> "Place":
+        needed = self.point == "device"
+        if (self.lat is not None) != needed or (self.lng is not None) != needed:
+            raise ValueError("lat and lng are needed for a device point, and only then")
+        return self
+
+    def checked_point(self) -> profiles.Point:
+        if self.point == "device":
+            return profiles.device_point(self.city, self.lat, self.lng)
+        return profiles.city_centre(self.city)
+
+
+class NewPlace(Place):
+    """A change of place. "keep" leaves the saved point as it is."""
+
+    point: Literal["default", "device", "keep"]
+
+
+class FoodRules(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    diet: Literal[tuple(DIETS)]
+    no_allergies: bool
+    allergies: list[AllergyText] = Field(default=[], max_length=30)
+    budget: int | None = Field(default=None, ge=1, le=100_000, strict=True)
+
+
+def show_profile(profile: Profile) -> dict:
+    """What the website may see. The coordinates are left out: no page needs them."""
+    is_default = profile.location_source == "default"
+    return {
+        "version": profile.version,
+        "diet": profile.diet,
+        "allergens": profile.allergens,
+        "other_allergies": profile.other_allergies,
+        "budget": profile.budget,
+        "food_rules_done": profile.diet is not None and profile.allergens is not None,
+        "city": profile.city,
+        "address_text": profile.address_text,
+        "location_source": profile.location_source,
+        "delivery_label": f"Home, {profile.city}",
+        "delivery_note": (
+            f"Delivery time is measured from the centre of {profile.city}." if is_default else None
+        ),
+    }
+
+
+@router.get("/choices")
+def choices() -> dict:
+    """What the forms offer. Anyone may see it."""
+    return {
+        "cities": list(CITY_POINTS),
+        "diets": [{"value": value, "label": label} for value, label in DIETS.items()],
+        "allergens": [{"value": value, "label": label} for value, label in ALLERGENS.items()],
+    }
+
+
+@router.get("/me")
+def me(user_id: CurrentUserId) -> dict:
+    with transaction() as db:
+        user = db.get_one(User, user_id)
+        return {"email": user.email, "profile": show_profile(profiles.get_profile(db, user_id))}
+
+
+@router.put("/profile/food-rules")
+def save_food_rules(body: FoodRules, user_id: CurrentUserId) -> dict:
+    with transaction() as db:
+        profile = profiles.save_food_rules(db, user_id, **body.model_dump())
+    return show_profile(profile)
+
+
+@router.put("/profile/location")
+def save_location(body: NewPlace, user_id: CurrentUserId) -> dict:
+    new_point = None if body.point == "keep" else body.checked_point()
+    with transaction() as db:
+        profile = profiles.save_location(db, user_id, body.city, body.address_text, new_point)
+    return show_profile(profile)

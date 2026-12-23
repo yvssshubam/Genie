@@ -44,6 +44,13 @@ def test_allowed_hosts_include_our_address_on_vercel(monkeypatch):
     assert "one-deployment.example" in hosts
 
 
+def test_on_vercel_only_our_own_address_may_send_changes(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_PROJECT_PRODUCTION_URL", "main.example")
+    monkeypatch.setenv("VERCEL_URL", "one-deployment.example")
+    assert config.allowed_origins() == ["https://main.example", "https://one-deployment.example"]
+
+
 def test_allowed_hosts_on_this_computer_are_only_local(monkeypatch):
     monkeypatch.delenv("VERCEL_PROJECT_PRODUCTION_URL", raising=False)
     monkeypatch.delenv("VERCEL_URL", raising=False)

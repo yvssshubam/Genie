@@ -5,8 +5,54 @@ body {
   background: #fff;
 }
 
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #ddd;
+}
+
+header span {
+  flex: 1;
+}
+
 main {
-  max-width: 40rem;
-  margin: 4rem auto;
+  max-width: 32rem;
+  margin: 2rem auto;
   padding: 0 1rem;
+}
+
+label {
+  display: block;
+  margin: 1rem 0;
+}
+
+label.choice {
+  margin: 0.5rem 0;
+}
+
+input:not([type='radio'], [type='checkbox']),
+select {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.5rem;
+  font: inherit;
+}
+
+fieldset {
+  margin: 1rem 0;
+  border: 1px solid #ddd;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+}
+
+.problem {
+  color: #b00020;
 }

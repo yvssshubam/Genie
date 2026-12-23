@@ -24,15 +24,28 @@ def database_url() -> str:
     return url
 
 
+def on_vercel() -> bool:
+    """Vercel sets VERCEL=1 by itself."""
+    return os.environ.get("VERCEL") == "1"
+
+
+def our_vercel_hosts() -> list[str]:
+    """The main address of the site and the address of this deployment. Vercel sets both."""
+    names = ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL")
+    return [host for name in names if (host := os.environ.get(name))]
+
+
 def allowed_hosts() -> list[str]:
     """The hostnames that may call /mcp: this computer, and our own address on Vercel.
 
-    Vercel sets both variables by itself. The first is the main address of the site, the
-    second is the address of one deployment. ":*" means any port.
+    ":*" means any port.
     """
-    hosts = ["localhost", "localhost:*", "127.0.0.1", "127.0.0.1:*"]
-    for name in ("VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL"):
-        host = os.environ.get(name)
-        if host:
-            hosts.append(host)
-    return hosts
+    return ["localhost", "localhost:*", "127.0.0.1", "127.0.0.1:*", *our_vercel_hosts()]
+
+
+def allowed_origins() -> list[str]:
+    """The websites whose pages may send changes: only our own."""
+    if on_vercel():
+        return [f"https://{host}" for host in our_vercel_hosts()]
+    # 5173 is the website while developing, 8000 is the built website.
+    return [f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (5173, 8000)]

@@ -7,6 +7,9 @@ from pathlib import Path
 from fastapi import FastAPI
 from starlette.routing import Route
 
+from app.api.auth import router as auth_router
+from app.api.errors import add_error_handlers
+from app.api.profile import router as profile_router
 from app.api.stream_test import router as stream_test_router
 from app.mcp.server import mcp, mcp_app
 
@@ -35,6 +38,9 @@ def healthz() -> dict[str, str]:
     return {"status": "ok"}
 
 
+add_error_handlers(app)
+app.include_router(auth_router)
+app.include_router(profile_router)
 app.include_router(stream_test_router)
 # One exact path. Mounting the MCP app at "/" would hide the website.
 app.router.routes.append(Route("/mcp", endpoint=mcp_app))

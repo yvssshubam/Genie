@@ -1,6 +1,9 @@
 """Database tables."""
 
-from sqlalchemy import CheckConstraint, ForeignKey, MetaData, String, true
+from datetime import datetime
+from uuid import UUID, uuid4
+
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, MetaData, String, func, true
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -16,6 +19,7 @@ class Base(DeclarativeBase):
             "pk": "pk_%(table_name)s",
         }
     )
+    type_annotation_map = {datetime: DateTime(timezone=True)}
 
 
 class Restaurant(Base):
@@ -54,3 +58,60 @@ class Dish(Base):
     prep_minutes: Mapped[int]
     rating: Mapped[float]
     available: Mapped[bool] = mapped_column(server_default=true())  # ours, not in the dataset
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    email: Mapped[str] = mapped_column(unique=True)  # saved in small letters
+    password_hash: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Profile(Base):
+    """One person's food rules and delivery place."""
+
+    __tablename__ = "profiles"
+    __table_args__ = (
+        CheckConstraint("diet IN ('veg', 'eggetarian', 'jain', 'nonveg')", name="diet"),
+        CheckConstraint("budget > 0", name="budget"),
+        CheckConstraint("location_source IN ('default', 'device')", name="location_source"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    version: Mapped[int] = mapped_column(server_default="1")  # goes up on every change
+
+    # Empty (NULL) means the person has not chosen yet. An empty allergen list means "none".
+    diet: Mapped[str | None]
+    allergens: Mapped[list[str] | None] = mapped_column(ARRAY(String))
+    other_allergies: Mapped[list[str]] = mapped_column(ARRAY(String), server_default="{}")
+    budget: Mapped[int | None]  # whole rupees for one order
+
+    # Private: never log these or send them to an AI.
+    city: Mapped[str]
+    address_text: Mapped[str]
+    lat: Mapped[float]
+    lng: Mapped[float]
+    location_source: Mapped[str]  # "default" is the middle of the city
+
+
+class LoginSession(Base):
+    """One logged-in browser. Named so it is not confused with SQLAlchemy's Session."""
+
+    __tablename__ = "sessions"
+
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+
+
+class RateLimit(Base):
+    """How often something was tried since window_start."""
+
+    __tablename__ = "rate_limits"
+
+    key: Mapped[str] = mapped_column(primary_key=True)  # a hash, never an email or IP address
+    window_start: Mapped[datetime]
+    count: Mapped[int]
