@@ -95,6 +95,24 @@ class MenuAnswer(BaseModel):
     blocked_dishes: list[BlockedDish]
 
 
+class CartLine(DishInfo):
+    quantity: int
+    line_total: int
+    reasons: list[ReasonInfo]  # why it can't be ordered now; empty when it can
+
+
+class CartAnswer(BaseModel):
+    version: int  # goes up on every change
+    restaurant: RestaurantInfo | None  # None: the cart is empty
+    items: list[CartLine]
+    item_count: int
+    total: int  # whole rupees, from the prices in the database
+    can_order: bool  # not empty, and nothing in it is blocked
+    city_note: str | None  # set when the restaurant is not in the person's own city
+    allergy_note: str | None
+    avoid_allergens: list[str]  # said in the chat, on top of the profile
+
+
 class RestaurantList(BaseModel):
     city: str
     restaurants: list[RestaurantInfo]
@@ -143,6 +161,17 @@ def show_dish_with_restaurant(option: Option, in_your_city: bool) -> DishWithRes
 def show_blocked_dish(option: Option, reasons: list[Reason], in_your_city: bool) -> BlockedDish:
     return BlockedDish(
         **dish_values(option.dish, option.eta_minutes if in_your_city else None),
+        reasons=show_reasons(reasons),
+    )
+
+
+def show_cart_line(
+    option: Option, quantity: int, reasons: list[Reason], in_your_city: bool
+) -> CartLine:
+    return CartLine(
+        **dish_values(option.dish, option.eta_minutes if in_your_city else None),
+        quantity=quantity,
+        line_total=option.dish.price * quantity,
         reasons=show_reasons(reasons),
     )
 

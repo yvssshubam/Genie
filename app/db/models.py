@@ -97,6 +97,31 @@ class Profile(Base):
     location_source: Mapped[str]  # "default" is the middle of the city
 
 
+class Cart(Base):
+    """One person's cart. The row stays when it is empty, so the version never starts again."""
+
+    __tablename__ = "carts"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), unique=True)
+    version: Mapped[int] = mapped_column(server_default="1")  # goes up on every change
+    restaurant_id: Mapped[str | None] = mapped_column(ForeignKey("restaurants.id"))  # NULL: empty
+    # Allergies said in the chat. They are added to the profile's own, never used instead of them.
+    avoid_allergens: Mapped[list[str]] = mapped_column(ARRAY(String), server_default="{}")
+
+
+class CartItem(Base):
+    """One dish in a cart. The price is not saved here: it always comes from the dish."""
+
+    __tablename__ = "cart_items"
+    __table_args__ = (CheckConstraint("quantity BETWEEN 1 AND 50", name="quantity"),)
+
+    cart_id: Mapped[UUID] = mapped_column(ForeignKey("carts.id"), primary_key=True)
+    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
+    quantity: Mapped[int]
+    added_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class LoginSession(Base):
     """One logged-in browser. Named so it is not confused with SQLAlchemy's Session."""
 

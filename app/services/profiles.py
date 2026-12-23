@@ -9,6 +9,7 @@ from app.db.models import Profile, User
 from app.policy.food_rules import sort_allergies
 from app.policy.location import CITY_POINTS, nearest_city
 from app.policy.safety import Eater
+from app.services.cart_rows import cart_city, lock_cart, save_quantities
 from app.services.errors import AppError
 
 
@@ -172,12 +173,35 @@ def save_food_rules(
 
 
 def save_location(
-    db: Session, user_id: UUID, city: str, address_text: str, new_point: Point | None
+    db: Session,
+    user_id: UUID,
+    city: str,
+    address_text: str,
+    new_point: Point | None,
+    clear_cart: bool = False,
 ) -> Profile:
     """Without a new point, the saved one is kept. In a new city it can't be: use the centre."""
     profile = lock_profile(db, user_id)
-    if new_point is None and city != profile.city:
-        new_point = city_centre(city)
+    if city != profile.city:
+        leave_cart_behind(db, user_id, city, clear_cart)
+        new_point = new_point or city_centre(city)
     point_values = new_point._asdict() if new_point else {}
     change_profile(profile, city=city, address_text=address_text or None, **point_values)
     return profile
+
+
+def leave_cart_behind(db: Session, user_id: UUID, new_city: str, clear_cart: bool) -> None:
+    """Food from another city than the new one is cleared, but only after a yes."""
+    cart = lock_cart(db, user_id)
+    old_city = cart_city(db, cart)
+    if old_city in (None, new_city):  # empty, or food that is already from the new city
+        return
+    if not clear_cart:
+        raise AppError(
+            409,
+            "CART_FROM_OTHER_CITY",
+            f"Your cart is from {old_city}. Clear it and switch to {new_city}?",
+            cart_city=old_city,
+            new_city=new_city,
+        )
+    save_quantities(db, cart, None, {})

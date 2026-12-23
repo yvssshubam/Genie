@@ -263,6 +263,20 @@ def test_the_version_goes_up_on_every_real_change(browser):
     assert profile(browser)["version"] == 4
 
 
+def test_every_change_of_place_raises_the_version(browser):
+    """A preview remembers this version, so any change of place will cancel it."""
+    versions = [profile(browser)["version"]]
+    for place in (
+        {"address_text": "14 MG Road"},
+        {"city": "Pune"},
+        {"city": "Pune", **NEAR_PUNE},
+        {"city": "Pune", "point": "default"},
+    ):
+        assert save_place(browser, **place).status_code == 200
+        versions.append(profile(browser)["version"])
+    assert versions == [1, 2, 3, 4, 5]
+
+
 # One person at a time
 
 

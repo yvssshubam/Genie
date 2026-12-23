@@ -59,9 +59,10 @@ function RulesForm({ choices, profile, setProfile }) {
 function PlaceForm({ choices, profile, setProfile }) {
   const [done, setDone] = useState(false)
   const start = { city: profile.city, address_text: profile.address_text ?? '', point: 'keep' }
-  const form = usePlaceForm(start, async (place) => {
+  const form = usePlaceForm(start, async (place, clearCart) => {
     setDone(false)
-    setProfile(await callServer('PUT', '/api/profile/location', placeToSend(place)))
+    const body = { ...placeToSend(place), clear_cart: clearCart }
+    setProfile(await callServer('PUT', '/api/profile/location', body))
     setDone(true)
   })
 
@@ -74,7 +75,11 @@ function PlaceForm({ choices, profile, setProfile }) {
         setPlace={form.setPlace}
       />
       <p>{profile.delivery_note ?? 'Delivery time is measured from your saved location.'}</p>
-      <Problem problem={form.problem} onAnswerCity={form.answerCity} />
+      <Problem
+        problem={form.problem}
+        onAnswerCity={form.answerCity}
+        onAnswerClearCart={form.answerClearCart}
+      />
       <button disabled={form.busy}>Save delivery place</button>
       <p role="status">{done && 'Delivery place saved.'}</p>
     </form>

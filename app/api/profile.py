@@ -59,6 +59,10 @@ class NewPlace(BaseModel):
         return profiles.city_centre(self.city) if self.point == "default" else None
 
 
+class ChangedPlace(NewPlace):
+    clear_cart: bool = Field(default=False, strict=True)  # the yes to "Clear it and switch?"
+
+
 class Setup(FoodRules, NewPlace):
     """The page after sign-up. Only diet and city are required."""
 
@@ -133,8 +137,10 @@ def save_food_rules(body: FoodRules, user_id: CurrentUserId) -> dict:
 
 
 @router.put("/profile/location")
-def save_location(body: NewPlace, user_id: CurrentUserId) -> dict:
+def save_location(body: ChangedPlace, user_id: CurrentUserId) -> dict:
     new_point = body.checked_point()
     with transaction() as db:
-        profile = profiles.save_location(db, user_id, body.city, body.address_text, new_point)
+        profile = profiles.save_location(
+            db, user_id, body.city, body.address_text, new_point, body.clear_cart
+        )
     return show_profile(profile)

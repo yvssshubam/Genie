@@ -24,6 +24,7 @@ from app.services.answers import (
     show_reasons,
     show_restaurant,
 )
+from app.services.cart_rows import chat_allergies
 from app.services.errors import AppError
 from app.services.no_match import can_order, explain_no_match
 from app.services.profiles import eater_of
@@ -39,7 +40,10 @@ SOLD_OUT = Reason(Status.UNSAFE, "DISH_UNAVAILABLE", "This dish is not available
 
 
 def load_options(db: Session, profile: Profile, *conditions: object) -> list[Option]:
-    """Every dish that fits the conditions, checked against this person's food rules."""
+    """Every dish that fits the conditions, checked against this person's food rules.
+
+    Allergies said in the chat count too, so nothing is offered that the cart would refuse.
+    """
     query = (
         select(Dish, Restaurant)
         .join(Restaurant, Dish.restaurant_id == Restaurant.id)
@@ -47,6 +51,7 @@ def load_options(db: Session, profile: Profile, *conditions: object) -> list[Opt
         .options(NO_DESCRIPTION)
     )
     eater = eater_of(profile)
+    avoid_allergens = chat_allergies(db, profile.user_id)
     options = []
     for dish, restaurant in db.execute(query):
         # In another city we don't know the delivery point, so that city's centre is used to
@@ -54,7 +59,7 @@ def load_options(db: Session, profile: Profile, *conditions: object) -> list[Opt
         is_home = restaurant.city == profile.city
         lat, lng = (profile.lat, profile.lng) if is_home else CITY_POINTS[restaurant.city]
         km = distance_km(lat, lng, restaurant.lat, restaurant.lng)
-        verdict = check_dish([eater], [], dish)
+        verdict = check_dish([eater], avoid_allergens, dish)
         options.append(Option(dish, restaurant, eta_minutes(dish.prep_minutes, km), verdict))
     return options
 
