@@ -5,7 +5,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.db.models import Profile, User
+from app.db.models import Cart, Profile, User
 from app.policy.food_rules import sort_allergies
 from app.policy.location import CITY_POINTS, nearest_city
 from app.policy.safety import Eater
@@ -181,18 +181,20 @@ def save_location(
     clear_cart: bool = False,
 ) -> Profile:
     """Without a new point, the saved one is kept. In a new city it can't be: use the centre."""
+    # The cart is locked before the profile here and in give_address. Two requests that lock them
+    # in a different order could wait for each other forever.
+    cart = lock_cart(db, user_id)
     profile = lock_profile(db, user_id)
     if city != profile.city:
-        leave_cart_behind(db, user_id, city, clear_cart)
+        leave_cart_behind(db, cart, city, clear_cart)
         new_point = new_point or city_centre(city)
     point_values = new_point._asdict() if new_point else {}
     change_profile(profile, city=city, address_text=address_text or None, **point_values)
     return profile
 
 
-def leave_cart_behind(db: Session, user_id: UUID, new_city: str, clear_cart: bool) -> None:
+def leave_cart_behind(db: Session, cart: Cart, new_city: str, clear_cart: bool) -> None:
     """Food from another city than the new one is cleared, but only after a yes."""
-    cart = lock_cart(db, user_id)
     old_city = cart_city(db, cart)
     if old_city in (None, new_city):  # empty, or food that is already from the new city
         return

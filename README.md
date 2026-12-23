@@ -28,9 +28,10 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Safety rules: is this dish allowed for this person? | working; menus and search use them |
 | Restaurant list and menus, with blocked dishes and the reason | working on a local computer |
 | Search by dish, cuisine, price, time, spice and rating | working in code and tests; no page or tool uses it yet |
-| Cart page: see the cart, clear it, and remove allergies that were said in the chat | working on a local computer |
+| Cart page: see the cart, preview the order, clear the cart, and remove allergies that were said in the chat | working on a local computer |
 | Adding, removing and swapping dishes, with safety checks | working in code and tests; no page or tool uses it yet |
-| Orders | not built yet |
+| Order preview, approval page, order page with status and Cancel | working on a local computer |
+| Exactly one order per preview, and only after a person's yes | working in code and tests, also with 50 requests at once |
 | MCP server at `/mcp` | answers with one placeholder tool; the eight real tools are not built yet |
 | Genie chat | not built yet |
 

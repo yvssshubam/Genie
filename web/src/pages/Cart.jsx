@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { callServer } from '../api.js'
 import Link from '../Link.jsx'
+import { goTo } from '../navigation.js'
 import Problem from '../Problem.jsx'
 
 export default function Cart() {
@@ -27,6 +28,18 @@ export default function Cart() {
     } catch (error) {
       setProblem(error)
     } finally {
+      setBusy(false)
+    }
+  }
+
+  async function previewOrder() {
+    setBusy(true)
+    setProblem(null)
+    try {
+      const preview = await callServer('POST', '/api/previews')
+      goTo(`/approve/${preview.confirmation_id}`)
+    } catch (error) {
+      setProblem(error)
       setBusy(false)
     }
   }
@@ -68,6 +81,9 @@ export default function Cart() {
           <p>
             <strong>Total: ₹{cart.total}</strong>
           </p>
+          <button type="button" disabled={busy || !cart.can_order} onClick={previewOrder}>
+            Preview order
+          </button>{' '}
           <button type="button" disabled={busy} onClick={() => change('/api/cart/clear')}>
             Clear cart
           </button>

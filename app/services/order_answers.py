@@ -1,0 +1,78 @@
+"""What previews and orders give back, to the website and to the MCP tools.
+
+PreviewAnswer and OrderAnswer may go to an AI, so they hold only a label for the place.
+The full address is only in PreviewPage and OrderPage, for the person's own web page.
+"""
+
+from datetime import datetime
+
+from pydantic import BaseModel
+
+from app.policy.approval import REASON_IN_WORDS
+from app.services.answers import ReasonInfo
+
+
+class OrderLine(BaseModel):
+    dish_id: str
+    name: str
+    price: int
+    quantity: int
+    line_total: int
+
+
+class ApprovalInfo(BaseModel):
+    required: bool
+    reasons: list[ReasonInfo]  # empty for a normal order
+    url: str | None  # the page where the person says yes. None for a test token
+
+
+class PreviewAnswer(BaseModel):
+    confirmation_id: str
+    restaurant_id: str
+    restaurant_name: str
+    city: str
+    items: list[OrderLine]
+    total: int  # whole rupees
+    eta_minutes: int
+    deliver_to: str  # such as "Home, Pune"
+    notes: list[str]  # tell the person all of these
+    question: str | None  # the person must answer this on the approval page first
+    approval: ApprovalInfo
+    expires_at: datetime
+
+
+class PreviewPage(PreviewAnswer):
+    """Only for the approval page of the logged-in person."""
+
+    address_text: str | None
+    order_id: str | None  # set when this preview was ordered
+    replaced_by: str | None  # the new preview, made when the address was given
+    problem: ReasonInfo | None  # why it can't be ordered any more
+
+
+class OrderAnswer(BaseModel):
+    order_id: str
+    status: str
+    can_cancel: bool
+    restaurant_id: str
+    restaurant_name: str
+    city: str
+    items: list[OrderLine]
+    total: int
+    eta_minutes: int  # counted from placed_at
+    deliver_to: str
+    placed_at: datetime
+
+
+class PlacedOrder(OrderAnswer):
+    already_placed: bool  # the same confirmation id was sent again
+
+
+class OrderPage(OrderAnswer):
+    """Only for the order page of the logged-in person."""
+
+    address_text: str
+
+
+def show_approval_reasons(codes: list[str]) -> list[ReasonInfo]:
+    return [ReasonInfo(code=code, message=REASON_IN_WORDS[code]) for code in codes]

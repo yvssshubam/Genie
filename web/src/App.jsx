@@ -3,11 +3,13 @@ import { callServer } from './api.js'
 import Header from './Header.jsx'
 import Link from './Link.jsx'
 import { goTo, usePath } from './navigation.js'
+import Approve from './pages/Approve.jsx'
 import Cart from './pages/Cart.jsx'
 import FoodRules from './pages/FoodRules.jsx'
 import Home from './pages/Home.jsx'
 import LogIn from './pages/LogIn.jsx'
 import Menu from './pages/Menu.jsx'
+import Order from './pages/Order.jsx'
 import Restaurants from './pages/Restaurants.jsx'
 import SetUpProfile from './pages/SetUpProfile.jsx'
 import SignUp from './pages/SignUp.jsx'
@@ -72,7 +74,8 @@ export default function App() {
         />
       )
     }
-    if (path === '/cart' || path === '/restaurants' || path.startsWith('/restaurants/')) {
+    const [, section, id] = path.split('/')
+    if (['cart', 'restaurants', 'approve', 'orders'].includes(section)) {
       if (!user) return <LogIn loadUser={loadUser} />
       if (!user.profile) {
         return (
@@ -82,9 +85,11 @@ export default function App() {
         )
       }
       if (path === '/cart') return <Cart />
-      const restaurantId = path.split('/')[2]
-      // The key makes a new page for each restaurant, so an old menu is never shown.
-      return restaurantId ? <Menu key={restaurantId} restaurantId={restaurantId} /> : <Restaurants />
+      if (path === '/restaurants') return <Restaurants />
+      // The key makes a new page for each id, so an old menu or order is never shown.
+      if (section === 'restaurants' && id) return <Menu key={id} restaurantId={id} />
+      if (section === 'approve' && id) return <Approve key={id} previewId={id} loadUser={loadUser} />
+      if (section === 'orders' && id) return <Order key={id} orderId={id} />
     }
     return (
       <p>

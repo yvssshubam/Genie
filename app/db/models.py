@@ -4,7 +4,7 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, MetaData, String, func, true
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -120,6 +120,89 @@ class CartItem(Base):
     dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
     quantity: Mapped[int]
     added_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Preview(Base):
+    """An exact copy of an order that was shown and not placed yet. Its id is the confirmation id.
+
+    A row is never changed, except to say which preview came in its place.
+    """
+
+    __tablename__ = "previews"
+    __table_args__ = (
+        CheckConstraint("(question IS NULL) = (address_text IS NOT NULL)", name="question"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    cart_id: Mapped[UUID] = mapped_column(ForeignKey("carts.id"))
+    # Any change to the cart, the food rules or the place raises a version. Then this is refused.
+    cart_version: Mapped[int]
+    profile_version: Mapped[int]
+    # Copies, with no link to the menu: a menu may change later.
+    restaurant_id: Mapped[str]
+    restaurant_name: Mapped[str]
+    city: Mapped[str]  # of the restaurant, and so of the delivery
+    items: Mapped[list[dict]] = mapped_column(JSONB)
+    total: Mapped[int]  # whole rupees
+    prep_minutes: Mapped[int]  # cooking time of the slowest dish
+    eta_minutes: Mapped[int]  # cooking and the trip
+    notes: Mapped[list[str]] = mapped_column(ARRAY(String))
+    approval_reasons: Mapped[list[str]] = mapped_column(ARRAY(String))
+    # Private: never log it or send it to an AI. NULL: the question must be answered first.
+    address_text: Mapped[str | None]
+    deliver_to: Mapped[str]  # a label without the address, such as "Home, Pune"
+    question: Mapped[str | None]
+    replaced_by: Mapped[UUID | None] = mapped_column(ForeignKey("previews.id"))
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+
+
+class Approval(Base):
+    """A person's yes to one preview. Only our website writes it, never a tool or an AI."""
+
+    __tablename__ = "approvals"
+    __table_args__ = (CheckConstraint("method IN ('page', 'button', 'typed')", name="method"),)
+
+    preview_id: Mapped[UUID] = mapped_column(ForeignKey("previews.id"), primary_key=True)
+    amount: Mapped[int]
+    reasons: Mapped[list[str]] = mapped_column(ARRAY(String))  # what the person was warned about
+    method: Mapped[str]
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class Order(Base):
+    """A placed order. It keeps its own copy of everything, so nothing can change it later."""
+
+    __tablename__ = "orders"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    # Unique: the last guard against a double order. One preview can make one order.
+    preview_id: Mapped[UUID] = mapped_column(ForeignKey("previews.id"), unique=True)
+    restaurant_id: Mapped[str]
+    restaurant_name: Mapped[str]
+    city: Mapped[str]
+    total: Mapped[int]
+    prep_minutes: Mapped[int]  # cooking time of the slowest dish
+    eta_minutes: Mapped[int]  # cooking and the trip
+    address_text: Mapped[str]  # private, as in the preview
+    deliver_to: Mapped[str]
+    placed_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    cancelled_at: Mapped[datetime | None]  # every other status comes from the time
+
+
+class OrderItem(Base):
+    """One dish of an order, as it was when the order was placed."""
+
+    __tablename__ = "order_items"
+
+    order_id: Mapped[UUID] = mapped_column(ForeignKey("orders.id"), primary_key=True)
+    position: Mapped[int] = mapped_column(primary_key=True)  # the order of the lines: 0, 1, 2
+    dish_id: Mapped[str]
+    name: Mapped[str]
+    price: Mapped[int]
+    quantity: Mapped[int]
 
 
 class LoginSession(Base):

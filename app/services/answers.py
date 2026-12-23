@@ -6,7 +6,7 @@ so it can't be returned by accident.
 
 from pydantic import BaseModel
 
-from app.db.models import Dish, Restaurant
+from app.db.models import Restaurant
 from app.policy.food_rules import ALLERGENS
 from app.policy.ranking import Option
 from app.policy.restaurant_text import clean_cuisine, clean_hours, clean_name
@@ -37,7 +37,7 @@ class DishInfo(BaseModel):
     allergens: list[str]
     tags: list[str]  # our own labels, not the restaurant's
     rating: float
-    eta_minutes: int | None  # None in another city than the person's own
+    eta_minutes: int  # in another city: measured from the middle of that city
 
 
 class DishWithRestaurant(DishInfo):
@@ -139,7 +139,8 @@ def show_restaurant(restaurant: Restaurant) -> RestaurantInfo:
     )
 
 
-def dish_values(dish: Dish, eta_minutes: float | None) -> dict:
+def dish_values(option: Option) -> dict:
+    dish = option.dish
     return {
         "dish_id": dish.id,
         "name": clean_name(dish.name),
@@ -149,33 +150,31 @@ def dish_values(dish: Dish, eta_minutes: float | None) -> dict:
         "allergens": [name for name in dish.allergens if name in ALLERGENS],
         "tags": tags_of(dish.name),
         "rating": dish.rating,
-        "eta_minutes": None if eta_minutes is None else round(eta_minutes),
+        "eta_minutes": round(option.eta_minutes),
     }
 
 
-def show_dish(option: Option, in_your_city: bool) -> DishInfo:
-    return DishInfo(**dish_values(option.dish, option.eta_minutes if in_your_city else None))
+def show_dish(option: Option) -> DishInfo:
+    return DishInfo(**dish_values(option))
 
 
-def show_dish_with_restaurant(option: Option, in_your_city: bool) -> DishWithRestaurant:
+def show_dish_with_restaurant(option: Option) -> DishWithRestaurant:
     return DishWithRestaurant(
-        **dish_values(option.dish, option.eta_minutes if in_your_city else None),
+        **dish_values(option),
         restaurant=show_restaurant(option.restaurant),
     )
 
 
-def show_blocked_dish(option: Option, reasons: list[Reason], in_your_city: bool) -> BlockedDish:
+def show_blocked_dish(option: Option, reasons: list[Reason]) -> BlockedDish:
     return BlockedDish(
-        **dish_values(option.dish, option.eta_minutes if in_your_city else None),
+        **dish_values(option),
         reasons=show_reasons(reasons),
     )
 
 
-def show_cart_line(
-    option: Option, quantity: int, reasons: list[Reason], in_your_city: bool
-) -> CartLine:
+def show_cart_line(option: Option, quantity: int, reasons: list[Reason]) -> CartLine:
     return CartLine(
-        **dish_values(option.dish, option.eta_minutes if in_your_city else None),
+        **dish_values(option),
         quantity=quantity,
         line_total=option.dish.price * quantity,
         reasons=show_reasons(reasons),

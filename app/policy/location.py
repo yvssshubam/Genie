@@ -17,6 +17,11 @@ CITY_POINTS = {
 }
 
 
+def placeholder_address(city: str) -> str:
+    """Test tokens have no person and no home, but every order needs an address."""
+    return f"Test address, {city}"
+
+
 def distance_km(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     """The straight-line distance over the ground (the haversine formula)."""
     lat1, lng1, lat2, lng2 = (radians(degrees) for degrees in (lat1, lng1, lat2, lng2))

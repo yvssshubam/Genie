@@ -54,8 +54,8 @@ def load_options(db: Session, profile: Profile, *conditions: object) -> list[Opt
     avoid_allergens = chat_allergies(db, profile.user_id)
     options = []
     for dish, restaurant in db.execute(query):
-        # In another city we don't know the delivery point, so that city's centre is used to
-        # compare dishes. That time is not shown yet.
+        # In another city we don't know the delivery point, so the time is measured
+        # from that city's centre.
         is_home = restaurant.city == profile.city
         lat, lng = (profile.lat, profile.lng) if is_home else CITY_POINTS[restaurant.city]
         km = distance_km(lat, lng, restaurant.lat, restaurant.lng)
@@ -101,7 +101,7 @@ def search_restaurants(
 
     orderable = [option for option in without_refused(in_scope, wishes) if can_order(option)]
     ranked = rank(matching(orderable, wishes), wishes.prefer)
-    matches = group_by_restaurant(ranked, in_your_city)
+    matches = group_by_restaurant(ranked)
 
     no_match = None
     if not ranked:
@@ -112,14 +112,14 @@ def search_restaurants(
             removed_by=why.removed_by,
             message=why.message,
             reasons=show_reasons(why.reasons),
-            alternatives=[show_dish_with_restaurant(one, in_your_city) for one in why.nearest],
+            alternatives=[show_dish_with_restaurant(one) for one in why.nearest],
         )
     return SearchAnswer(
         city=city,
         in_your_city=in_your_city,
         city_note=city_note(profile, city, "These restaurants are"),
         allergy_note=allergy_note(in_city),
-        picks=[show_dish_with_restaurant(option, in_your_city) for option in pick_dishes(ranked)],
+        picks=[show_dish_with_restaurant(option) for option in pick_dishes(ranked)],
         restaurants=matches[:MAX_RESTAURANTS],
         restaurant_count=len(matches),
         named_restaurant=show_restaurant(named) if named else None,
@@ -128,7 +128,7 @@ def search_restaurants(
     )
 
 
-def group_by_restaurant(ranked: list[Option], in_your_city: bool) -> list[RestaurantMatch]:
+def group_by_restaurant(ranked: list[Option]) -> list[RestaurantMatch]:
     """The restaurant with the best dish comes first."""
     groups: dict[str, list[Option]] = {}
     for option in ranked:
@@ -137,8 +137,7 @@ def group_by_restaurant(ranked: list[Option], in_your_city: bool) -> list[Restau
         RestaurantMatch(
             restaurant=show_restaurant(group[0].restaurant),
             dishes=[
-                show_dish(option, in_your_city)
-                for option in pick_dishes(group, limit=DISHES_PER_RESTAURANT)
+                show_dish(option) for option in pick_dishes(group, limit=DISHES_PER_RESTAURANT)
             ],
             match_count=len(group),
         )
@@ -183,11 +182,9 @@ def get_menu(db: Session, profile: Profile, restaurant_id: str, wishes: Wishes) 
         in_your_city=in_your_city,
         city_note=city_note(profile, restaurant.city),
         allergy_note=allergy_note(options),
-        picks=[show_dish_with_restaurant(option, in_your_city) for option in picks],
-        dishes=[show_dish(option, in_your_city) for option in orderable],
-        blocked_dishes=[
-            show_blocked_dish(option, why_blocked(option), in_your_city) for option in blocked
-        ],
+        picks=[show_dish_with_restaurant(option) for option in picks],
+        dishes=[show_dish(option) for option in orderable],
+        blocked_dishes=[show_blocked_dish(option, why_blocked(option)) for option in blocked],
     )
 
 

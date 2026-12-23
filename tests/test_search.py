@@ -268,7 +268,10 @@ def test_looking_at_another_city(db):
     assert answer.city == "Mumbai"
     assert answer.in_your_city is False
     assert answer.city_note == "These restaurants are in Mumbai, far from you in Hyderabad."
-    assert answer.picks and all(pick.eta_minutes is None for pick in answer.picks)
+    # The time from the middle of Mumbai: what a person living there would see.
+    local = search(db, person("Mumbai"), query="biryani")
+    assert answer.picks == local.picks
+    assert all(pick.eta_minutes >= 10 for pick in answer.picks)
     assert (search(db).in_your_city, search(db).city_note) == (True, None)
 
 
@@ -317,7 +320,7 @@ def test_menu_in_another_city_is_readable(db):
     menu = get_menu(db, person("Hyderabad"), "R001", Wishes())
     assert menu.in_your_city is False
     assert menu.city_note == "This restaurant is in Bengaluru, far from you in Hyderabad."
-    assert menu.dishes and menu.dishes[0].eta_minutes is None
+    assert menu.dishes == get_menu(db, person("Bengaluru"), "R001", Wishes()).dishes
 
 
 def test_menu_of_an_unknown_restaurant(db):

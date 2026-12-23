@@ -17,7 +17,9 @@ export default function LogIn({ loadUser }) {
     try {
       await callServer('POST', '/api/login', { email, password })
       const user = await loadUser()
-      goTo(user.profile ? '/' : '/setup')
+      if (!user.profile) goTo('/setup')
+      // Any other page asked for the login itself, such as an approval link. Stay on it.
+      else if (window.location.pathname === '/login') goTo('/')
     } catch (error) {
       setProblem(error)
     } finally {

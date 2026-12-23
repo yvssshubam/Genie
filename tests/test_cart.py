@@ -5,51 +5,18 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
 
 from app.db.models import Cart, Dish, Profile, Restaurant, User
 from app.db.session import transaction
-from app.policy.location import CITY_POINTS
 from app.policy.wishes import Wishes
 from app.seed import read_json
 from app.services.cart import add_to_cart, remember_allergies, view_cart
 from app.services.errors import AppError
 from app.services.search import get_menu, search_restaurants
-from tests.helpers import new_browser, set_up, sign_up
+from tests.helpers import new_browser, person, set_up, sign_up, user_id_of
 
 # All in R001 Chaat Hub 1, Bengaluru, except where a test says so.
 DOSA = "D0001"
-
-
-@pytest.fixture
-def db(seeded):
-    """Changes made in a test are never saved."""
-    with Session(seeded) as session:
-        yield session
-        session.rollback()
-
-
-def person(db, city="Bengaluru", diet="nonveg", allergens=(), others=()) -> uuid.UUID:
-    """A new user with a finished profile."""
-    user = User(email=f"{uuid.uuid4().hex}@example.com", password_hash="not used here")
-    db.add(user)
-    db.flush()
-    lat, lng = CITY_POINTS[city]
-    db.add(
-        Profile(
-            user_id=user.id,
-            version=1,
-            diet=diet,
-            allergens=None if allergens is None else list(allergens),
-            other_allergies=list(others),
-            city=city,
-            lat=lat,
-            lng=lng,
-            location_source="default",
-        )
-    )
-    db.flush()
-    return user.id
 
 
 def contents(answer) -> dict[str, int]:
@@ -483,20 +450,6 @@ def test_a_new_chat_allergy_raises_the_version_once(db):
 # The cart page. These go through the website's routes, so they are saved.
 
 
-@pytest.fixture
-def browser(seeded):
-    browser = new_browser()
-    assert sign_up(browser).status_code == 201
-    assert set_up(browser).status_code == 201
-    return browser
-
-
-def user_id_of(browser) -> uuid.UUID:
-    email = browser.get("/api/me").json()["email"]
-    with transaction() as db:
-        return db.scalar(select(User.id).filter_by(email=email))
-
-
 def add_saved(browser, dish_id, quantity=1):
     with transaction() as db:
         return add_to_cart(db, user_id_of(browser), dish_id, quantity)
@@ -598,7 +551,8 @@ def test_a_restaurant_in_another_city_gets_a_note(db):
     answer = add_to_cart(db, person(db, city="Hyderabad"), DOSA)
     assert contents(answer) == {DOSA: 1}
     assert answer.city_note == "This restaurant is in Bengaluru, far from you in Hyderabad."
-    assert answer.items[0].eta_minutes is None
+    local = add_to_cart(db, person(db, city="Bengaluru"), DOSA)
+    assert answer.items[0].eta_minutes == local.items[0].eta_minutes
 
 
 def test_the_other_city_does_not_loosen_the_food_rules(db):

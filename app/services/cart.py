@@ -176,9 +176,7 @@ def closest_dishes(db: Session, profile: Profile, blocked: Option) -> list[dict]
     in_city = load_options(db, profile, Restaurant.city == city)
     orderable = [option for option in in_city if can_order(option)]
     nearest = nearest_dishes([orderable], Wishes(), instead_of=blocked, eater=eater_of(profile))
-    return [
-        show_dish_with_restaurant(option, city == profile.city).model_dump() for option in nearest
-    ]
+    return [show_dish_with_restaurant(option).model_dump() for option in nearest]
 
 
 def restaurant_conflict(db: Session, cart: Cart, dish: Dish) -> AppError:
@@ -199,12 +197,11 @@ def show_cart(db: Session, profile: Profile, cart: Cart, quantities: dict[str, i
     options = load_options(db, profile, Dish.id.in_(quantities)) if quantities else []
     by_id = {option.dish.id: option for option in options}
     restaurant = options[0].restaurant if options else None
-    in_your_city = restaurant is not None and restaurant.city == profile.city
     return CartAnswer(
         version=cart.version,
         restaurant=show_restaurant(restaurant) if restaurant else None,
         items=[
-            show_cart_line(by_id[dish_id], quantity, why_blocked(by_id[dish_id]), in_your_city)
+            show_cart_line(by_id[dish_id], quantity, why_blocked(by_id[dish_id]))
             for dish_id, quantity in quantities.items()
         ],
         item_count=sum(quantities.values()),

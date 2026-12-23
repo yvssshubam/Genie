@@ -35,6 +35,12 @@ def our_vercel_hosts() -> list[str]:
     return [host for name in names if (host := os.environ.get(name))]
 
 
+def site_url() -> str:
+    """The address of our website, for links that people open from Claude or Cursor."""
+    hosts = our_vercel_hosts()
+    return f"https://{hosts[0]}" if on_vercel() and hosts else "http://localhost:8000"
+
+
 def allowed_hosts() -> list[str]:
     """The hostnames that may call /mcp: this computer, and our own address on Vercel.
 

@@ -5,8 +5,12 @@ import random
 import uuid
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
+from app.db.models import Profile, User
+from app.db.session import transaction
 from app.main import app
+from app.policy.location import CITY_POINTS
 
 SITE = "http://localhost:5173"
 PASSWORD = "correct horse battery"
@@ -40,3 +44,36 @@ def set_up(browser, **changes):
     """Fills in "Set up your profile", with allergies skipped unless `changes` says otherwise."""
     body = {"diet": "veg", "city": "Bengaluru", "address_text": "12 MG Road"}
     return browser.post("/api/profile/setup", json=body | changes)
+
+
+def person(
+    db, city="Bengaluru", diet="nonveg", allergens=(), others=(), budget=None, address="12 MG Road"
+) -> uuid.UUID:
+    """A new user with a finished profile."""
+    user = User(email=f"{uuid.uuid4().hex}@example.com", password_hash="not used here")
+    db.add(user)
+    db.flush()
+    lat, lng = CITY_POINTS[city]
+    db.add(
+        Profile(
+            user_id=user.id,
+            version=1,
+            diet=diet,
+            allergens=None if allergens is None else list(allergens),
+            other_allergies=list(others),
+            budget=budget,
+            city=city,
+            address_text=address,
+            lat=lat,
+            lng=lng,
+            location_source="default",
+        )
+    )
+    db.flush()
+    return user.id
+
+
+def user_id_of(browser) -> uuid.UUID:
+    email = browser.get("/api/me").json()["email"]
+    with transaction() as db:
+        return db.scalar(select(User.id).filter_by(email=email))

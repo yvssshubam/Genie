@@ -58,8 +58,7 @@ function Dish({ dish }) {
       </strong>
       <br />
       Spice {dish.spice_level}/5
-      {dish.eta_minutes !== null && `, about ${dish.eta_minutes} min`}. Dish rated{' '}
-      {dish.rating.toFixed(1)}.
+      , about {dish.eta_minutes} min. Dish rated {dish.rating.toFixed(1)}.
       {dish.reasons?.map((reason) => (
         <span key={reason.code + reason.message} className="reason">
           {reason.message}

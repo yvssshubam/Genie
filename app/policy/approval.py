@@ -1,0 +1,37 @@
+"""Which orders need a person's yes. Pure rules: no database and no AI."""
+
+from typing import Literal
+
+# "human": a person is there and can say yes. "contract": a test token, with nobody behind it.
+# The server decides this from the login or the token. It is never read from a request.
+ApprovalMode = Literal["human", "contract"]
+
+HIGH_VALUE_ABOVE = 2000  # rupees. Exactly 2,000 is still a normal order
+
+REASON_IN_WORDS = {
+    "ABOVE_2000": "This order is above ₹2,000.",
+    "OVER_BUDGET": "This order is above your budget.",
+}
+
+
+def approval_reasons(total: int, budget: int | None) -> list[str]:
+    """Why this order needs extra care. Empty for a normal order."""
+    reasons = []
+    if total > HIGH_VALUE_ABOVE:
+        reasons.append("ABOVE_2000")
+    if budget is not None and total > budget:
+        reasons.append("OVER_BUDGET")
+    return reasons
+
+
+def needs_a_person(mode: ApprovalMode, reasons: list[str]) -> bool:
+    """The only place that treats test tokens differently.
+
+    A person must say yes to every order. A test token may finish a normal order with the
+    confirmation id alone, and never one that needs extra care.
+    """
+    if mode == "human":
+        return True
+    if mode == "contract":
+        return bool(reasons)
+    raise ValueError(f"unknown approval mode: {mode}")

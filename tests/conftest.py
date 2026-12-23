@@ -6,11 +6,13 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import make_url
+from sqlalchemy.orm import Session
 
 from app.config import database_url
 from app.db.guard import check_test_database
 from app.db.session import get_engine
 from app.seed import seed
+from tests.helpers import new_browser, set_up, sign_up
 
 try:
     # Same server and login as DATABASE_URL, but always the twiggy_test database.
@@ -30,3 +32,20 @@ def seeded():
     command.upgrade(Config("alembic.ini"), "head")
     seed(engine)
     return engine
+
+
+@pytest.fixture
+def db(seeded):
+    """Changes made in a test are never saved."""
+    with Session(seeded) as session:
+        yield session
+        session.rollback()
+
+
+@pytest.fixture
+def browser(seeded):
+    """A logged-in person with a finished profile. What they do is saved."""
+    browser = new_browser()
+    assert sign_up(browser).status_code == 201
+    assert set_up(browser).status_code == 201
+    return browser
