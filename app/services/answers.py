@@ -113,6 +113,12 @@ class CartAnswer(BaseModel):
     avoid_allergens: list[str]  # said in the chat, on top of the profile
 
 
+class CartAfterRemoval(CartAnswer):
+    """The answer after a chat allergy was removed on the cart page."""
+
+    still_in_food_rules: bool  # the profile has it too, so it still blocks dishes
+
+
 class RestaurantList(BaseModel):
     city: str
     restaurants: list[RestaurantInfo]

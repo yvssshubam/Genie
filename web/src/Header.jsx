@@ -14,6 +14,7 @@ export default function Header({ user, onLogOut }) {
               <Link to="/setup">not chosen yet</Link>
             )}
           </span>
+          <Link to="/cart">Cart</Link>
           <button type="button" onClick={onLogOut}>
             Log out
           </button>

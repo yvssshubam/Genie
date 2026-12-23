@@ -16,13 +16,20 @@ from app.policy.restaurant_text import clean_name
 from app.policy.safety import Status
 from app.policy.wishes import Wishes
 from app.services.answers import (
+    CartAfterRemoval,
     CartAnswer,
     show_cart_line,
     show_dish_with_restaurant,
     show_reasons,
     show_restaurant,
 )
-from app.services.cart_rows import find_cart, load_quantities, lock_cart, save_quantities
+from app.services.cart_rows import (
+    find_cart,
+    load_quantities,
+    lock_cart,
+    save_chat_allergies,
+    save_quantities,
+)
 from app.services.errors import AppError
 from app.services.no_match import can_order, nearest_dishes
 from app.services.profiles import eater_of, require_profile
@@ -83,7 +90,7 @@ def add_to_cart(
 
 
 def remember_allergies(db: Session, user_id: UUID, words: list[str]) -> None:
-    """Saves allergies said in the chat. They are only ever added, so rules only get stricter.
+    """Saves allergies said in the chat. They are only added here, so rules only get stricter.
 
     Call it in its own transaction, before adding a dish. If the dish is refused, that
     transaction is undone, and the allergy must not be lost with it.
@@ -91,11 +98,28 @@ def remember_allergies(db: Session, user_id: UUID, words: list[str]) -> None:
     require_profile(db, user_id)
     cart = lock_cart(db, user_id)
     known, other_words = sort_allergies([*cart.avoid_allergens, *words])
-    new_list = known + other_words
-    if new_list != cart.avoid_allergens:
-        cart.avoid_allergens = new_list
-        cart.version += 1
-        db.flush()
+    save_chat_allergies(db, cart, known + other_words)
+
+
+def remove_chat_allergy(db: Session, user_id: UUID, allergy: str) -> CartAfterRemoval:
+    """Only for a tap on the cart page. Never call it from an MCP tool or because of a message.
+
+    The profile's own allergies are not touched.
+    """
+    profile = require_profile(db, user_id)
+    cart = lock_cart(db, user_id)
+    save_chat_allergies(db, cart, [name for name in cart.avoid_allergens if name != allergy])
+    answer = show_cart(db, profile, cart, load_quantities(db, cart))
+    in_profile = [*(profile.allergens or []), *profile.other_allergies]
+    return CartAfterRemoval(**answer.model_dump(), still_in_food_rules=allergy in in_profile)
+
+
+def clear_cart(db: Session, user_id: UUID) -> CartAnswer:
+    """Takes all dishes out. The allergies said in the chat stay."""
+    profile = require_profile(db, user_id)
+    cart = lock_cart(db, user_id)
+    save_quantities(db, cart, None, {})
+    return show_cart(db, profile, cart, {})
 
 
 def check_quantity(quantity: int | None, may_be_zero: bool) -> None:

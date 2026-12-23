@@ -55,6 +55,14 @@ def save_quantities(
     db.flush()
 
 
+def save_chat_allergies(db: Session, cart: Cart, allergies: list[str]) -> None:
+    """Saves the locked cart's list. The version goes up if something changed."""
+    if allergies != cart.avoid_allergens:
+        cart.avoid_allergens = allergies
+        cart.version += 1
+        db.flush()
+
+
 def cart_city(db: Session, cart: Cart) -> str | None:
     """The city of the restaurant in the cart. None when the cart is empty."""
     return db.scalar(select(Restaurant.city).filter_by(id=cart.restaurant_id))

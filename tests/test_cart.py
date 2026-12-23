@@ -480,21 +480,7 @@ def test_a_new_chat_allergy_raises_the_version_once(db):
     assert view_cart(db, user_id).version == first + 1
 
 
-# Another city, section 1a
-
-
-def test_a_restaurant_in_another_city_gets_a_note(db):
-    answer = add_to_cart(db, person(db, city="Hyderabad"), DOSA)
-    assert contents(answer) == {DOSA: 1}
-    assert answer.city_note == "This restaurant is in Bengaluru, far from you in Hyderabad."
-    assert answer.items[0].eta_minutes is None
-
-
-def test_the_other_city_does_not_loosen_the_food_rules(db):
-    refused("DISH_BLOCKED", db, person(db, city="Hyderabad", allergens=["peanut"]), "D0010")
-
-
-# Changing the delivery place. These go through the website's route, so they are saved.
+# The cart page. These go through the website's routes, so they are saved.
 
 
 @pytest.fixture
@@ -519,6 +505,107 @@ def add_saved(browser, dish_id, quantity=1):
 def saved_cart(browser):
     with transaction() as db:
         return view_cart(db, user_id_of(browser))
+
+
+def say_allergies(browser, *words):
+    with transaction() as db:
+        remember_allergies(db, user_id_of(browser), list(words))
+
+
+def remove_tag(browser, allergy):
+    return browser.post("/api/cart/remove-allergy", json={"allergy": allergy})
+
+
+def test_the_cart_page_shows_the_cart(browser):
+    assert browser.get("/api/cart").json()["items"] == []
+    add_saved(browser, DOSA, 2)
+    answer = browser.get("/api/cart").json()
+    assert (answer["total"], answer["items"][0]["dish_id"]) == (686, DOSA)
+
+
+def test_clearing_the_cart_keeps_the_chat_allergies(browser):
+    say_allergies(browser, "peanut")
+    before = add_saved(browser, DOSA, 2)
+    answer = browser.post("/api/cart/clear").json()
+    assert (answer["items"], answer["restaurant"]) == ([], None)
+    assert answer["avoid_allergens"] == ["peanut"]
+    assert answer["version"] == before.version + 1
+    with pytest.raises(AppError) as caught:
+        add_saved(browser, "D0010")
+    assert caught.value.code == "DISH_BLOCKED"
+
+
+def test_clearing_an_empty_cart_changes_nothing(browser):
+    assert browser.post("/api/cart/clear").json()["version"] == 1
+
+
+def test_removing_a_tag_allows_the_dish_again(browser):
+    say_allergies(browser, "peanut", "sesame")
+    before = saved_cart(browser).version
+    answer = remove_tag(browser, "sesame").json()
+    assert answer["avoid_allergens"] == ["peanut"]
+    assert answer["version"] == before + 1  # this is what cancels an open preview
+    assert remove_tag(browser, "peanut").json()["avoid_allergens"] == []
+    assert contents(add_saved(browser, "D0010")) == {"D0010": 1}
+
+
+def test_removing_a_tag_twice_is_fine(browser):
+    say_allergies(browser, "peanut")
+    first = remove_tag(browser, "peanut").json()
+    assert remove_tag(browser, "peanut").json() == first
+
+
+def test_removing_a_tag_never_touches_the_profile(browser):
+    rules = {"diet": "veg", "allergies": ["peanut"]}
+    assert browser.put("/api/profile/food-rules", json=rules).status_code == 200
+    before = browser.get("/api/me").json()["profile"]
+    say_allergies(browser, "peanut")
+    assert remove_tag(browser, "peanut").json()["avoid_allergens"] == []
+    assert browser.get("/api/me").json()["profile"] == before
+    with pytest.raises(AppError) as caught:
+        add_saved(browser, "D0010")
+    assert caught.value.code == "DISH_BLOCKED"
+
+
+def test_one_person_cannot_remove_the_tag_of_another(browser):
+    say_allergies(browser, "peanut")
+    other = new_browser()
+    sign_up(other)
+    set_up(other)
+    assert remove_tag(other, "peanut").status_code == 200
+    assert saved_cart(browser).avoid_allergens == ["peanut"]
+
+
+@pytest.mark.parametrize("path", ["/api/cart/clear", "/api/cart/remove-allergy"])
+def test_only_our_own_website_can_change_the_cart(browser, path):
+    say_allergies(browser, "peanut")
+    body = {"allergy": "peanut"}
+    answer = browser.post(path, json=body, headers={"Origin": "https://evil.example"})
+    assert answer.json()["code"] == "WRONG_ORIGIN"
+    assert new_browser().post(path, json=body).status_code == 401
+    assert saved_cart(browser).avoid_allergens == ["peanut"]
+
+
+@pytest.mark.parametrize("body", [{}, {"allergy": 5}, {"allergy": "peanut", "all": True}])
+def test_a_wrong_body_is_refused(browser, body):
+    assert browser.post("/api/cart/remove-allergy", json=body).status_code == 422
+
+
+# Another city, section 1a
+
+
+def test_a_restaurant_in_another_city_gets_a_note(db):
+    answer = add_to_cart(db, person(db, city="Hyderabad"), DOSA)
+    assert contents(answer) == {DOSA: 1}
+    assert answer.city_note == "This restaurant is in Bengaluru, far from you in Hyderabad."
+    assert answer.items[0].eta_minutes is None
+
+
+def test_the_other_city_does_not_loosen_the_food_rules(db):
+    refused("DISH_BLOCKED", db, person(db, city="Hyderabad", allergens=["peanut"]), "D0010")
+
+
+# Changing the delivery place
 
 
 def move(browser, city, **changes):
