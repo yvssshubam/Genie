@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Profile, User
 from app.policy.food_rules import sort_allergies
 from app.policy.location import CITY_POINTS, nearest_city
+from app.policy.safety import Eater
 from app.services.errors import AppError
 
 
@@ -63,11 +64,28 @@ def change_profile(profile: Profile, **new_values: object) -> None:
     profile.version += 1
 
 
+def not_set_up() -> AppError:
+    return AppError(409, "PROFILE_NOT_SET_UP", "Please set up your profile first.")
+
+
+def require_profile(db: Session, user_id: UUID) -> Profile:
+    """The profile, for pages and tools that can't work without one."""
+    profile = find_profile(db, user_id)
+    if profile is None:
+        raise not_set_up()
+    return profile
+
+
+def eater_of(profile: Profile) -> Eater:
+    """This person's food rules, in the form the safety rules need."""
+    return Eater(profile.diet, profile.allergens, profile.other_allergies)
+
+
 def lock_profile(db: Session, user_id: UUID) -> Profile:
     """Reads the profile and makes other changes to it wait until this one is saved."""
     profile = db.get(Profile, user_id, with_for_update=True)
     if not is_set_up(profile):
-        raise AppError(409, "PROFILE_NOT_SET_UP", "Please set up your profile first.")
+        raise not_set_up()
     return profile
 
 

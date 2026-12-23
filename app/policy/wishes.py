@@ -1,0 +1,122 @@
+"""What the person asked for: a dish, a price, a time and so on.
+
+Each filter answers "how far is this dish from the wish?". Zero means that it fits. So the
+same small function can filter dishes and also find the nearest ones when nothing fits.
+"""
+
+from collections.abc import Callable, Collection, Iterable
+from dataclasses import dataclass
+
+from app.policy.ranking import Option, rank
+from app.policy.safety import base_name
+from app.policy.tags import tags_of
+
+
+@dataclass(frozen=True)
+class Wishes:
+    query: str | None = None  # words from the dish's name
+    cuisine: str | None = None
+    tags: tuple[str, ...] = ()  # one of these is enough
+    spice_min: int | None = None
+    spice_max: int | None = None
+    max_price: int | None = None
+    max_eta_minutes: int | None = None
+    min_rating: float | None = None  # for the restaurant's rating
+    prefer: str | None = None  # "quick" or "cheapest": an order, not a filter
+    exclude_dish_ids: tuple[str, ...] = ()
+
+    def has_filter(self) -> bool:
+        return self != Wishes()
+
+
+def over(value: float, limit: float | None) -> float:
+    """How far the value is above the limit."""
+    return 0 if limit is None else max(0, value - limit)
+
+
+def under(value: float, limit: float | None) -> float:
+    return 0 if limit is None else max(0, limit - value)
+
+
+def query_gap(option: Option, wishes: Wishes) -> float:
+    """Every word must be in the dish's name. "dosas" also finds "dosa"."""
+    asked = split_words(wishes.query or "")
+    return len(asked - split_words(option.dish.name))
+
+
+def split_words(text: str) -> set[str]:
+    words = text.lower().replace("(", " ").replace(")", " ").split()
+    return {word.removesuffix("s") for word in words}
+
+
+def cuisine_gap(option: Option, wishes: Wishes) -> float:
+    return 0 if wishes.cuisine in (None, option.restaurant.cuisine) else 1
+
+
+def tags_gap(option: Option, wishes: Wishes) -> float:
+    return 0 if not wishes.tags or set(wishes.tags) & set(tags_of(option.dish.name)) else 1
+
+
+def spice_gap(option: Option, wishes: Wishes) -> float:
+    level = option.dish.spice_level
+    return under(level, wishes.spice_min) + over(level, wishes.spice_max)
+
+
+# When nothing fits, the wishes are given up in this order: limits first, the food itself last.
+FILTERS: dict[str, Callable[[Option, Wishes], float]] = {
+    "min_rating": lambda option, wishes: under(option.restaurant.rating, wishes.min_rating),
+    "max_eta_minutes": lambda option, wishes: over(option.eta_minutes, wishes.max_eta_minutes),
+    "max_price": lambda option, wishes: over(option.dish.price, wishes.max_price),
+    "spice": spice_gap,
+    "tags": tags_gap,
+    "cuisine": cuisine_gap,
+    "query": query_gap,
+}
+
+
+def without_refused(options: list[Option], wishes: Wishes) -> list[Option]:
+    """Leaves out the dishes the person said no to ("not these").
+
+    Other sizes of those dishes go too, unless the person asked for that dish by name.
+    """
+    refused_ids = set(wishes.exclude_dish_ids)
+    refused_names = {
+        base_name(option.dish.name)
+        for option in options
+        if option.dish.id in refused_ids and not wishes.query
+    }
+    return [
+        option
+        for option in options
+        if option.dish.id not in refused_ids and base_name(option.dish.name) not in refused_names
+    ]
+
+
+def matching(
+    options: Iterable[Option], wishes: Wishes, without: Collection[str] = ()
+) -> list[Option]:
+    """The options that fit every wish, except the ones named in `without`."""
+    checks = [gap for name, gap in FILTERS.items() if name not in without]
+    return [option for option in options if all(gap(option, wishes) == 0 for gap in checks)]
+
+
+def give_up_wishes(options: list[Option], wishes: Wishes) -> tuple[list[str], list[Option]]:
+    """Which wishes left nothing over, and the nearest dishes when those are given up.
+
+    Tries to give up one wish. Only if that never helps, gives up more and more of them.
+    """
+    names = list(FILTERS)
+    attempts = [[name] for name in names] + [names[:count] for count in range(2, len(names) + 1)]
+    for given_up in attempts:
+        found = matching(options, wishes, without=given_up)
+        if found:
+            # Only name the wishes that really stood in the way.
+            blockers = [
+                name for name in given_up if any(FILTERS[name](one, wishes) for one in found)
+            ]
+            nearest = sorted(  # sorted() keeps the ranking for dishes that are equally near
+                rank(found),
+                key=lambda option: [FILTERS[name](option, wishes) for name in blockers],
+            )
+            return blockers, nearest
+    return [], []

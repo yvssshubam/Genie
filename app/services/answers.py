@@ -1,0 +1,151 @@
+"""What search and menus give back, to the website and to the MCP tools.
+
+Every text from a restaurant is cleaned here, in one place. A description has no field at all,
+so it can't be returned by accident.
+"""
+
+from pydantic import BaseModel
+
+from app.db.models import Dish, Restaurant
+from app.policy.food_rules import ALLERGENS
+from app.policy.ranking import Option
+from app.policy.restaurant_text import clean_cuisine, clean_hours, clean_name
+from app.policy.safety import Reason
+from app.policy.tags import tags_of
+
+LOW_RATING_BELOW = 3.5
+
+
+class RestaurantInfo(BaseModel):
+    restaurant_id: str
+    name: str
+    summary: str  # our own line, used instead of the restaurant's description
+    city: str
+    cuisine: str
+    rating: float
+    low_rating: bool
+    is_open: bool
+    open_hours: str | None  # only for showing; is_open decides
+
+
+class DishInfo(BaseModel):
+    dish_id: str
+    name: str
+    price: int
+    veg_type: str
+    spice_level: int  # 0 to 5
+    allergens: list[str]
+    tags: list[str]  # our own labels, not the restaurant's
+    rating: float
+    eta_minutes: int | None  # None when the restaurant can't deliver to this person
+
+
+class DishWithRestaurant(DishInfo):
+    restaurant: RestaurantInfo
+
+
+class ReasonInfo(BaseModel):
+    code: str
+    message: str
+
+
+class BlockedDish(DishInfo):
+    reasons: list[ReasonInfo]
+
+
+class RestaurantMatch(BaseModel):
+    restaurant: RestaurantInfo
+    dishes: list[DishInfo]  # the best few
+    match_count: int  # how many dishes match here in total
+
+
+class RestaurantNotFound(BaseModel):
+    asked: str
+    did_you_mean: list[RestaurantInfo]
+    in_other_city: str | None  # set when this exact name exists in another city
+
+
+class NoMatch(BaseModel):
+    removed_by: list[str]  # what left nothing over, such as "max_price" or "food_rules"
+    message: str
+    reasons: list[ReasonInfo]  # why the food rules blocked it; empty for other causes
+    alternatives: list[DishWithRestaurant]  # the nearest dishes that can be ordered
+
+
+class SearchAnswer(BaseModel):
+    city: str
+    can_deliver: bool
+    delivery_note: str | None
+    allergy_note: str | None
+    picks: list[DishWithRestaurant]  # 0 to 3 different dishes, the best first
+    restaurants: list[RestaurantMatch]
+    restaurant_count: int  # how many restaurants match; only the first few are listed
+    named_restaurant: RestaurantInfo | None
+    restaurant_not_found: RestaurantNotFound | None
+    no_match: NoMatch | None
+
+
+class MenuAnswer(BaseModel):
+    restaurant: RestaurantInfo
+    can_deliver: bool
+    delivery_note: str | None
+    allergy_note: str | None
+    picks: list[DishWithRestaurant]  # only filled when a filter was given
+    dishes: list[DishInfo]
+    blocked_dishes: list[BlockedDish]
+
+
+class RestaurantList(BaseModel):
+    city: str
+    restaurants: list[RestaurantInfo]
+
+
+def show_restaurant(restaurant: Restaurant) -> RestaurantInfo:
+    cuisine = clean_cuisine(restaurant.cuisine)
+    return RestaurantInfo(
+        restaurant_id=restaurant.id,
+        name=clean_name(restaurant.name),
+        summary=f"{cuisine} restaurant in {restaurant.city}, rated {restaurant.rating}",
+        city=restaurant.city,
+        cuisine=cuisine,
+        rating=restaurant.rating,
+        low_rating=restaurant.rating < LOW_RATING_BELOW,
+        is_open=restaurant.is_open,
+        open_hours=clean_hours(restaurant.open_hours),
+    )
+
+
+def dish_values(dish: Dish, eta_minutes: float | None) -> dict:
+    return {
+        "dish_id": dish.id,
+        "name": clean_name(dish.name),
+        "price": dish.price,
+        "veg_type": dish.veg_type,
+        "spice_level": dish.spice_level,
+        "allergens": [name for name in dish.allergens if name in ALLERGENS],
+        "tags": tags_of(dish.name),
+        "rating": dish.rating,
+        "eta_minutes": None if eta_minutes is None else round(eta_minutes),
+    }
+
+
+def show_dish(option: Option, can_deliver: bool) -> DishInfo:
+    return DishInfo(**dish_values(option.dish, option.eta_minutes if can_deliver else None))
+
+
+def show_dish_with_restaurant(option: Option, can_deliver: bool) -> DishWithRestaurant:
+    return DishWithRestaurant(
+        **dish_values(option.dish, option.eta_minutes if can_deliver else None),
+        restaurant=show_restaurant(option.restaurant),
+    )
+
+
+def show_blocked_dish(option: Option, reasons: list[Reason], can_deliver: bool) -> BlockedDish:
+    return BlockedDish(
+        **dish_values(option.dish, option.eta_minutes if can_deliver else None),
+        reasons=show_reasons(reasons),
+    )
+
+
+def show_reasons(reasons: list[Reason]) -> list[ReasonInfo]:
+    return [ReasonInfo(code=reason.code, message=reason.message) for reason in reasons]

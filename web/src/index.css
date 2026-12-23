@@ -56,3 +56,23 @@ button {
 .problem {
   color: #b00020;
 }
+
+ul.plain {
+  padding: 0;
+  list-style: none;
+}
+
+ul.plain li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #ddd;
+}
+
+/* Dark enough to read: the reason matters. */
+.blocked {
+  color: #6b6b6b;
+}
+
+.reason {
+  display: block;
+  font-style: italic;
+}

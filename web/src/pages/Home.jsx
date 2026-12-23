@@ -16,9 +16,14 @@ export default function Home({ user }) {
         </p>
       )}
       {user?.profile && (
-        <p>
-          Your food rules are saved. <Link to="/food-rules">Change them</Link>.
-        </p>
+        <>
+          <p>
+            Your food rules are saved. <Link to="/food-rules">Change them</Link>.
+          </p>
+          <p>
+            Or look around yourself: <Link to="/restaurants">restaurants near you</Link>.
+          </p>
+        </>
       )}
     </>
   )

@@ -1,0 +1,210 @@
+"""Search and menus. The website and the MCP tools both use these functions."""
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, defer
+
+from app.db.models import Dish, Profile, Restaurant
+from app.policy.location import CITY_POINTS, distance_km, eta_minutes
+from app.policy.lookup import did_you_mean, find_by_name
+from app.policy.ranking import Option, pick_dishes, rank
+from app.policy.restaurant_text import clean_name
+from app.policy.safety import ALLERGEN_NOTE, Reason, Status, check_dish
+from app.policy.wishes import Wishes, matching, without_refused
+from app.services.answers import (
+    MenuAnswer,
+    NoMatch,
+    RestaurantInfo,
+    RestaurantList,
+    RestaurantMatch,
+    RestaurantNotFound,
+    SearchAnswer,
+    show_blocked_dish,
+    show_dish,
+    show_dish_with_restaurant,
+    show_reasons,
+    show_restaurant,
+)
+from app.services.errors import AppError
+from app.services.no_match import can_order, explain_no_match
+from app.services.profiles import eater_of
+
+MAX_RESTAURANTS = 5
+DISHES_PER_RESTAURANT = 3
+
+# The description is untrusted, so it is not even loaded. Reading it would raise an error.
+NO_DESCRIPTION = defer(Restaurant.description, raiseload=True)
+
+CLOSED = Reason(Status.UNSAFE, "RESTAURANT_CLOSED", "The restaurant is closed right now.")
+SOLD_OUT = Reason(Status.UNSAFE, "DISH_UNAVAILABLE", "This dish is not available right now.")
+
+
+def load_options(db: Session, profile: Profile, *conditions: object) -> list[Option]:
+    """Every dish that fits the conditions, checked against this person's food rules."""
+    query = (
+        select(Dish, Restaurant)
+        .join(Restaurant, Dish.restaurant_id == Restaurant.id)
+        .where(Restaurant.city.in_(CITY_POINTS), *conditions)
+        .options(NO_DESCRIPTION)
+    )
+    eater = eater_of(profile)
+    options = []
+    for dish, restaurant in db.execute(query):
+        # A city the person only looks at has no delivery point, so its centre is used to
+        # compare dishes. That time is never shown.
+        is_home = restaurant.city == profile.city
+        lat, lng = (profile.lat, profile.lng) if is_home else CITY_POINTS[restaurant.city]
+        km = distance_km(lat, lng, restaurant.lat, restaurant.lng)
+        verdict = check_dish([eater], [], dish)
+        options.append(Option(dish, restaurant, eta_minutes(dish.prep_minutes, km), verdict))
+    return options
+
+
+def delivery_note(profile: Profile, city: str) -> str | None:
+    if city == profile.city:
+        return None
+    return f"Restaurants in {city} can't deliver to you in {profile.city}."
+
+
+def allergy_note(options: list[Option]) -> str | None:
+    """What we can truly say about every dish that passed, such as "No listed peanut."."""
+    for option in options:
+        if option.verdict.status == Status.SAFE and option.verdict.reasons:
+            messages = [reason.message for reason in option.verdict.reasons]
+            return " ".join([*messages, ALLERGEN_NOTE])
+    return None
+
+
+def search_restaurants(
+    db: Session,
+    profile: Profile,
+    wishes: Wishes,
+    city: str | None = None,
+    restaurant_name: str | None = None,
+) -> SearchAnswer:
+    """Finds safe dishes that fit the wishes, in the person's own city unless `city` is given."""
+    city = city or profile.city
+    can_deliver = city == profile.city
+    in_city = load_options(db, profile, Restaurant.city == city)
+
+    named, not_found, in_scope = None, None, in_city
+    if restaurant_name and restaurant_name.strip():
+        restaurants = list({option.restaurant.id: option.restaurant for option in in_city}.values())
+        named = find_by_name(restaurant_name, restaurants)
+        in_scope = [option for option in in_city if named and option.restaurant.id == named.id]
+        if named is None:
+            not_found = explain_not_found(db, restaurant_name, city, restaurants)
+
+    orderable = [option for option in without_refused(in_scope, wishes) if can_order(option)]
+    ranked = rank(matching(orderable, wishes), wishes.prefer)
+    matches = group_by_restaurant(ranked, can_deliver)
+
+    no_match = None
+    if not ranked:
+        why = explain_no_match(
+            in_city, in_scope, wishes, eater_of(profile), name_found=not_found is None
+        )
+        no_match = NoMatch(
+            removed_by=why.removed_by,
+            message=why.message,
+            reasons=show_reasons(why.reasons),
+            alternatives=[show_dish_with_restaurant(one, can_deliver) for one in why.nearest],
+        )
+    return SearchAnswer(
+        city=city,
+        can_deliver=can_deliver,
+        delivery_note=delivery_note(profile, city),
+        allergy_note=allergy_note(in_city),
+        picks=[show_dish_with_restaurant(option, can_deliver) for option in pick_dishes(ranked)],
+        restaurants=matches[:MAX_RESTAURANTS],
+        restaurant_count=len(matches),
+        named_restaurant=show_restaurant(named) if named else None,
+        restaurant_not_found=not_found,
+        no_match=no_match,
+    )
+
+
+def group_by_restaurant(ranked: list[Option], can_deliver: bool) -> list[RestaurantMatch]:
+    """The restaurant with the best dish comes first."""
+    groups: dict[str, list[Option]] = {}
+    for option in ranked:
+        groups.setdefault(option.restaurant.id, []).append(option)
+    return [
+        RestaurantMatch(
+            restaurant=show_restaurant(group[0].restaurant),
+            dishes=[
+                show_dish(option, can_deliver)
+                for option in pick_dishes(group, limit=DISHES_PER_RESTAURANT)
+            ],
+            match_count=len(group),
+        )
+        for group in groups.values()
+    ]
+
+
+def explain_not_found(
+    db: Session, asked: str, city: str, restaurants: list[Restaurant]
+) -> RestaurantNotFound:
+    elsewhere = db.scalars(
+        select(Restaurant)
+        .where(Restaurant.city.in_(CITY_POINTS), Restaurant.city != city)
+        .options(NO_DESCRIPTION)
+    )
+    in_other_city = find_by_name(asked, list(elsewhere))
+    similar = [] if in_other_city else did_you_mean(asked, restaurants)
+    return RestaurantNotFound(
+        asked=clean_name(asked),
+        did_you_mean=[show_restaurant(restaurant) for restaurant in similar],
+        in_other_city=in_other_city.city if in_other_city else None,
+    )
+
+
+def get_menu(db: Session, profile: Profile, restaurant_id: str, wishes: Wishes) -> MenuAnswer:
+    """One restaurant's dishes: those that can be ordered, and the blocked ones with reasons.
+
+    With a filter, only matching dishes are listed, and the best three come back as picks.
+    """
+    options = load_options(db, profile, Restaurant.id == restaurant_id)
+    if not options:
+        raise AppError(404, "RESTAURANT_NOT_FOUND", "We can't find this restaurant.")
+    restaurant = options[0].restaurant
+    can_deliver = restaurant.city == profile.city
+
+    ranked = rank(matching(without_refused(options, wishes), wishes), wishes.prefer)
+    orderable = [option for option in ranked if can_order(option)]
+    blocked = [option for option in ranked if not can_order(option)]
+    picks = pick_dishes(orderable) if wishes.has_filter() else []
+    return MenuAnswer(
+        restaurant=show_restaurant(restaurant),
+        can_deliver=can_deliver,
+        delivery_note=delivery_note(profile, restaurant.city),
+        allergy_note=allergy_note(options),
+        picks=[show_dish_with_restaurant(option, can_deliver) for option in picks],
+        dishes=[show_dish(option, can_deliver) for option in orderable],
+        blocked_dishes=[
+            show_blocked_dish(option, why_blocked(option), can_deliver) for option in blocked
+        ],
+    )
+
+
+def why_blocked(option: Option) -> list[Reason]:
+    """The food rules first, then "closed" and "not available"."""
+    reasons = []
+    if option.verdict.status != Status.SAFE:
+        reasons += option.verdict.reasons
+    if not option.restaurant.is_open:
+        reasons.append(CLOSED)
+    if not option.dish.available:
+        reasons.append(SOLD_OUT)
+    return reasons
+
+
+def list_restaurants(db: Session, profile: Profile) -> RestaurantList:
+    """All restaurants in the person's city: open ones first, then by rating."""
+    rows = db.scalars(
+        select(Restaurant)
+        .where(Restaurant.city == profile.city)
+        .order_by(Restaurant.is_open.desc(), Restaurant.rating.desc(), Restaurant.id)
+        .options(NO_DESCRIPTION)
+    )
+    restaurants: list[RestaurantInfo] = [show_restaurant(row) for row in rows]
+    return RestaurantList(city=profile.city, restaurants=restaurants)

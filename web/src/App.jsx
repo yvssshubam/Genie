@@ -6,6 +6,8 @@ import { goTo, usePath } from './navigation.js'
 import FoodRules from './pages/FoodRules.jsx'
 import Home from './pages/Home.jsx'
 import LogIn from './pages/LogIn.jsx'
+import Menu from './pages/Menu.jsx'
+import Restaurants from './pages/Restaurants.jsx'
 import SetUpProfile from './pages/SetUpProfile.jsx'
 import SignUp from './pages/SignUp.jsx'
 import Problem from './Problem.jsx'
@@ -68,6 +70,19 @@ export default function App() {
           setProfile={(profile) => setUser({ ...user, profile })}
         />
       )
+    }
+    if (path === '/restaurants' || path.startsWith('/restaurants/')) {
+      if (!user) return <LogIn loadUser={loadUser} />
+      if (!user.profile) {
+        return (
+          <p>
+            Please <Link to="/setup">set up your profile</Link> first.
+          </p>
+        )
+      }
+      const restaurantId = path.split('/')[2]
+      // The key makes a new page for each restaurant, so an old menu is never shown.
+      return restaurantId ? <Menu key={restaurantId} restaurantId={restaurantId} /> : <Restaurants />
     }
     return (
       <p>
