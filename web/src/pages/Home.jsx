@@ -10,12 +10,12 @@ export default function Home({ user }) {
           <Link to="/signup">Sign up</Link> or <Link to="/login">log in</Link> to start.
         </p>
       )}
-      {user && !user.profile.food_rules_done && (
+      {user && !user.profile && (
         <p>
-          Next: <Link to="/food-rules">choose your diet and allergies</Link>.
+          Next: <Link to="/setup">set up your profile</Link>.
         </p>
       )}
-      {user?.profile.food_rules_done && (
+      {user?.profile && (
         <p>
           Your food rules are saved. <Link to="/food-rules">Change them</Link>.
         </p>

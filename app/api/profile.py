@@ -14,51 +14,56 @@ from app.services import profiles
 
 router = APIRouter(prefix="/api", dependencies=[Depends(check_origin)])
 
-# Postgres can't save the character \x00, so it is refused here.
+City = Literal[tuple(CITY_POINTS)]
+# Postgres can't save the character \x00, so it is refused here. An empty address is allowed.
 Address = Annotated[
-    str,
-    StringConstraints(strip_whitespace=True, min_length=1, max_length=300, pattern=r"^[^\x00]*$"),
+    str, StringConstraints(strip_whitespace=True, max_length=300, pattern=r"^[^\x00]*$")
 ]
 AllergyText = Annotated[str, StringConstraints(max_length=100, pattern=r"^[^\x00]*$")]
-
-
-class Place(BaseModel):
-    """Where to deliver, and which point the distance is measured from."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    city: Literal[tuple(CITY_POINTS)]
-    address_text: Address
-    point: Literal["default", "device"]
-    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
-    lng: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
-
-    @model_validator(mode="after")
-    def coordinates_belong_to_a_device_point(self) -> "Place":
-        needed = self.point == "device"
-        if (self.lat is not None) != needed or (self.lng is not None) != needed:
-            raise ValueError("lat and lng are needed for a device point, and only then")
-        return self
-
-    def checked_point(self) -> profiles.Point:
-        if self.point == "device":
-            return profiles.device_point(self.city, self.lat, self.lng)
-        return profiles.city_centre(self.city)
-
-
-class NewPlace(Place):
-    """A change of place. "keep" leaves the saved point as it is."""
-
-    point: Literal["default", "device", "keep"]
 
 
 class FoodRules(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     diet: Literal[tuple(DIETS)]
-    no_allergies: bool
+    # Neither "no allergies" nor any allergy means that the question was skipped.
+    no_allergies: bool = False
     allergies: list[AllergyText] = Field(default=[], max_length=30)
     budget: int | None = Field(default=None, ge=1, le=100_000, strict=True)
+
+
+class Setup(FoodRules):
+    """The page after sign-up. Only diet and city are required."""
+
+    city: City
+    address_text: Address = ""
+
+
+class NewPlace(BaseModel):
+    """A change of place, and which point the distance is measured from.
+
+    "keep" leaves the saved point as it is.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    city: City
+    address_text: Address = ""
+    point: Literal["default", "device", "keep"]
+    lat: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
+    lng: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def coordinates_belong_to_a_device_point(self) -> "NewPlace":
+        needed = self.point == "device"
+        if (self.lat is not None) != needed or (self.lng is not None) != needed:
+            raise ValueError("lat and lng are needed for a device point, and only then")
+        return self
+
+    def checked_point(self) -> profiles.Point | None:
+        if self.point == "device":
+            return profiles.device_point(self.city, self.lat, self.lng)
+        return profiles.city_centre(self.city) if self.point == "default" else None
 
 
 def show_profile(profile: Profile) -> dict:
@@ -67,10 +72,9 @@ def show_profile(profile: Profile) -> dict:
     return {
         "version": profile.version,
         "diet": profile.diet,
-        "allergens": profile.allergens,
+        "allergens": profile.allergens,  # null: the question was skipped
         "other_allergies": profile.other_allergies,
         "budget": profile.budget,
-        "food_rules_done": profile.diet is not None and profile.allergens is not None,
         "city": profile.city,
         "address_text": profile.address_text,
         "location_source": profile.location_source,
@@ -93,9 +97,18 @@ def choices() -> dict:
 
 @router.get("/me")
 def me(user_id: CurrentUserId) -> dict:
+    """The profile is null until it is set up. The website then opens the setup page."""
     with transaction() as db:
         user = db.get_one(User, user_id)
-        return {"email": user.email, "profile": show_profile(profiles.get_profile(db, user_id))}
+        profile = profiles.find_profile(db, user_id)
+        return {"email": user.email, "profile": show_profile(profile) if profile else None}
+
+
+@router.post("/profile/setup", status_code=201)
+def set_up_profile(body: Setup, user_id: CurrentUserId) -> dict:
+    with transaction() as db:
+        profile = profiles.set_up_profile(db, user_id, **body.model_dump())
+    return show_profile(profile)
 
 
 @router.put("/profile/food-rules")
@@ -107,7 +120,7 @@ def save_food_rules(body: FoodRules, user_id: CurrentUserId) -> dict:
 
 @router.put("/profile/location")
 def save_location(body: NewPlace, user_id: CurrentUserId) -> dict:
-    new_point = None if body.point == "keep" else body.checked_point()
+    new_point = body.checked_point()
     with transaction() as db:
         profile = profiles.save_location(db, user_id, body.city, body.address_text, new_point)
     return show_profile(profile)

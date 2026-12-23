@@ -6,6 +6,7 @@ import { goTo, usePath } from './navigation.js'
 import FoodRules from './pages/FoodRules.jsx'
 import Home from './pages/Home.jsx'
 import LogIn from './pages/LogIn.jsx'
+import SetUpProfile from './pages/SetUpProfile.jsx'
 import SignUp from './pages/SignUp.jsx'
 import Problem from './Problem.jsx'
 
@@ -26,7 +27,9 @@ export default function App() {
   const [problem, setProblem] = useState(null)
 
   async function loadUser() {
-    setUser(await fetchUser())
+    const newUser = await fetchUser()
+    setUser(newUser)
+    return newUser
   }
 
   useEffect(() => {
@@ -53,11 +56,13 @@ export default function App() {
     if (!ready) return <p>Loading...</p>
     if (path === '/') return <Home user={user} />
     if (path === '/login') return <LogIn loadUser={loadUser} />
-    if (path === '/signup' && choices) return <SignUp choices={choices} loadUser={loadUser} />
-    if (path === '/food-rules' && choices) {
+    if (path === '/signup') return <SignUp loadUser={loadUser} />
+    if ((path === '/setup' || path === '/food-rules') && choices) {
       if (!user) return <LogIn loadUser={loadUser} />
+      // Both addresses open the page that fits: setup first, food rules after that.
+      const Page = user.profile ? FoodRules : SetUpProfile
       return (
-        <FoodRules
+        <Page
           choices={choices}
           profile={user.profile}
           setProfile={(profile) => setUser({ ...user, profile })}

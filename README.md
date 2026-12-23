@@ -24,7 +24,8 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | --- | --- |
 | App, health check and first page | working, also on the live site |
 | Restaurants and dishes in the database | working on a local computer, not on the live site yet |
-| Sign up, log in, food rules and delivery place | working on a local computer; the live site has no database yet |
+| Sign up, log in, profile setup, food rules and delivery place | working on a local computer; the live site has no database yet |
+| Safety rules: is this dish allowed for this person? | working in code and tests; no page or tool uses them yet |
 | Search, cart and orders | not built yet |
 | MCP server at `/mcp` | answers with one placeholder tool; the eight real tools are not built yet |
 | Genie chat | not built yet |

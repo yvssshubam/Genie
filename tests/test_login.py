@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.db.models import LoginSession, RateLimit, User
 from app.services.rate_limits import hash_key
 from app.services.sessions import hash_token
-from tests.helpers import PASSWORD, new_browser, new_email, new_ip, sign_up
+from tests.helpers import PASSWORD, new_browser, new_email, new_ip, set_up, sign_up
 
 pytestmark = pytest.mark.usefixtures("seeded")
 
@@ -33,6 +33,23 @@ def test_sign_up_also_logs_in():
     browser, email = new_browser(), new_email()
     assert sign_up(browser, email).status_code == 201
     assert browser.get("/api/me").json()["email"] == email
+
+
+def test_sign_up_takes_only_an_email_and_a_password():
+    body = {"email": new_email(), "password": PASSWORD, "city": "Pune"}
+    assert new_browser().post("/api/signup", json=body).status_code == 422
+
+
+def test_an_unfinished_setup_is_seen_at_the_next_login(user):
+    # The website opens "Set up your profile" when there is no profile.
+    browser = new_browser()
+    log_in(browser, user)
+    assert browser.get("/api/me").json()["profile"] is None
+    assert set_up(browser).status_code == 201
+
+    later = new_browser()
+    log_in(later, user)
+    assert later.get("/api/me").json()["profile"]["city"] == "Bengaluru"
 
 
 def test_the_same_email_cannot_sign_up_twice(user):

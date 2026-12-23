@@ -32,13 +32,11 @@ def new_browser(ip: str | None = None, origin: str | None = SITE) -> TestClient:
     )
 
 
-def sign_up(browser, email=None, password=PASSWORD, **changes):
-    """Signs up in Bengaluru with the city's own point, unless `changes` says something else."""
-    body = {
-        "email": email or new_email(),
-        "password": password,
-        "city": "Bengaluru",
-        "address_text": "12 MG Road",
-        "point": "default",
-    }
-    return browser.post("/api/signup", json=body | changes)
+def sign_up(browser, email=None, password=PASSWORD):
+    return browser.post("/api/signup", json={"email": email or new_email(), "password": password})
+
+
+def set_up(browser, **changes):
+    """Fills in "Set up your profile", with allergies skipped unless `changes` says otherwise."""
+    body = {"diet": "veg", "city": "Bengaluru", "address_text": "12 MG Road"}
+    return browser.post("/api/profile/setup", json=body | changes)

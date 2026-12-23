@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { callServer } from '../api.js'
 import DeliveryPlace from '../DeliveryPlace.jsx'
 import Problem from '../Problem.jsx'
+import { rulesFrom, rulesToSend } from '../rules.js'
+import RulesFields from '../RulesFields.jsx'
 import { placeToSend, usePlaceForm } from '../usePlaceForm.js'
 
 export default function FoodRules({ choices, profile, setProfile }) {
@@ -15,39 +17,18 @@ export default function FoodRules({ choices, profile, setProfile }) {
 }
 
 function RulesForm({ choices, profile, setProfile }) {
-  // Nothing is ticked for a new user: diet and "no allergies" are never assumed.
-  const saved = profile.allergens
-  const [diet, setDiet] = useState(profile.diet)
-  const [allergens, setAllergens] = useState(saved ?? [])
-  const [others, setOthers] = useState(profile.other_allergies.join(', '))
-  const [noAllergies, setNoAllergies] = useState(
-    saved !== null && saved.length === 0 && profile.other_allergies.length === 0,
-  )
-  const [budget, setBudget] = useState(profile.budget ?? '')
+  const [rules, setRules] = useState(rulesFrom(profile))
   const [problem, setProblem] = useState(null)
   const [done, setDone] = useState(false)
-
-  function toggle(name) {
-    setAllergens(
-      allergens.includes(name) ? allergens.filter((item) => item !== name) : [...allergens, name],
-    )
-  }
 
   async function save(event) {
     event.preventDefault()
     setProblem(null)
     setDone(false)
     try {
-      const answer = await callServer('PUT', '/api/profile/food-rules', {
-        diet,
-        no_allergies: noAllergies,
-        allergies: noAllergies ? [] : [...allergens, others],
-        budget: budget === '' ? null : Number(budget),
-      })
+      const answer = await callServer('PUT', '/api/profile/food-rules', rulesToSend(rules))
       setProfile(answer)
-      // Show what the server understood: "curd" becomes the tick at Dairy.
-      setAllergens(answer.allergens)
-      setOthers(answer.other_allergies.join(', '))
+      setRules(rulesFrom(answer)) // what the server understood: "curd" becomes the tick at Dairy
       setDone(true)
     } catch (error) {
       setProblem(error)
@@ -56,69 +37,18 @@ function RulesForm({ choices, profile, setProfile }) {
 
   return (
     <form onSubmit={save}>
-      <fieldset>
-        <legend>What do you eat?</legend>
-        {choices.diets.map(({ value, label }) => (
-          <label key={value} className="choice">
-            <input
-              type="radio"
-              name="diet"
-              required
-              checked={diet === value}
-              onChange={() => setDiet(value)}
-            />
-            {label}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend>What are you allergic to?</legend>
-        <label className="choice">
-          <input
-            type="checkbox"
-            checked={noAllergies}
-            onChange={() => setNoAllergies(!noAllergies)}
-          />
-          I have no allergies
-        </label>
-        {choices.allergens.map(({ value, label }) => (
-          <label key={value} className="choice">
-            <input
-              type="checkbox"
-              disabled={noAllergies}
-              checked={!noAllergies && allergens.includes(value)}
-              onChange={() => toggle(value)}
-            />
-            {label}
-          </label>
-        ))}
-        <label>
-          Anything else
-          <input
-            maxLength={100}
-            disabled={noAllergies}
-            placeholder="For example: sesame, mustard"
-            value={noAllergies ? '' : others}
-            onChange={(event) => setOthers(event.target.value)}
-          />
-        </label>
-        {profile.other_allergies.length > 0 && (
-          <p>
-            Restaurants do not list {profile.other_allergies.join(', ')}, so we cannot check for it.
-            Dishes are blocked while it is in your rules.
-          </p>
-        )}
-      </fieldset>
-      <label>
-        Usual budget for one order, in ₹ (you can leave this empty)
-        <input
-          type="number"
-          min="1"
-          step="1"
-          value={budget}
-          onChange={(event) => setBudget(event.target.value)}
-        />
-      </label>
+      <RulesFields
+        choices={choices}
+        rules={rules}
+        setRules={setRules}
+        allergyNote={profile.allergens === null && "You haven't told us about any allergies."}
+      />
+      {profile.other_allergies.length > 0 && (
+        <p>
+          Restaurants do not list {profile.other_allergies.join(', ')}, so we cannot check for it.
+          Dishes are blocked while it is in your rules.
+        </p>
+      )}
       <Problem problem={problem} />
       <button>Save food rules</button>
       <p role="status">{done && 'Food rules saved.'}</p>
@@ -128,7 +58,7 @@ function RulesForm({ choices, profile, setProfile }) {
 
 function PlaceForm({ choices, profile, setProfile }) {
   const [done, setDone] = useState(false)
-  const start = { city: profile.city, address_text: profile.address_text, point: 'keep' }
+  const start = { city: profile.city, address_text: profile.address_text ?? '', point: 'keep' }
   const form = usePlaceForm(start, async (place) => {
     setDone(false)
     setProfile(await callServer('PUT', '/api/profile/location', placeToSend(place)))
@@ -142,7 +72,6 @@ function PlaceForm({ choices, profile, setProfile }) {
         cities={choices.cities}
         place={form.place}
         setPlace={form.setPlace}
-        pointWithoutDevice="keep"
       />
       <p>{profile.delivery_note ?? 'Delivery time is measured from your saved location.'}</p>
       <Problem problem={form.problem} onAnswerCity={form.answerCity} />

@@ -1,5 +1,7 @@
 """Food rules and the delivery place, through the website's own routes."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -7,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.db.models import Profile, User
 from app.policy.location import CITY_POINTS, distance_km, nearest_city
 from app.seed import read_json
-from tests.helpers import PASSWORD, new_browser, new_email, sign_up
+from tests.helpers import new_browser, set_up, sign_up
 
 pytestmark = pytest.mark.usefixtures("seeded")
 
@@ -20,7 +22,16 @@ JAIPUR = {"point": "device", "lat": 26.9124, "lng": 75.7873}
 
 @pytest.fixture
 def browser():
-    """A new user in Bengaluru, logged in."""
+    """A new user in Bengaluru, logged in and set up. Allergies were skipped."""
+    browser = new_browser()
+    assert sign_up(browser).status_code == 201
+    assert set_up(browser).status_code == 201
+    return browser
+
+
+@pytest.fixture
+def newcomer():
+    """Signed up, but has not set up the profile."""
     browser = new_browser()
     assert sign_up(browser).status_code == 201
     return browser
@@ -47,16 +58,92 @@ def saved_point(engine, browser) -> tuple[float, float]:
         return row.lat, row.lng
 
 
-# Food rules
+# Setting up a profile
 
 
-def test_nothing_is_assumed_for_a_new_user(browser):
-    new = profile(browser)
-    assert new["diet"] is None
-    assert new["allergens"] is None  # not the same as an empty list, which means "none"
+def test_nothing_is_assumed_before_the_setup(newcomer):
+    assert profile(newcomer) is None
+
+
+def test_diet_and_city_are_enough(newcomer):
+    answer = newcomer.post("/api/profile/setup", json={"diet": "jain", "city": "Pune"})
+    assert answer.status_code == 201
+    new = profile(newcomer)
+    assert new == answer.json()
+    assert (new["diet"], new["city"], new["version"]) == ("jain", "Pune", 1)
+    assert new["allergens"] is None  # "not answered". An empty list means "no allergies"
     assert new["budget"] is None
-    assert new["food_rules_done"] is False
-    assert new["version"] == 1
+    assert new["address_text"] is None
+
+
+def test_everything_can_be_filled_in(newcomer):
+    set_up(newcomer, allergies=["curd", "sesame"], budget=400, address_text=" 12 MG Road ")
+    new = profile(newcomer)
+    assert (new["allergens"], new["other_allergies"]) == (["dairy"], ["sesame"])
+    assert (new["budget"], new["address_text"]) == (400, "12 MG Road")
+
+
+def test_skipped_allergies_are_not_the_same_as_no_allergies(newcomer, browser):
+    set_up(newcomer, no_allergies=True)
+    assert profile(newcomer)["allergens"] == []
+    assert profile(browser)["allergens"] is None
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"diet": None},
+        {"diet": "keto"},
+        {"city": None},
+        {"city": "Jaipur"},
+        {"budget": 0},
+        {"address_text": "x" * 301},
+        {"address_text": "bad\x00text"},
+        {"no_allergies": True, "allergies": ["milk"]},
+        {"lat": 12.97, "lng": 77.59},
+        {"user_id": "someone-else"},
+    ],
+)
+def test_a_wrong_setup_saves_nothing(newcomer, changes):
+    assert set_up(newcomer, **changes).status_code == 422
+    assert profile(newcomer) is None
+
+
+@pytest.mark.parametrize("body", [{"diet": "veg"}, {"city": "Pune"}])
+def test_diet_and_city_are_required(newcomer, body):
+    assert newcomer.post("/api/profile/setup", json=body).status_code == 422
+
+
+def test_the_setup_is_done_only_once(browser):
+    response = set_up(browser, diet="nonveg", city="Pune")
+    assert response.status_code == 409
+    assert response.json()["code"] == "ALREADY_SET_UP"
+    assert profile(browser)["diet"] == "veg"
+
+
+def test_two_setups_at_the_same_moment_make_one_profile(newcomer):
+    with ThreadPoolExecutor() as pool:
+        answers = list(pool.map(lambda _: set_up(newcomer).status_code, range(4)))
+    assert sorted(answers) == [201, 409, 409, 409]
+
+
+def test_nothing_can_be_changed_before_the_setup(newcomer):
+    for response in (save_rules(newcomer), save_place(newcomer)):
+        assert response.status_code == 409
+        assert response.json()["code"] == "PROFILE_NOT_SET_UP"
+
+
+def test_an_old_account_without_a_diet_must_finish_the_setup(seeded, browser):
+    # Accounts made before this page existed have a city, but maybe no diet.
+    email = browser.get("/api/me").json()["email"]
+    with Session(seeded) as db, db.begin():
+        db.scalar(select(Profile).join(User).where(User.email == email)).diet = None
+    assert profile(browser) is None
+    assert set_up(browser, city="Pune").status_code == 201
+    assert profile(browser)["city"] == "Pune"
+
+
+# Food rules
 
 
 def test_rules_are_saved(browser):
@@ -65,26 +152,34 @@ def test_rules_are_saved(browser):
     assert (saved["diet"], saved["budget"]) == ("veg", 400)
     assert saved["allergens"] == ["peanut"]
     assert saved["other_allergies"] == ["sesame"]
-    assert saved["food_rules_done"] is True
 
 
 def test_no_allergies_is_a_choice(browser):
     save_rules(browser, no_allergies=True, allergies=[])
     saved = profile(browser)
     assert saved["allergens"] == saved["other_allergies"] == []
-    assert saved["food_rules_done"] is True
 
 
-@pytest.mark.parametrize(
-    "changes",
-    [
-        {"no_allergies": False, "allergies": []},  # nothing chosen
-        {"no_allergies": False, "allergies": [" , "]},  # looks filled in, but is empty
-        {"no_allergies": True, "allergies": ["milk"]},  # both chosen
-    ],
-)
-def test_unclear_allergies_are_refused(browser, changes):
-    response = save_rules(browser, **changes)
+def test_allergies_can_stay_unanswered_when_something_else_changes(browser):
+    assert save_rules(browser, diet="jain", allergies=[""]).status_code == 200
+    assert profile(browser)["diet"] == "jain"
+    assert profile(browser)["allergens"] is None
+
+
+@pytest.mark.parametrize("first_answer", [{"allergies": ["peanut"]}, {"no_allergies": True}])
+def test_an_answer_cannot_go_back_to_not_answered(browser, first_answer):
+    # Otherwise an emptied form would quietly take a peanut allergy away.
+    save_rules(browser, **{"allergies": []} | first_answer)
+    before = profile(browser)
+    assert before["allergens"] is not None
+    response = save_rules(browser, allergies=[" , "])
+    assert response.status_code == 422
+    assert response.json()["code"] == "ALLERGIES_NOT_CLEAR"
+    assert profile(browser) == before
+
+
+def test_an_allergy_and_no_allergies_together_are_refused(browser):
+    response = save_rules(browser, no_allergies=True, allergies=["milk"])
     assert response.status_code == 422
     assert response.json()["code"] == "ALLERGIES_NOT_CLEAR"
     assert profile(browser)["version"] == 1
@@ -109,9 +204,8 @@ def test_wrong_rules_are_refused(browser, changes):
     assert profile(browser)["version"] == 1
 
 
-@pytest.mark.parametrize("missing", ["diet", "no_allergies"])
-def test_diet_and_no_allergies_must_be_sent(browser, missing):
-    body = {name: value for name, value in RULES.items() if name != missing}
+def test_diet_must_be_sent(browser):
+    body = {name: value for name, value in RULES.items() if name != "diet"}
     assert browser.put("/api/profile/food-rules", json=body).status_code == 422
 
 
@@ -135,7 +229,8 @@ def test_the_version_goes_up_on_every_real_change(browser):
 
 def test_one_user_cannot_change_or_see_another(browser):
     other = new_browser()
-    sign_up(other, address_text="Secret Street 9")
+    sign_up(other)
+    set_up(other, address_text="Secret Street 9")
     before = profile(other)
 
     save_rules(browser)
@@ -150,19 +245,21 @@ def test_a_visitor_who_is_not_logged_in_gets_nothing():
     assert visitor.get("/api/me").status_code == 401
     assert save_rules(visitor).status_code == 401
     assert save_place(visitor).status_code == 401
+    assert set_up(visitor).status_code == 401
 
 
 def test_another_website_cannot_change_a_profile(browser):
     browser.headers["Origin"] = "https://evil.example"
     assert save_rules(browser).status_code == 403
     assert save_place(browser, city="Pune").status_code == 403
+    assert set_up(browser).status_code == 403
     assert profile(browser)["version"] == 1
 
 
 # Delivery place
 
 
-def test_sign_up_uses_the_middle_of_the_city(seeded, browser):
+def test_the_setup_uses_the_middle_of_the_city(seeded, browser):
     new = profile(browser)
     assert new["delivery_label"] == "Home, Bengaluru"
     assert new["delivery_note"] == "Delivery time is measured from the centre of Bengaluru."
@@ -170,30 +267,28 @@ def test_sign_up_uses_the_middle_of_the_city(seeded, browser):
     assert saved_point(seeded, browser) == CITY_POINTS["Bengaluru"]
 
 
-def test_a_current_location_5_km_from_the_middle_is_used(seeded):
-    browser = new_browser()
-    assert sign_up(browser, city="Pune", **NEAR_PUNE).status_code == 201
+def test_a_current_location_5_km_from_the_middle_is_used(seeded, browser):
+    assert save_place(browser, city="Pune", **NEAR_PUNE).status_code == 200
     assert profile(browser)["location_source"] == "device"
     assert profile(browser)["delivery_note"] is None
     assert saved_point(seeded, browser) == (NEAR_PUNE["lat"], NEAR_PUNE["lng"])
 
 
-def test_a_location_in_another_city_asks_which_one(seeded):
-    browser, email = new_browser(), new_email()
-    response = sign_up(browser, email, city="Bengaluru", **NEAR_PUNE)
+def test_a_location_in_another_city_asks_which_one(browser):
+    response = save_place(browser, city="Bengaluru", **NEAR_PUNE)
     assert response.status_code == 409
     answer = response.json()
     assert answer["code"] == "CITY_MISMATCH"
     assert (answer["picked_city"], answer["location_city"]) == ("Bengaluru", "Pune")
-    # No half-made account: the same email can still finish signing up, with either answer.
-    assert sign_up(browser, email, city="Pune", **NEAR_PUNE).status_code == 201
+    assert profile(browser)["version"] == 1
+    assert save_place(browser, city="Pune", **NEAR_PUNE).status_code == 200
 
 
 def test_a_location_outside_the_six_cities(browser):
-    for response in (sign_up(new_browser(), **JAIPUR), save_place(browser, **JAIPUR)):
-        assert response.status_code == 422
-        assert response.json()["code"] == "OUTSIDE_DELIVERY_AREA"
-        assert all(city in response.json()["message"] for city in CITY_POINTS)
+    response = save_place(browser, **JAIPUR)
+    assert response.status_code == 422
+    assert response.json()["code"] == "OUTSIDE_DELIVERY_AREA"
+    assert all(city in response.json()["message"] for city in CITY_POINTS)
     assert profile(browser)["version"] == 1
 
 
@@ -207,7 +302,6 @@ def test_coordinates_sent_by_hand_that_do_not_match_the_city(browser):
     [
         {"city": "Jaipur"},
         {"city": "bengaluru "},
-        {"address_text": "   "},
         {"address_text": "x" * 301},
         {"address_text": "bad\x00text"},
         {"point": "device"},  # no coordinates
@@ -232,26 +326,29 @@ def test_coordinates_must_be_real_numbers(browser, number):
     assert response.status_code == 422
 
 
-def test_a_new_address_text_keeps_the_exact_point(seeded):
-    browser = new_browser()
-    sign_up(browser, city="Pune", **NEAR_PUNE)
+@pytest.mark.parametrize("empty", ["", "   "])
+def test_an_empty_address_is_saved_as_no_address(browser, empty):
+    assert save_place(browser, address_text=empty).status_code == 200
+    assert profile(browser)["address_text"] is None
+
+
+def test_a_new_address_text_keeps_the_exact_point(seeded, browser):
+    save_place(browser, city="Pune", **NEAR_PUNE)
     assert save_place(browser, city="Pune", address_text="Flat 7").status_code == 200
     assert profile(browser)["address_text"] == "Flat 7"
     assert saved_point(seeded, browser) == (NEAR_PUNE["lat"], NEAR_PUNE["lng"])
 
 
-def test_a_new_city_starts_from_its_own_middle(seeded):
-    browser = new_browser()
-    sign_up(browser, city="Pune", **NEAR_PUNE)
+def test_a_new_city_starts_from_its_own_middle(seeded, browser):
+    save_place(browser, city="Pune", **NEAR_PUNE)
     assert save_place(browser, city="Chennai").status_code == 200
     assert profile(browser)["delivery_label"] == "Home, Chennai"
     assert profile(browser)["location_source"] == "default"
     assert saved_point(seeded, browser) == CITY_POINTS["Chennai"]
 
 
-def test_the_exact_point_can_be_given_up(seeded):
-    browser = new_browser()
-    sign_up(browser, city="Pune", **NEAR_PUNE)
+def test_the_exact_point_can_be_given_up(seeded, browser):
+    save_place(browser, city="Pune", **NEAR_PUNE)
     save_place(browser, city="Pune", point="default")
     assert saved_point(seeded, browser) == PUNE
 
@@ -261,7 +358,7 @@ def test_a_new_city_does_not_touch_the_food_rules(browser):
     before = profile(browser)
     save_place(browser, city="Pune")
     after = profile(browser)
-    for field in ("diet", "allergens", "other_allergies", "budget", "food_rules_done"):
+    for field in ("diet", "allergens", "other_allergies", "budget"):
         assert after[field] == before[field]
 
 
@@ -298,8 +395,3 @@ def test_the_choices_come_from_the_server():
     assert choices["cities"] == list(CITY_POINTS)
     assert [diet["value"] for diet in choices["diets"]] == ["veg", "eggetarian", "jain", "nonveg"]
     assert len(choices["allergens"]) == 8
-
-
-def test_sign_up_needs_a_city_and_an_address():
-    body = {"email": new_email(), "password": PASSWORD}
-    assert new_browser().post("/api/signup", json=body).status_code == 422

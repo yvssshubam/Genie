@@ -82,15 +82,16 @@ class Profile(Base):
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
     version: Mapped[int] = mapped_column(server_default="1")  # goes up on every change
 
-    # Empty (NULL) means the person has not chosen yet. An empty allergen list means "none".
+    # The row is made by "Set up your profile". Only accounts from before that page have no diet.
     diet: Mapped[str | None]
+    # NULL means the question was skipped. An empty list means "I have no allergies".
     allergens: Mapped[list[str] | None] = mapped_column(ARRAY(String))
     other_allergies: Mapped[list[str]] = mapped_column(ARRAY(String), server_default="{}")
     budget: Mapped[int | None]  # whole rupees for one order
 
     # Private: never log these or send them to an AI.
     city: Mapped[str]
-    address_text: Mapped[str]
+    address_text: Mapped[str | None]  # only for showing; never turned into coordinates
     lat: Mapped[float]
     lng: Mapped[float]
     location_source: Mapped[str]  # "default" is the middle of the city

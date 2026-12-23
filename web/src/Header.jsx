@@ -7,7 +7,12 @@ export default function Header({ user, onLogOut }) {
       {user ? (
         <>
           <span>
-            Delivering to: <Link to="/food-rules">{user.profile.delivery_label}</Link>
+            Delivering to:{' '}
+            {user.profile ? (
+              <Link to="/food-rules">{user.profile.delivery_label}</Link>
+            ) : (
+              <Link to="/setup">not chosen yet</Link>
+            )}
           </span>
           <button type="button" onClick={onLogOut}>
             Log out

@@ -1,16 +1,12 @@
 import { useState } from 'react'
+import PlaceFields from './PlaceFields.jsx'
 
-// City, address and "Use my current location". Used at sign-up and on the food rules page.
-// "point" is what to go back to when there is no current location: "default" or "keep".
-export default function DeliveryPlace({ cities, place, setPlace, pointWithoutDevice }) {
+// City, address and "Use my current location", for the food rules page.
+export default function DeliveryPlace({ cities, place, setPlace }) {
   const [note, setNote] = useState('')
 
   function noLocation() {
-    setNote(
-      pointWithoutDevice === 'default'
-        ? 'We could not get your location. We will measure delivery time from the centre of your city.'
-        : 'We could not get your location. The saved one stays as it is.',
-    )
+    setNote('We could not get your location. The saved one stays as it is.')
   }
 
   // The browser asks for permission here, so this runs only when the button is tapped.
@@ -29,30 +25,7 @@ export default function DeliveryPlace({ cities, place, setPlace, pointWithoutDev
 
   return (
     <>
-      <label>
-        City
-        <select
-          required
-          value={place.city}
-          onChange={(event) => setPlace({ ...place, city: event.target.value })}
-        >
-          <option value="">Choose a city</option>
-          {cities.map((city) => (
-            <option key={city}>{city}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Address
-        <input
-          required
-          maxLength={300}
-          autoComplete="street-address"
-          placeholder="House, street, landmark"
-          value={place.address_text}
-          onChange={(event) => setPlace({ ...place, address_text: event.target.value })}
-        />
-      </label>
+      <PlaceFields cities={cities} place={place} setPlace={setPlace} />
       <button type="button" onClick={readLocation}>
         Use my current location
       </button>

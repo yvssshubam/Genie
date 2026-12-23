@@ -16,8 +16,8 @@ export default function LogIn({ loadUser }) {
     setProblem(null)
     try {
       await callServer('POST', '/api/login', { email, password })
-      await loadUser()
-      goTo('/')
+      const user = await loadUser()
+      goTo(user.profile ? '/' : '/setup')
     } catch (error) {
       setProblem(error)
     } finally {

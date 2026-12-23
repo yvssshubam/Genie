@@ -3,10 +3,9 @@
 from typing import Literal, NamedTuple
 from uuid import UUID
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import Profile
+from app.db.models import Profile, User
 from app.policy.food_rules import sort_allergies
 from app.policy.location import CITY_POINTS, nearest_city
 from app.services.errors import AppError
@@ -44,13 +43,15 @@ def device_point(city: str, lat: float, lng: float) -> Point:
     return Point(lat, lng, "device")
 
 
-def create_profile(db: Session, user_id: UUID, city: str, address_text: str, point: Point) -> None:
-    """Diet and allergies stay empty until the person chooses them."""
-    db.add(Profile(user_id=user_id, city=city, address_text=address_text, **point._asdict()))
+def is_set_up(profile: Profile | None) -> bool:
+    """Accounts from before the setup page have a row, but maybe no diet."""
+    return profile is not None and profile.diet is not None
 
 
-def get_profile(db: Session, user_id: UUID) -> Profile:
-    return db.get_one(Profile, user_id)
+def find_profile(db: Session, user_id: UUID) -> Profile | None:
+    """The profile, or None until the person has finished "Set up your profile"."""
+    profile = db.get(Profile, user_id)
+    return profile if is_set_up(profile) else None
 
 
 def change_profile(profile: Profile, **new_values: object) -> None:
@@ -64,7 +65,62 @@ def change_profile(profile: Profile, **new_values: object) -> None:
 
 def lock_profile(db: Session, user_id: UUID) -> Profile:
     """Reads the profile and makes other changes to it wait until this one is saved."""
-    return db.scalars(select(Profile).where(Profile.user_id == user_id).with_for_update()).one()
+    profile = db.get(Profile, user_id, with_for_update=True)
+    if not is_set_up(profile):
+        raise AppError(409, "PROFILE_NOT_SET_UP", "Please set up your profile first.")
+    return profile
+
+
+def allergies_not_clear() -> AppError:
+    return AppError(
+        422, "ALLERGIES_NOT_CLEAR", 'Choose your allergies, or choose "I have no allergies".'
+    )
+
+
+def read_allergies(no_allergies: bool, allergies: list[str]) -> tuple[list[str] | None, list[str]]:
+    """The allergens we can check, and the other words. None means the question was skipped."""
+    allergens, other_allergies = sort_allergies(allergies)
+    if allergens or other_allergies:
+        if no_allergies:
+            raise allergies_not_clear()
+        return allergens, other_allergies
+    return ([] if no_allergies else None), []
+
+
+def set_up_profile(
+    db: Session,
+    user_id: UUID,
+    diet: str,
+    city: str,
+    no_allergies: bool,
+    allergies: list[str],
+    budget: int | None,
+    address_text: str,
+) -> Profile:
+    """Saves the first profile. Later changes go through the two functions below."""
+    # There may be no profile row to lock yet, so the user row is locked instead.
+    db.get_one(User, user_id, with_for_update=True)
+    profile = db.get(Profile, user_id)
+    if is_set_up(profile):
+        raise AppError(
+            409, "ALREADY_SET_UP", "Your profile is already set up. Change it in My food rules."
+        )
+    allergens, other_allergies = read_allergies(no_allergies, allergies)
+    values = {
+        "diet": diet,
+        "allergens": allergens,
+        "other_allergies": other_allergies,
+        "budget": budget,
+        "city": city,
+        "address_text": address_text or None,
+        **city_centre(city)._asdict(),
+    }
+    if profile is None:
+        profile = Profile(user_id=user_id, version=1, **values)
+        db.add(profile)
+    else:
+        change_profile(profile, **values)
+    return profile
 
 
 def save_food_rules(
@@ -75,13 +131,11 @@ def save_food_rules(
     allergies: list[str],
     budget: int | None,
 ) -> Profile:
-    allergens, other_allergies = sort_allergies(allergies)
-    has_allergies = bool(allergens or other_allergies)
-    if has_allergies == no_allergies:  # both chosen, or neither
-        raise AppError(
-            422, "ALLERGIES_NOT_CLEAR", 'Choose your allergies, or choose "I have no allergies".'
-        )
+    allergens, other_allergies = read_allergies(no_allergies, allergies)
     profile = lock_profile(db, user_id)
+    if allergens is None and profile.allergens is not None:
+        # An emptied form must not quietly take an allergy away.
+        raise allergies_not_clear()
     change_profile(
         profile,
         diet=diet,
@@ -100,5 +154,5 @@ def save_location(
     if new_point is None and city != profile.city:
         new_point = city_centre(city)
     point_values = new_point._asdict() if new_point else {}
-    change_profile(profile, city=city, address_text=address_text, **point_values)
+    change_profile(profile, city=city, address_text=address_text or None, **point_values)
     return profile
