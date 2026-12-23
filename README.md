@@ -1,5 +1,7 @@
 # Twiggy
 
+**Live site:** https://genie-mu-three.vercel.app
+
 **Status: in progress.** This page is updated as each part starts working.
 
 Twiggy is for people who can't decide what to eat, or don't want to read a whole menu. Genie, its web chat, is like a good waiter: say what you feel like, and it suggests up to three dishes that fit your food rules, with a true reason for each. It orders only after you say yes.
@@ -20,10 +22,10 @@ Python 3.12, FastAPI, Postgres 18 and React.
 
 | Part | Status |
 | --- | --- |
-| App starts, health check, first page | working |
-| Restaurants and dishes in the database | working |
+| App, health check and first page | working, also on the live site |
+| Restaurants and dishes in the database | working on a local computer, not on the live site yet |
 | Login, search, cart and orders | not built yet |
-| MCP server | not built yet |
+| MCP server at `/mcp` | answers with one placeholder tool; the eight real tools are not built yet |
 | Genie chat | not built yet |
 
 ## Setup
@@ -69,6 +71,8 @@ You need [uv](https://docs.astral.sh/uv/), Node 22.12 or newer, and Postgres 18.
    cd web
    npm run dev
    ```
+
+   To see the website the way the live site serves it, run `npm run build` in `web`, start the app again, and open http://localhost:8000.
 
 ## Tests
 
