@@ -1,10 +1,13 @@
 """Starts the app and joins the routes together."""
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.routing import Route
 
 from app.api.auth import router as auth_router
@@ -15,7 +18,11 @@ from app.api.keys import router as keys_router
 from app.api.menus import router as menus_router
 from app.api.orders import router as orders_router
 from app.api.profile import router as profile_router
+from app.db.models import Dish
+from app.db.session import transaction
 from app.mcp.server import mcp, mcp_app
+
+logger = logging.getLogger("twiggy")
 
 
 @asynccontextmanager
@@ -40,6 +47,21 @@ app = FastAPI(title="Twiggy", lifespan=lifespan)
 def healthz() -> dict[str, str]:
     """Says the server is up. It must not touch the database."""
     return {"status": "ok"}
+
+
+@app.get("/readyz")
+def readyz(response: Response) -> dict[str, str]:
+    """Says whether the database answers and holds the dishes. Never says what went wrong."""
+    try:
+        with transaction() as db:
+            if db.scalar(select(Dish.id).limit(1)):
+                return {"status": "ok"}
+        problem = "no dishes"
+    except (SQLAlchemyError, RuntimeError) as error:  # RuntimeError: no DATABASE_URL
+        problem = type(error).__name__
+    logger.error("readyz: %s", problem)
+    response.status_code = 503
+    return {"status": "database not ready"}
 
 
 add_error_handlers(app)

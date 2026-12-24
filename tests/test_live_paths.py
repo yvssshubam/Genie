@@ -2,7 +2,9 @@
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
 
+from app.db import session
 from app.main import add_website
 from tests.helpers import Assistant, eval_token
 
@@ -11,6 +13,28 @@ def test_healthz(server):
     response = server.get("/healthz")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_readyz(server):
+    response = server.get("/readyz")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_readyz_says_when_the_database_is_away(server, monkeypatch):
+    # Nothing listens on port 1.
+    broken = create_engine("postgresql+psycopg://user:secret-pw@127.0.0.1:1/twiggy")
+    monkeypatch.setattr(session, "get_engine", lambda: broken)
+    response = server.get("/readyz")
+    assert response.status_code == 503
+    assert response.json() == {"status": "database not ready"}
+    assert server.get("/healthz").status_code == 200
+
+
+def test_connections_work_with_a_pooled_address(seeded):
+    """Behind Neon's pooler, the next query may reach another server connection."""
+    with seeded.connect() as connection:
+        assert connection.connection.driver_connection.prepare_threshold is None
 
 
 def test_mcp_get_is_refused(server):

@@ -9,6 +9,7 @@ from pathlib import Path
 from sqlalchemy import Connection, Engine
 from sqlalchemy.dialects.postgresql import insert
 
+from app.db.guard import confirm_live_change
 from app.db.models import Base, Dish, Restaurant
 from app.db.session import get_engine
 
@@ -41,4 +42,5 @@ def seed(engine: Engine) -> None:
 
 
 if __name__ == "__main__":
+    confirm_live_change(get_engine().url)
     seed(get_engine())

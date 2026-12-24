@@ -23,17 +23,17 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Part | Status |
 | --- | --- |
 | App, health check and first page | working, also on the live site |
-| Restaurants and dishes in the database | working on a local computer, not on the live site yet |
-| Sign up, log in, profile setup, food rules and delivery place | working on a local computer; the live site has no database yet |
+| Restaurants and dishes in the database | working, also on the live site |
+| Sign up, log in, profile setup, food rules and delivery place | working, also on the live site |
 | Safety rules: is this dish allowed for this person? | working; menus and search use them |
 | Restaurant list and menus, with blocked dishes and the reason | working on a local computer |
-| Search by dish, cuisine, price, time, spice and rating | working on a local computer, through the MCP tools |
+| Search by dish, cuisine, price, time, spice and rating | working through the MCP tools, also on the live site |
 | Cart page: see the cart, preview the order, clear the cart, and remove allergies that were said in the chat | working on a local computer |
-| Adding, removing and swapping dishes, with safety checks | working on a local computer, through the MCP tools |
-| Order preview, approval page with "Order placed", order page with status and Cancel | working on a local computer |
+| Adding, removing and swapping dishes, with safety checks | working through the MCP tools, also on the live site |
+| Order preview, approval page with "Order placed", order page with status and Cancel | working, also on the live site |
 | Exactly one order per preview, and only after a person's yes | working in code and tests, also with 50 requests at once |
-| MCP server at `/mcp`: eight tools, and a token for each person | working on a local computer; the live site has no database yet |
-| Personal key page, for Claude, Cursor and other AI apps | working on a local computer |
+| MCP server at `/mcp`: eight tools, and a token for each person | working, also on the live site |
+| Personal key page, for Claude, Cursor and other AI apps | working, also on the live site |
 | Genie chat | not built yet |
 
 ## Setup
@@ -82,6 +82,28 @@ You need [uv](https://docs.astral.sh/uv/), Node 22.12 or newer, and Postgres 18.
 
    To see the website the way the live site serves it, run `npm run build` in `web`, start the app again, and open http://localhost:8000.
 
+## Put it online
+
+The live site runs on Vercel's free plan, with a free Neon database (Postgres 18, Singapore).
+
+1. In a new PowerShell window, set Neon's **direct** address for this window only. Then create the tables and load the dataset. Each command shows the database's host and changes nothing until you type `yes`:
+
+   ```
+   $env:DATABASE_URL = Read-Host "Direct address"
+   uv run alembic upgrade head
+   uv run python -m app.seed
+   ```
+
+   Close the window afterwards.
+
+2. In Vercel, add the environment variable `DATABASE_URL` with Neon's **pooled** address, as a secret and for Production only. Then deploy again.
+
+3. Check the site. `/healthz` says the server is up, and `/readyz` says the database answers too. This command makes a test user, checks the eight tools and a refused allergy, and places one order:
+
+   ```
+   uv run python -m evals.live_check https://the-address-of-the-site
+   ```
+
 ## Use the MCP server
 
 The endpoint is `/mcp` (Streamable HTTP). Every request needs `Authorization: Bearer <token>`. Without a good token the answer is 401. The examples use a local server; on the live site, use its address instead.
@@ -107,10 +129,11 @@ No tool can approve an order, and no input can change this. The server decides i
 
 **The eight tools:** `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`. A failed call returns `isError: true` and `{"code", "message", "next_step"}`.
 
-**Tried with real clients**, on a local server on 24 December 2026:
+**Tried with real clients** on 24 December 2026. The first two on a local server, the last on the live site:
 
 - MCP Inspector 2.20.0, with a test token: a blocked dish, add, preview, place and track.
 - Claude Code 2.1.357, with a personal key: search, add and preview. The order was placed when the person approved it on the website.
+- Claude Code with a personal key: an order approved on the live approval page, then tracked.
 
 ## Tests
 

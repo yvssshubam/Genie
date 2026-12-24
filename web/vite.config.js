@@ -11,6 +11,7 @@ export default defineConfig({
       '/api': backend,
       '/mcp': backend,
       '/healthz': backend,
+      '/readyz': backend,
     },
   },
 })
