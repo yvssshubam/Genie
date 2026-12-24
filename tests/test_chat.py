@@ -141,10 +141,11 @@ def test_several_changes_give_one_preview(chat, play):
 def test_no_preview_when_a_dish_is_refused(server, play, first):
     chat = open_chat(server, allergies=["peanut"])
     calls = [add("D2701"), add()]  # D2701 lists peanut
-    play(FakeAI(calls if first == "the refused one" else calls[::-1], PREVIEW, "It has peanut."))
+    play(FakeAI(calls if first == "the refused one" else calls[::-1]))
     chat.say("bhel puri and a masala dosa")
     assert chat.last()["preview_id"] is None
-    assert chat.last()["text"] == "It has peanut."
+    assert chat.last()["text"].startswith("Bhel Puri has peanut, so I can't offer it.")
+    assert [one["dish_id"] for one in chat.browser.get("/api/cart").json()["items"]] == [DOSA]
     chat.say("yes")
     assert count_orders(chat) == 0
 
@@ -389,7 +390,9 @@ def test_the_usual_budget_is_kept_and_asked_about_once(server, play):
     budget_question = (
         "I kept to your usual budget of ₹200. Keep it, or do you want another limit for this chat?"
     )
-    assert chat.last()["text"].startswith("Here are three.\n\nHere are 3 dishes that fit:\n\n1. ")
+    assert chat.last()["text"].startswith(
+        "Here are three.\n\nHere are 3 dishes that fit, all with "
+    )
     assert chat.last()["text"].endswith(f"Which one would you like?\n\n{budget_question}")
     with transaction() as db:
         state = open_saved_chat(db, user_id_of(chat.browser)).state

@@ -122,6 +122,21 @@ MILDLY_SPICY = re.compile(
 )
 
 
+# A follow-up changes the list that is on the screen. "less than 200" is only a price.
+MORE = re.compile(
+    r"\b(?:not|none of) (?:these|those|them|this|that)\b|\b(?:something|anything) else\b"
+    r"|\b(?:show|give) (?:me )?more\b|\bmore options\b|\bother (?:ones|dishes|options)\b"
+    r"|\baur dikhao\b"
+)
+NARROWS = re.compile(
+    r"\b(?:cheaper|milder|spicier|hotter|faster|quicker|same|ones|(?:less|more)(?! than)"
+    r"|make (?:it|them)|(?:of|from) (?:these|those|them|there)"
+    r"|kam (?=teekh|tikh|spic|mirch)|sasta|saste|sasti|wala|wale|wali)"
+)
+SWEET = re.compile(r"(?<!not )\b(?:sweets?|desserts?|meeth[aei]|mithai)\b")
+SPICE = re.compile(r"\b(?:spic|mild|teekh|tikh|mirch)")
+
+
 def plain_words(text: str) -> str:
     return " ".join(re.sub(r"[.,!]", " ", text.replace("’", "'")).casefold().split())
 
@@ -139,6 +154,24 @@ def lets_us_choose(text: str) -> bool:
 def means_mildly_spicy(text: str) -> bool:
     """ "Mild spicy" is spice 2 to 3, and not "mild". An AI mixes these up easily."""
     return bool(MILDLY_SPICY.search(plain_words(text)))
+
+
+def wants_more(text: str) -> bool:
+    """ "Not these" and "show more": the same wish, with other dishes."""
+    return bool(MORE.search(plain_words(text)))
+
+
+def narrows(text: str) -> bool:
+    """ "Cheaper", "less spicy", "South Indian ones": a change of the last search."""
+    return bool(NARROWS.search(plain_words(text)))
+
+
+def names_sweet(text: str) -> bool:
+    return bool(SWEET.search(plain_words(text)))
+
+
+def names_spice(text: str) -> bool:
+    return bool(SPICE.search(plain_words(text)))
 
 
 def names_diet(text: str) -> bool:

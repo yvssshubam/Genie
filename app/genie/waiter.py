@@ -14,20 +14,32 @@ from app.genie.words import (
     OPINIONS,
     WHICH_ONE,
     dish_line,
+    for_all,
     kind_question,
     list_words,
     low_rating_words,
     reason_for,
+    refusal,
 )
-from app.policy.chat_words import means_mildly_spicy, names_diet
-from app.policy.picks import MILD
+from app.policy.chat_words import (
+    means_mildly_spicy,
+    names_diet,
+    names_spice,
+    names_sweet,
+    narrows,
+    wants_more,
+)
+from app.policy.picks import DESSERTS, MILD
+from app.policy.wishes import Wishes, read_cuisine, split_words
 from app.services.chat import ChatState, Choice, ShownDish
 from app.services.search import make_wishes, search_restaurants, which_can_be_found
 
 # Inputs that say what kind of food it is. With one of these we search and don't ask first.
 FOOD_CLUES = ("query", "restaurant_name", "cuisine")
 SPICE_CLUES = ("spice_min", "spice_max")
+TASTE = (*FOOD_CLUES, *SPICE_CLUES)
 LIMITS = ("max_price", "max_eta_minutes", "min_rating", "prefer")
+STAYS = (*LIMITS, "veg_only")  # a new wish doesn't end these
 
 MILDLY_SPICY = {"spice_min": 2, "spice_max": 3}
 
@@ -72,36 +84,107 @@ def plan(
     memory: ChatState, text: str, arguments: dict, feeling: str | None = None, last: str = "new"
 ) -> Find:
     """Reads what the AI made of the message. `last`: "new" is a new wish, "change" keeps the
-    last search and changes it, "more" wants other dishes for it."""
+    last search and changes it, "more" wants other dishes for it. The AI often gets this wrong,
+    so its answer counts only where the words of the message don't tell. A button has no text."""
     now = {name: value for name, value in arguments.items() if is_given(value)}
     excluded = list(now.pop("exclude_dish_ids", []))
-    if means_mildly_spicy(text):
-        now |= MILDLY_SPICY
+    now, before = by_cuisine_name(now), by_cuisine_name(memory.last_search or {})
+    if text:
+        now = without_repeats(now, before, text)
+        if means_mildly_spicy(text) and not (is_dessert(now) and names_sweet(text)):
+            now |= MILDLY_SPICY
+        last = read_last(text, now, last)
     if memory.asked is not None:
         before = memory.asked  # they answer our question: the limits they gave still count
-    else:
-        before = memory.last_search if last != "new" and memory.last_search else {}
-    find = Find(combine(before, now), excluded, feeling)
+    elif last == "new":
+        before = {name: value for name, value in before.items() if name in STAYS}
+    find = Find(one_taste(before, now, text), excluded, feeling)
     if last == "more" and memory.seen:
         find.is_more = True
         find.excluded += memory.seen
         find.refusals = memory.refusals + (memory.picks_are == "dishes")
         if find.refusals > MOST_REFUSALS:
             find.question = "refused"
-    elif should_ask(memory, text, find):
+    elif should_ask(memory, text, find, has_limits=any(name in now for name in LIMITS)):
         about_light = "light" in (feeling, memory.asked_about)
         find.question = "light" if about_light else "kind"
     return find
 
 
-def should_ask(memory: ChatState, text: str, find: Find) -> bool:
+def by_cuisine_name(search: dict) -> dict:
+    """An AI may send "dessert" as a dish name. It means the cuisine."""
+    wishes = read_cuisine(Wishes(query=search.get("query"), cuisine=search.get("cuisine")))
+    if "query" not in search or wishes.query:
+        return search
+    others = {name: value for name, value in search.items() if name != "query"}
+    return {**others, "cuisine": wishes.cuisine}
+
+
+def is_dessert(search: dict) -> bool:
+    return search.get("cuisine") == DESSERTS
+
+
+def is_named(name: str, search: dict, text: str) -> bool:
+    """True when the message itself holds this wish."""
+    if name in SPICE_CLUES:
+        return names_spice(text)
+    if name == "cuisine" and is_dessert(search):
+        return names_sweet(text)
+    return bool(split_words(str(search[name])) & split_words(text))
+
+
+def without_repeats(now: dict, before: dict, text: str) -> dict:
+    """An AI may send the old taste again beside the new one. What this message doesn't name,
+    and was there before, is dropped. If nothing else is left, it was no repeat."""
+    repeated = {
+        name
+        for name in TASTE
+        if name in now and now[name] == before.get(name) and not is_named(name, now, text)
+    }
+    if all(name in repeated for name in TASTE if name in now):
+        return now
+    return {name: value for name, value in now.items() if name not in repeated}
+
+
+def read_last(text: str, now: dict, said_by_ai: str) -> str:
+    """Is this a new wish, or a follow-up to the dishes on the screen?"""
+    if wants_more(text):
+        return "more"
+    if narrows(text):
+        return "change"
+    if any(name in now for name in TASTE):
+        return "new"  # a new taste, dish, cuisine or restaurant
+    if said_by_ai == "new" and any(name in now for name in STAYS):
+        return "change"  # only "under 200": the list gets shorter
+    return said_by_ai
+
+
+def one_taste(before: dict, now: dict, text: str) -> dict:
+    """The old wishes with the new ones. A dessert and a spice level stay together only when
+    one message asked for both. Else the newer one counts."""
+    search = combine(before, now)
+    has_spice = any(name in search for name in SPICE_CLUES)
+    if not (is_dessert(search) and has_spice):
+        return search
+    if is_dessert(before) and any(name in before for name in SPICE_CLUES):
+        return search  # an earlier message asked for both, and this one only changes it
+    new_spice, new_dessert = any(name in now for name in SPICE_CLUES), is_dessert(now)
+    if new_spice and new_dessert:
+        if names_spice(text) == names_sweet(text):
+            return search
+        new_spice = names_spice(text)
+    dropped = ("cuisine",) if new_spice else SPICE_CLUES
+    return {name: value for name, value in search.items() if name not in dropped}
+
+
+def should_ask(memory: ChatState, text: str, find: Find, has_limits: bool) -> bool:
     """Only when there is nothing to search for. Never twice, unless they answer with another
     word that the menu can't check."""
-    if any(name in find.search for name in (*FOOD_CLUES, *SPICE_CLUES)) or names_diet(text):
+    if any(name in find.search for name in TASTE) or names_diet(text):
         return False
     if find.feeling:
         return True
-    return memory.asked is None and not any(name in find.search for name in LIMITS)
+    return memory.asked is None and not has_limits
 
 
 def within_budget(search: dict, budget: int | None) -> tuple[dict, bool]:
@@ -267,8 +350,17 @@ def words_for_dishes(memory: ChatState, find: Find) -> tuple[list[str], str]:
     if answer["restaurant_not_found"] or answer["no_match"]:
         return words_for_nothing(memory, find)
 
-    parts = [answer["city_note"], heading(find)]
-    parts.append(dish_lines(memory, find, answer["picks"]))
+    # The first pick is the best of all, unless some dishes were left out before it.
+    reasons = [
+        reason_for(dish, find.search, is_best=index == 0 and not find.excluded)
+        for index, dish in enumerate(answer["picks"])
+    ]
+    first_line = heading(find)
+    if len(reasons) > 1 and len(set(reasons)) == 1 and reasons[0]:
+        first_line = f"{first_line.removesuffix(':')}, all {for_all(reasons[0])}:"
+        reasons = []  # said once, for all of them
+    parts = [answer["city_note"], first_line]
+    parts.append(dish_lines(memory, find, answer["picks"], reasons))
     parts.append(answer["picks_note"])
     parts += closing_notes(memory, answer, answer["picks"])
     question = WHICH_ONE if len(answer["picks"]) > 1 else "Shall I add it to your cart?"
@@ -300,19 +392,18 @@ def heading(find: Find) -> str:
     return f"Here are {len(picks)} dishes that fit:"
 
 
-def dish_lines(memory: ChatState, find: Find, dishes: list[dict]) -> str:
-    """The numbered dishes. They become "the first one" and "the second one"."""
+def dish_lines(memory: ChatState, find: Find, dishes: list[dict], reasons: list[str] = ()) -> str:
+    """The numbered dishes. They become "the first one" and "the second one". Without `reasons`
+    nothing is claimed: the nearest dishes don't match what was asked."""
     ids = [dish["dish_id"] for dish in dishes]
     memory.seen = [*memory.seen, *ids] if find.is_more else ids
     memory.refusals = find.refusals
     memory.last_search = find.search
     memory.picks_are = find.answer["picks_are"]
-    # The first pick is the best rated of all, unless some dishes were left out before it.
-    is_ranked = not find.excluded and not find.answer["no_match"]
     lines = []
     for index, dish in enumerate(dishes):
         memory.results.append(shown_dish(dish))
-        reason = reason_for(dish, find.search, is_best=is_ranked and index == 0)
+        reason = reasons[index] if reasons else ""
         lines.append(dish_line(len(memory.results), dish, reason))
     return "\n".join(lines)
 
@@ -351,6 +442,31 @@ def closing_notes(memory: ChatState, answer: dict, dishes: list[dict]) -> list[s
     return notes
 
 
+def refused_find(memory: ChatState, error: dict) -> Find:
+    """A dish that add_to_cart refused, in the form of a search that found nothing. So the
+    person reads the same words in both cases."""
+    no_match = {
+        "removed_by": ["food_rules"],
+        "message": error["message"],
+        "reasons": error["reasons"],
+        "blocked_dish": error["dish_name"],
+        "alternatives": error["alternatives"],
+        "available_cuisines": error.get("available_cuisines", []),
+    }
+    answer = {
+        "city": error.get("city"),
+        "city_note": None,
+        "allergy_note": memory.allergy_note_said,
+        "restaurant_not_found": None,
+        "named_restaurant": None,
+        "restaurant_count": 0,
+        "picks": [],
+        "picks_are": "dishes",
+        "no_match": no_match,
+    }
+    return Find(memory.last_search or {}, answer=answer)
+
+
 def words_for_nothing(memory: ChatState, find: Find) -> tuple[list[str], str]:
     """Why it can't be ordered comes first, always. Then similar dishes, or no dish at all and
     one question about the cuisine."""
@@ -372,7 +488,8 @@ def words_for_nothing(memory: ChatState, find: Find) -> tuple[list[str], str]:
             ]
     else:
         why = [reason["message"] for reason in no_match["reasons"]]
-        parts.append(" ".join([no_match["message"], *why]))
+        in_short = refusal(no_match["blocked_dish"], no_match["reasons"])
+        parts.append(in_short or " ".join([no_match["message"], *why]))
 
     if dishes := no_match["alternatives"]:
         if question:

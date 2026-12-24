@@ -68,6 +68,7 @@ class Turn:
     preview: dict | None = None
     finds: list[Find] = field(default_factory=list)  # the searches, in their order
     tried_to_add: bool = False  # the AI called add_to_cart
+    refused: list[Find] = field(default_factory=list)  # dishes against the food rules
     asks_now: bool = False  # the dishes and our question come now, and the AI is not asked again
     last_call: str = ""  # the id of the tool call after which our code answers
     left_out: str = (
@@ -227,7 +228,7 @@ def closing_words(turn: Turn) -> str:
 def finds_to_show(turn: Turn) -> list[Find]:
     """The dishes that the person can choose from. Not those that the AI searched for only to
     add them: after that the cart is the answer."""
-    if turn.asks_now or not turn.tried_to_add:
+    if not turn.tried_to_add:
         return turn.finds
     return [find for find in turn.finds if find.for_choosing or find.question]
 

@@ -140,7 +140,8 @@ def history_for_ai(turn: Turn) -> list[ModelMessage]:
 
 
 def is_result_of(chunk: BaseChunk, tool_call_id: str) -> bool:
-    return isinstance(chunk, ToolOutputAvailableChunk) and chunk.tool_call_id == tool_call_id
+    is_result = isinstance(chunk, ToolOutputAvailableChunk | ToolOutputErrorChunk)
+    return is_result and chunk.tool_call_id == tool_call_id
 
 
 def what_to_show(turn: Turn, chunk: BaseChunk) -> list[BaseChunk]:

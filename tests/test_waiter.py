@@ -9,11 +9,11 @@ import pytest
 
 from app.db.models import Dish, Restaurant
 from app.db.session import transaction
-from app.genie.waiter import combine
+from app.genie.waiter import combine, plan
 from app.genie.words import reason_for
 from app.policy.chat_words import lets_us_choose, means_anything, means_mildly_spicy, names_diet
+from app.services.chat import ChatState, read_state
 from app.services.chat import open_chat as open_saved_chat
-from app.services.chat import read_state
 from tests.helpers import Assistant, FakeAI, eval_token, open_chat, user_id_of
 from tests.test_chat import add
 
@@ -66,9 +66,10 @@ def test_the_worked_example(server, play):
     ask(chat, play, "Mild, under 300.", look(spice_max=2, max_price=300))
     assert shown(chat) == ["D0007", "D2118", "D2721"]
     lines = text_of(chat).split("\n")
+    assert lines[0] == "Here are 3 dishes that fit, all with the spice level you asked for:"
     assert lines[2] == (
         "1. Medu Vada, ₹286. Spice 2, about 44 min. From Chaat Hub 1, a South Indian restaurant "
-        "rated 4.7. Dish rated 4.8. It has the spice level you asked for."
+        "rated 4.7. Dish rated 4.8."
     )
     assert "No listed peanut." in text_of(chat)
     assert text_of(chat).endswith("Which one would you like?")
@@ -209,6 +210,197 @@ def test_other_spice_words_are_left_to_the_ai(text):
     assert not means_mildly_spicy(text)
 
 
+# A new wish, or a change of the last one
+
+
+def dishes_of(chat) -> list[tuple[Dish, str]]:
+    """The dishes on the screen, each with the cuisine of its restaurant."""
+    with transaction() as db:
+        dishes = [db.get_one(Dish, dish_id) for dish_id in shown(chat)]
+        return [(dish, db.get_one(Restaurant, dish.restaurant_id).cuisine) for dish in dishes]
+
+
+def last_search(chat) -> dict:
+    with transaction() as db:
+        return read_state(open_saved_chat(db, user_id_of(chat.browser))).last_search
+
+
+SPICE_REASON = "the spice level you asked for"
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        look(last="new", spice_min=4),
+        look(last="change", spice_min=4),  # what the AI sent on the live site
+        look(last="more", spice_min=4),
+        look(last="new", spice_min=4, cuisine="Desserts"),  # it repeats the old wish
+        look(last="change", spice_min=4, cuisine="Desserts"),
+        look(last="new", spice_min=4, query="dessert"),
+    ],
+)
+def test_sweet_then_spicy(server, play, call):
+    chat = open_chat(server)
+    ask(chat, play, "something sweet", look(cuisine="Desserts"))
+    assert {cuisine for _, cuisine in dishes_of(chat)} == {"Desserts"}
+    ask(chat, play, "something spicy", call)
+    assert last_search(chat) == {"spice_min": 4}
+    found = dishes_of(chat)
+    assert len(found) == 3 and all(dish.spice_level >= 4 for dish, _ in found)
+    assert text_of(chat).startswith(f"Here are 3 dishes that fit, all with {SPICE_REASON}:")
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        look(last="new", cuisine="Desserts"),
+        look(last="change", cuisine="Desserts"),
+        look(last="change", cuisine="Desserts", spice_min=4),
+        look(last="change", query="sweet", spice_min=4),
+    ],
+)
+def test_spicy_then_sweet(server, play, call):
+    chat = open_chat(server)
+    ask(chat, play, "something spicy", look(spice_min=4))
+    ask(chat, play, "something sweet", call)
+    assert {cuisine for _, cuisine in dishes_of(chat)} == {"Desserts"}
+    assert SPICE_REASON not in text_of(chat)
+
+
+@pytest.mark.parametrize("last", ["new", "change"])
+def test_mild_then_sweet_keeps_the_price(server, play, last):
+    chat = open_chat(server)
+    ask(chat, play, "mild, under 300", look(spice_max=2, max_price=300))
+    ask(chat, play, "something sweet", look(last=last, cuisine="Desserts"))
+    assert last_search(chat) == {"max_price": 300, "cuisine": "Desserts"}
+    found = dishes_of(chat)
+    assert {cuisine for _, cuisine in found} == {"Desserts"}
+    assert all(dish.price <= 300 for dish, _ in found)
+    assert SPICE_REASON not in text_of(chat)
+
+
+@pytest.mark.parametrize("last", ["new", "change"])
+def test_mild_then_south_indian_ones(server, play, last):
+    chat = open_chat(server)
+    ask(chat, play, "something mild", look(spice_max=2))
+    ask(chat, play, "South Indian ones", look(last=last, cuisine="South Indian"))
+    found = dishes_of(chat)
+    assert len(found) == 3
+    assert all(dish.spice_level <= 2 and place == "South Indian" for dish, place in found)
+    assert f"all with {SPICE_REASON}:" in text_of(chat)
+
+
+@pytest.mark.parametrize(
+    ("text", "now", "last", "expected"),
+    [
+        # New requests: the earlier taste, dish and cuisine go. Price, time and diet stay.
+        ("a snack", {"cuisine": "Street Food"}, "change", {"cuisine": "Street Food"}),
+        ("pav bhaji", {"query": "pav bhaji"}, "change", {"query": "pav bhaji"}),
+        ("teekha kuch", {"spice_min": 4}, "change", {"spice_min": 4}),
+        # What only narrows the list keeps the earlier wishes, whatever the AI calls it.
+        ("cheaper", {"max_price": 150}, "new", {**(OLD := {"query": "dosa"}), "max_price": 150}),
+        ("under 200", {"max_price": 200}, "new", {**OLD, "max_price": 200}),
+        ("less spicy", {"spice_max": 2}, "new", {**OLD, "spice_max": 2}),
+        ("make it spicy", {"spice_min": 4}, "new", {**OLD, "spice_min": 4}),
+        ("the spicy ones", {"spice_min": 4}, "new", {**OLD, "spice_min": 4}),
+        ("not these", {}, "new", {**OLD, "spice_max": 3}),
+    ],
+)
+def test_our_code_decides_what_is_new(text, now, last, expected):
+    limits = {"max_price": 300, "max_eta_minutes": 60, "veg_only": True}
+    before = {"query": "dosa", "spice_max": 3, **limits}
+    memory = ChatState(last_search=before, seen=["D0001"])
+    find = plan(memory, text, now, last=last)
+    if "spice_min" not in expected and text in ("cheaper", "under 200"):
+        expected = {**expected, "spice_max": 3}
+    assert find.search == {**limits, **expected}
+    assert find.is_more is (text == "not these")
+
+
+def test_spicy_and_sweet_only_together_in_one_message(server, play):
+    chat = open_chat(server)
+    ask(chat, play, "a spicy dessert", look(cuisine="Desserts", spice_min=4))
+    text = text_of(chat)
+    assert text.startswith("No dish you can order matches the spice level.")
+    assert shown(chat) and SPICE_REASON not in text  # these are only the nearest
+    ask(chat, play, "the cheaper ones", look(last="change", prefer="cheapest"))
+    assert last_search(chat) == {"cuisine": "Desserts", "spice_min": 4, "prefer": "cheapest"}
+
+
+@pytest.mark.parametrize("before", [{"cuisine": "Desserts"}, {"query": "sweet"}])
+def test_less_spicy_never_means_less_spicy_desserts(before):
+    find = plan(ChatState(last_search=before), "less spicy", {"spice_max": 2}, last="change")
+    assert find.search == {"spice_max": 2}
+
+
+def test_a_curry_and_a_dessert_get_their_own_spice():
+    text = "a mildly spicy curry and a dessert"
+    assert plan(ChatState(), text, {"cuisine": "Desserts"}).search == {"cuisine": "Desserts"}
+    curry = plan(ChatState(), text, {"query": "curry"}).search
+    assert curry == {"query": "curry", "spice_min": 2, "spice_max": 3}
+
+
+def test_something_nice_after_a_price_still_asks(server, play):
+    chat = open_chat(server)
+    ask(chat, play, "something mild under 300", look(spice_max=2, max_price=300))
+    ask(chat, play, "something nice", look())
+    assert "What sounds good" in text_of(chat) and shown(chat) == []
+
+
+def test_the_nearest_dishes_have_no_reason(server, play):
+    chat = open_chat(server, diet="nonveg")
+    ask(chat, play, "butter chicken under 11", look(query="butter chicken", max_price=11))
+    lines = [line for line in text_of(chat).split("\n") if re.match(r"\d\. ", line)]
+    assert lines and all(re.search(r"Dish rated [\d.]+\.$", line) for line in lines)
+
+
+# A dish that they can't have: short, with the real name
+
+
+@pytest.mark.parametrize(
+    ("diet", "query", "expected"),
+    [
+        ("veg", "butter chicken", "Butter Chicken isn't vegetarian, so I can't offer it."),
+        ("eggetarian", "butter chicken", "Butter Chicken isn't vegetarian, so I can't offer it."),
+        ("jain", "butter chicken", "Butter Chicken isn't Jain-friendly, so I can't offer it."),
+        ("veg", "egg biryani", "Egg Biryani has egg, so I can't offer it."),
+    ],
+)
+def test_a_dish_that_does_not_fit_the_diet(server, play, diet, query, expected):
+    city = "Hyderabad" if "egg" in query else "Delhi"
+    chat = open_chat(server, city=city, diet=diet)
+    ask(chat, play, query, look(query=query))
+    assert text_of(chat).split("\n")[0] == expected
+
+
+def test_a_dish_with_an_allergen(server, play):
+    chat = open_chat(server, allergies=["peanut"])
+    ask(chat, play, "peanut chikki", look(query="peanut chikki"))
+    assert text_of(chat).startswith("Peanut Chikki has peanut, so I can't offer it.")
+    assert "allergen list" not in text_of(chat).split("\n")[0]
+
+
+def test_a_refused_dish_is_explained_by_our_code(server, play):
+    """The allergy is new in this message, so only add_to_cart can refuse the dish."""
+    chat = open_chat(server)
+    ask(chat, play, "bhel puri, I'm allergic to peanut", [add("D2701", avoid_allergens=["peanut"])])
+    text = text_of(chat)
+    assert text.startswith("Bhel Puri has peanut, so I can't offer it.")
+    assert text.endswith("Would you like one of these?") and shown(chat)
+    assert cart_of(chat) == []
+
+
+# The words of a reason
+
+
+def test_one_shared_reason_is_said_once(server, play):
+    chat = open_chat(server)
+    ask(chat, play, "something quick", look(prefer="quick"))
+    assert text_of(chat).startswith("Here are 3 dishes that fit, all among the fastest that fit:")
+    assert text_of(chat).count("fastest") == 1
+    assert "average" not in text_of(chat)
+
+
 # "Not these" and "you choose"
 
 
@@ -305,7 +497,7 @@ def test_chinese_in_hyderabad(server, play):
 def test_every_chinese_dish_lists_soy(server, play):
     chat = open_chat(server, diet="veg", allergies=["soy"])
     ask(chat, play, "chinese food", look(cuisine="Chinese"))
-    assert "Soy is on this dish's allergen list." in text_of(chat)
+    assert text_of(chat).startswith("What you asked for has soy, so I can't offer it.")
     assert shown(chat) == [] and "Chinese" not in buttons(chat)
 
 
@@ -313,7 +505,7 @@ def test_prawn_curry_with_a_shellfish_allergy(server, play):
     chat = open_chat(server, diet="nonveg", city="Chennai", allergies=["shellfish"])
     ask(chat, play, "I want prawn curry", look(query="prawn curry"))
     text = text_of(chat)
-    assert text.index("Shellfish is on this dish's allergen list.") < text.index("1. ")
+    assert text.startswith("Prawn Curry has shellfish, so I can't offer it.")
     with transaction() as db:
         for dish_id in shown(chat):
             dish = db.get_one(Dish, dish_id)
@@ -443,10 +635,9 @@ def test_a_new_wish_replaces_the_old_one():
 
 def test_reason_never_says_cheapest_or_best_for_a_later_dish():
     dish = {"labels": [], "price": 100, "rating": 4.0, "restaurant": {"rating": 4.5}}
-    assert reason_for(dish, {}, is_best=True) == "The best rated that fits."
-    assert reason_for(dish, {}, is_best=False) == "The two ratings average 4.25."
+    assert reason_for(dish, {}, is_best=True) == ""  # they asked for nothing it could name
     assert reason_for(dish, {"prefer": "cheapest"}, True) == "The cheapest that fits."
-    assert "average" in reason_for(dish, {"prefer": "cheapest"}, False)
+    assert reason_for(dish, {"prefer": "cheapest"}, False) == ""
 
 
 @pytest.mark.parametrize("text", ["anything", "Anything is fine.", "I don’t mind", "kuch bhi"])

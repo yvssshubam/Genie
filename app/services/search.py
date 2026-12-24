@@ -137,6 +137,7 @@ def search_restaurants(
             removed_by=why.removed_by,
             message=why.message,
             reasons=show_reasons(why.reasons),
+            blocked_dish=clean_name(why.blocked_dish) if why.blocked_dish else None,
             alternatives=[show_dish_with_restaurant(one) for one in why.offers],
             available_cuisines=cuisines,
             next_step=next_step(bool(why.offers), cuisines),

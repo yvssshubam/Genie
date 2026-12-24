@@ -36,27 +36,53 @@ def kind_of(place: dict) -> str:
     return f"a {place['cuisine']} restaurant"
 
 
+RIGHT_SPICE = "It has the spice level you asked for."
+FAST = "One of the fastest that fit."
+EXACT_PRICE = "Exactly your limit."
+
+# The same reasons, said once for all the dishes: "Here are 3 dishes that fit, all with ...".
+FOR_ALL = {
+    RIGHT_SPICE: "with the spice level you asked for",
+    FAST: "among the fastest that fit",
+    EXACT_PRICE: "at exactly your limit",
+}
+
+
+def for_all(reason: str) -> str:
+    return FOR_ALL.get(reason) or (reason[0].lower() + reason[1:]).rstrip(".")
+
+
 def reason_for(dish: dict, search: dict, is_best: bool) -> str:
-    """One true reason. `search` holds what the person asked for, `is_best` means that this dish
-    is the first one in the ranking of all that fit."""
+    """One true reason, or nothing. It only names what the person asked for, and `search` holds
+    that. Never call it for a dish that doesn't match the search. `is_best`: this dish is the
+    first one in the ranking of all that fit."""
     if dish["labels"]:
         return f"{list_words(dish['labels'], 'and').capitalize()}."
     if "spice_min" in search or "spice_max" in search:
-        return "It has the spice level you asked for."
+        return RIGHT_SPICE
     prefer = search.get("prefer")
     if prefer == "quick":
-        return "One of the fastest that fit."
+        return FAST
     if prefer == "cheapest" and is_best:
         return "The cheapest that fits."
     if limit := search.get("max_price"):
         left = limit - dish["price"]
-        return f"₹{left} under your limit." if left else "Exactly your limit."
+        return f"₹{left} under your limit." if left else EXACT_PRICE
     if minutes := search.get("max_eta_minutes"):
         return f"Within your {minutes} minutes."
-    if is_best and not prefer:
-        return "The best rated that fits."
-    average = round((dish["rating"] + dish["restaurant"]["rating"]) / 2, 2)
-    return f"The two ratings average {average:g}."
+    return ""
+
+
+def refusal(name: str | None, reasons: list[dict]) -> str | None:
+    """ "Peanut Chikki has peanut, so I can't offer it." None when a reason has no short form."""
+    facts = list(dict.fromkeys(reason["fact"] for reason in reasons))
+    if not facts or not all(facts):
+        return None
+    has = [fact.removeprefix("has ") for fact in facts if fact.startswith("has ")]
+    others = [fact for fact in facts if not fact.startswith("has ")]
+    if has:
+        others.append(f"has {list_words(has, 'and')}")
+    return f"{name or 'What you asked for'} {' and '.join(others)}, so I can't offer it."
 
 
 def low_rating_words(dishes: list[dict], only_place: bool) -> str:

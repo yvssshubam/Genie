@@ -47,6 +47,7 @@ class DishWithRestaurant(DishInfo):
 class ReasonInfo(BaseModel):
     code: str
     message: str
+    fact: str = ""  # such as "has peanut", to be written after the dish's name
 
 
 class BlockedDish(DishInfo):
@@ -69,6 +70,7 @@ class NoMatch(BaseModel):
     removed_by: list[str]  # what left nothing over, such as "max_price" or "food_rules"
     message: str
     reasons: list[ReasonInfo]  # why the food rules blocked it; empty for other causes
+    blocked_dish: str | None = None  # the dish that the reasons are about, when it is one dish
     alternatives: list[DishWithRestaurant]  # the same or similar food that can be ordered
     available_cuisines: list[str]  # only when there are no alternatives
     next_step: str  # what the assistant should do now
@@ -191,4 +193,6 @@ def show_cart_line(option: Option, quantity: int, reasons: list[Reason]) -> Cart
 
 
 def show_reasons(reasons: list[Reason]) -> list[ReasonInfo]:
-    return [ReasonInfo(code=reason.code, message=reason.message) for reason in reasons]
+    return [
+        ReasonInfo(code=reason.code, message=reason.message, fact=reason.fact) for reason in reasons
+    ]

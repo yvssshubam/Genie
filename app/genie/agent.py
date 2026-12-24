@@ -32,7 +32,14 @@ from app.genie.lines import (
     short_problem,
 )
 from app.genie.turn import Turn
-from app.genie.waiter import Find, add_choices, needs_the_person, plan, tool_inputs
+from app.genie.waiter import (
+    Find,
+    add_choices,
+    needs_the_person,
+    plan,
+    refused_find,
+    tool_inputs,
+)
 from app.genie.words import NOT_ON_THE_MENU
 from app.mcp.server import mcp_app
 from app.services.profiles import require_profile
@@ -181,9 +188,10 @@ OUR_FIELDS = {
             "type": "string",
             "enum": ["new", "change", "more"],
             "description": (
-                "new: a new wish. change: their last search with this change, such as 'less "
-                "spicy' or 'under 200'. more: other dishes for it, such as 'not these' or 'show "
-                "more'. With change and more, send only what is different."
+                "new: a new wish, also another taste, such as 'something spicy' after sweets. "
+                "change: only narrows their last search, such as 'less spicy' or 'under 200'. "
+                "more: other dishes for it, such as 'not these' or 'show more'. With change and "
+                "more, send only what is different."
             ),
         },
         "feeling": {
@@ -236,9 +244,13 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
         turn.failed_calls.add(context.tool_call_id)
         if name == "add_to_cart" and error.get("code") not in MISTAKES:
             turn.left_out = REFUSED
+        if name == "add_to_cart" and error.get("code") == "DISH_BLOCKED":
+            turn.refused.append(refused_find(turn.memory, error))
         finish_step(turn, context.tool_call_id, failed_line(error))
         if dishes := offered_dishes(name, error):
             turn.memory.results = dishes
+        if is_complete:
+            explain_refusals(context)
         short = json.dumps(short_problem(error), ensure_ascii=False) if error else failure.message
         raise ToolFailed(short) from failure
     finish_step(turn, context.tool_call_id, done_line(name, answer))
@@ -257,8 +269,19 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
     if is_complete and answer["items"] and is_ready(context):
         short |= await preview_by_code(context, call_tool)
     elif is_complete and turn.left_out:
+        explain_refusals(context)
         short["no_preview"] = turn.left_out
     return short
+
+
+def explain_refusals(context: RunContext[Turn]) -> None:
+    """After the last change: our code says which dish was refused and why, and offers others.
+    The AI is not asked again."""
+    turn = context.deps
+    calls = answers_so_far(context)[-1].tool_calls
+    if turn.refused and calls[-1].tool_call_id == context.tool_call_id:
+        turn.finds = turn.refused  # the other searches were only to add something
+        turn.asks_now, turn.last_call = True, context.tool_call_id
 
 
 # The preview after the last change. Our code makes it, which saves one AI call.
@@ -375,6 +398,8 @@ async def note_find(context: RunContext[Turn], find: Find) -> None:
     calls = answers_so_far(context)[-1].tool_calls
     is_last = calls[-1].tool_call_id == context.tool_call_id
     if is_last and all(needs_the_person(turn.memory, one) for one in turn.finds):
+        for one in turn.finds:
+            one.for_choosing = True
         turn.asks_now, turn.last_call = True, context.tool_call_id
 
 

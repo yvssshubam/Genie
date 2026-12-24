@@ -169,6 +169,7 @@ def require_orderable(db: Session, profile: Profile, dish_id: str) -> Dish:
         409,
         reasons[0].code if is_safe else "DISH_BLOCKED",
         " ".join(["You can't add this dish.", *(reason.message for reason in reasons)]),
+        dish_name=clean_name(base_name(option.dish.name)),
         verdict=option.verdict.status.value,
         reasons=[reason.model_dump() for reason in show_reasons(reasons)],
         **offer_instead(db, profile, option),
@@ -189,6 +190,7 @@ def offer_instead(db: Session, profile: Profile, blocked: Option) -> dict:
     cuisines = available_cuisines(in_city)
     return {
         "alternatives": [],
+        "city": blocked.restaurant.city,
         "available_cuisines": cuisines,
         "next_step": next_step(False, cuisines),
     }

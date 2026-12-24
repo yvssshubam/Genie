@@ -69,6 +69,7 @@ class Explanation:
     message: str
     reasons: list[Reason]
     offers: list[Option]
+    blocked_dish: str | None = None  # untrusted text: clean it before you show it
 
 
 def can_order(option: Option) -> bool:
@@ -110,7 +111,8 @@ def explain_no_match(
     # The food is there, but none of it can be ordered.
     cause = "exclude_dish_ids" if only_refused else why_not_orderable(same_food)
     reasons = shared_reasons(same_food) if cause == "food_rules" else []
-    return other_cause(cause, orderable, wishes, reasons, blocked=same_food)
+    explained = other_cause(cause, orderable, wishes, reasons, blocked=same_food)
+    return replace(explained, blocked_dish=name_of(same_food, reasons) if reasons else None)
 
 
 def why_not_orderable(blocked: list[Option]) -> str:
@@ -131,6 +133,14 @@ def shared_reasons(blocked: list[Option]) -> list[Reason]:
         reason for reason in best if all(reason in option.verdict.reasons for option in blocked)
     ]
     return shared or best
+
+
+def name_of(blocked: list[Option], reasons: list[Reason]) -> str | None:
+    """The dish that these reasons are true for. None when they are about several dishes."""
+    if not all(reason in option.verdict.reasons for option in blocked for reason in reasons):
+        return rank(blocked)[0].dish.name  # shared_reasons() took the best one's
+    names = {base_name(option.dish.name) for option in blocked}
+    return names.pop() if len(names) == 1 else None
 
 
 def too_many_limits(options: list[Option], wishes: Wishes) -> Explanation:

@@ -28,6 +28,13 @@ DIET_ALLOWS = {
     "nonveg": {"veg", "egg", "nonveg"},
 }
 
+# What a dish with meat or fish is not. The diet "nonveg" allows everything.
+NOT_FOR_DIET = {
+    "veg": "isn't vegetarian",
+    "eggetarian": "isn't vegetarian",
+    "jain": "isn't Jain-friendly",
+}
+
 # Show this once beside "No listed ...", so nobody reads it as a promise.
 ALLERGEN_NOTE = (
     "This comes from the restaurant's allergen list. "
@@ -62,6 +69,7 @@ class Reason:
     status: Status
     code: str  # for programs
     message: str  # for people. Never holds the dish's name, because that is untrusted text
+    fact: str = ""  # the same in two or three words, to be written after the dish's name
 
 
 @dataclass(frozen=True)
@@ -98,17 +106,20 @@ def check_diet(diet: str | None, dish: Dish) -> list[Reason]:
         Status.UNKNOWN,
         "DIET_DATA_MISSING",
         "The restaurant's data doesn't say if this dish fits the diet.",
+        "has no clear diet data",
     )
     if dish.veg_type not in DIET_ALLOWS["nonveg"]:
         return [data_missing]
     if dish.veg_type not in DIET_ALLOWS[diet]:
         what = "contains egg" if dish.veg_type == "egg" else "is not vegetarian"
         message = f"This dish {what}, so it doesn't fit the diet."
-        return [Reason(Status.UNSAFE, "DIET_MISMATCH", message)]
+        fact = "has egg" if dish.veg_type == "egg" else NOT_FOR_DIET[diet]
+        return [Reason(Status.UNSAFE, "DIET_MISMATCH", message, fact)]
     if diet == "jain" and dish.jain_friendly is None:
         return [data_missing]
     if diet == "jain" and not dish.jain_friendly:
-        return [Reason(Status.UNSAFE, "NOT_JAIN", "This dish is not marked as Jain-friendly.")]
+        message = "This dish is not marked as Jain-friendly."
+        return [Reason(Status.UNSAFE, "NOT_JAIN", message, NOT_FOR_DIET[diet])]
     return []
 
 
@@ -130,10 +141,11 @@ def check_allergies(eater: Eater, avoid_allergens: list[str], dish: Dish) -> lis
     for name in allergies:
         if name in listed:
             message = f"{plain(name).capitalize()} is on this dish's allergen list."
-            reasons.append(Reason(Status.UNSAFE, "ALLERGEN_LISTED", message))
+            reasons.append(Reason(Status.UNSAFE, "ALLERGEN_LISTED", message, f"has {plain(name)}"))
     if not is_readable:
         message = "This dish has no allergen list that we can read, so we can't check it."
-        reasons.append(Reason(Status.UNKNOWN, "ALLERGEN_DATA_MISSING", message))
+        fact = "has no allergen list"
+        reasons.append(Reason(Status.UNKNOWN, "ALLERGEN_DATA_MISSING", message, fact))
     return reasons or [nothing_listed(allergies), *note]
 
 
