@@ -336,6 +336,7 @@ def test_a_search_that_is_not_about_food(assistant):
     answer = assistant.call("search_restaurants", query="sort an array")
     assert answer["picks"] == [] and answer["no_match"]["removed_by"] == ["query"]
     assert answer["no_match"]["alternatives"] == [] and answer["no_match"]["available_cuisines"]
+    assert "Name the cuisines" in answer["no_match"]["next_step"]  # these apps have no buttons
 
 
 def test_a_menu_with_filters(assistant):

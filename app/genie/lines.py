@@ -103,7 +103,7 @@ def for_the_ai(tool: str, answer: dict) -> dict:
                 "city_note": answer["city_note"],
                 "allergy_note": answer["allergy_note"],
                 "restaurant_not_found": answer["restaurant_not_found"],
-                "no_match": no_match and short_problem(no_match),
+                "no_match": no_match and short_problem(with_buttons(no_match)),
             }
             if answer["named_restaurant"]:
                 short["named_restaurant"] = short_restaurant(answer["named_restaurant"])
@@ -144,6 +144,17 @@ def for_the_ai(tool: str, answer: dict) -> dict:
             return {name: answer[name] for name in (*fields, "eta_minutes")}
     # preview_order: the page shows the card, and our own code asks the question.
     return {"shown_to_the_person": True, "total": answer.get("total")}
+
+
+def with_buttons(no_match: dict) -> dict:
+    """Genie's page has a button for each cuisine. Claude and Cursor have none, so only they
+    get the list and are told to name the cuisines."""
+    if not no_match["available_cuisines"]:
+        return no_match
+    next_step = (
+        "Say clearly why. The cuisines they can order are shown as buttons: don't list them."
+    )
+    return {**no_match, "available_cuisines": [], "next_step": next_step}
 
 
 def short_problem(problem: dict) -> dict:

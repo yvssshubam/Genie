@@ -190,7 +190,6 @@ def offer_instead(db: Session, profile: Profile, blocked: Option) -> dict:
     cuisines = available_cuisines(in_city)
     return {
         "alternatives": [],
-        "city": blocked.restaurant.city,
         "available_cuisines": cuisines,
         "next_step": next_step(False, cuisines),
     }

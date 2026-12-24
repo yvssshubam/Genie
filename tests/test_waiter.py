@@ -181,8 +181,19 @@ def test_sweet_is_the_cuisine_desserts(server, play):
 def test_something_sweet_in_mumbai(server, play):
     chat = open_chat(server, city="Mumbai", diet="nonveg")
     ask(chat, play, "something sweet", look(cuisine="Desserts"))
-    assert text_of(chat).startswith("No restaurant in Mumbai has desserts.")
-    assert shown(chat) == [] and text_of(chat).count("?") == 1
+    assert text_of(chat) == ("No restaurant in Mumbai has desserts. What would you like instead?")
+    assert shown(chat) == [] and buttons(chat)
+
+
+def test_the_ai_does_not_list_the_cuisines_either(server, play):
+    """It is asked again when they named exactly what to order. The buttons come below."""
+    chat = open_chat(server, city="Mumbai", diet="nonveg")
+    exact = look(add_it_now=True, query="gulab jamun")
+    ai = play(FakeAI(exact, "We don't have it."))
+    chat.say("one gulab jamun")
+    seen = str(ai.requests[-1])
+    assert "available_cuisines" not in seen and "shown as buttons" in seen
+    assert "Seafood" in buttons(chat) and "Seafood" not in text_of(chat)
 
 
 # Spice words
@@ -486,10 +497,10 @@ def test_chinese_in_hyderabad(server, play):
     chat = open_chat(server, diet="nonveg", city="Hyderabad")
     ask(chat, play, "chinese please", look(cuisine="Chinese"))
     text = text_of(chat)
-    assert text.startswith("No restaurant in Hyderabad has Chinese food.")
-    assert "Hyderabad: Biryani, Healthy, Seafood and South Indian." in text
-    assert "₹" not in text and shown(chat) == []
-    assert text.count("?") == 1
+    # The buttons show the cuisines, so the sentence doesn't list them.
+    assert text == ("No restaurant in Hyderabad has Chinese food. What would you like instead?")
+    assert buttons(chat) == ["Biryani", "Healthy", "Seafood", "South Indian"]
+    assert shown(chat) == []
     ask(chat, play, "Seafood")
     assert len(shown(chat)) == 3 and text_of(chat).count("a Seafood restaurant") == 3
 

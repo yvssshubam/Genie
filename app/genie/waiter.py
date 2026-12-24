@@ -454,7 +454,6 @@ def refused_find(memory: ChatState, error: dict) -> Find:
         "available_cuisines": error.get("available_cuisines", []),
     }
     answer = {
-        "city": error.get("city"),
         "city_note": None,
         "allergy_note": memory.allergy_note_said,
         "restaurant_not_found": None,
@@ -504,8 +503,8 @@ def words_for_nothing(memory: ChatState, find: Find) -> tuple[list[str], str]:
 
     memory.last_search, memory.seen, memory.refusals = find.search, [], 0
     if cuisines := no_match["available_cuisines"]:
-        parts.append(f"What you can order in {answer['city']}: {list_words(cuisines, 'and')}.")
-        question = question or "Which one would you like?"
+        if not question:  # the buttons show the cuisines, so the sentence doesn't list them
+            parts[-1] += " What would you like instead?"
         find.choices += [
             Choice(label=cuisine, search={**limits, "cuisine": cuisine}) for cuisine in cuisines
         ]
