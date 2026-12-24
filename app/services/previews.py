@@ -35,6 +35,7 @@ from app.services.search import allergy_note, city_note, load_options, why_block
 
 PREVIEW_LIFETIME = timedelta(minutes=10)
 ApprovalMethod = Literal["page", "button", "typed"]
+ASK_ADDRESS = "Where should we deliver?"
 PREVIEW_AGAIN = "Make a new preview, show it to the person, and ask again."
 
 
@@ -140,7 +141,7 @@ def delivery_place(
         address = placeholder_address(city)
         return address, address, None
     if is_home:
-        question = "Where should we deliver?"
+        question = ASK_ADDRESS
     else:
         question = f"{city_note(profile, city)} Are you ordering for someone in {city}?"
     return None, f"Not chosen yet, {city}", question

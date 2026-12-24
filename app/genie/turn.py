@@ -27,6 +27,7 @@ from app.services.chat import (
 from app.services.chat_rows import add_message, last_messages
 from app.services.errors import AppError
 from app.services.orders import status_of
+from app.services.previews import ASK_ADDRESS
 from app.services.tokens import create_token, end_token
 
 MESSAGES_FOR_THE_AI = 10
@@ -152,7 +153,10 @@ def closing_words(turn: Turn) -> str:
         words = [] if question else ["Here is your order."]
         if turn.budget and total > turn.budget:
             words.append(above_budget(turn.budget))
-        # A missing address is asked here only. The card has just the box for it.
+        # A missing address is asked here only. The card has just the box for it. An address typed
+        # in the chat would go to the AI, so we say where to type it.
+        if question == ASK_ADDRESS:
+            question += " Please type it in the box below."
         words.append(question or f"Shall I place it for ₹{total}?")
         return "\n".join([*turn.notes, " ".join(words)])
     if turn.used_default_budget and not turn.memory.budget_asked:

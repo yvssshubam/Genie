@@ -549,7 +549,10 @@ def test_the_address_is_asked_once(server, play):
     chat = open_chat(server, address_text="")
     play(FakeAI(ADD, PREVIEW))
     chat.say("masala dosa please")
-    assert chat.last()["text"] == "Where should we deliver?"
+    assert chat.last()["text"] == "Where should we deliver? Please type it in the box below."
+    # The approval page, Claude and Cursor get the short question.
+    page = chat.browser.get(f"/api/previews/{chat.last()['preview_id']}").json()
+    assert page["question"] == "Where should we deliver?"
     chat.say("yes")
     assert chat.last()["text"] == (
         "I didn't place the order yet. Please type the address on the card."
@@ -567,7 +570,8 @@ def test_the_budget_is_named_beside_the_address_question(server, play):
     play(FakeAI([add()]))
     chat.say("masala dosa please")
     assert chat.last()["text"] == (
-        "This order is above your budget of ₹300. Where should we deliver?"
+        "This order is above your budget of ₹300. "
+        "Where should we deliver? Please type it in the box below."
     )
 
 
