@@ -97,8 +97,8 @@ def remember_allergies(db: Session, user_id: UUID, words: list[str]) -> None:
     """
     require_profile(db, user_id)
     cart = lock_cart(db, user_id)
-    known, other_words = sort_allergies([*cart.avoid_allergens, *words])
-    save_chat_allergies(db, cart, known + other_words)
+    known, _ = sort_allergies([*cart.avoid_allergens, *words])  # only the seven are saved
+    save_chat_allergies(db, cart, known)
 
 
 def remove_chat_allergy(db: Session, user_id: UUID, allergy: str) -> CartAfterRemoval:

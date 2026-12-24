@@ -45,7 +45,6 @@ def messages(verdict):
         (eater("eggetarian"), "D0159", SAFE, [], ""),
         (eater("jain"), "D0001", UNSAFE, ["NOT_JAIN"], "Jain"),
         (eater("nonveg", "egg"), "D0114", UNSAFE, ["ALLERGEN_LISTED"], "Egg"),
-        (eater("nonveg", "fish"), "D0352", UNSAFE, ["FISH_IN_NAME"], "fish"),
         (eater("nonveg", "peanut"), "D0001", SAFE, ["NO_LISTED_ALLERGEN"], "No listed peanut"),
     ],
 )
@@ -71,14 +70,6 @@ def test_every_butter_chicken_is_blocked_with_a_dairy_allergy():
     assert len(dishes) == 44
     for dish in dishes:
         assert check_dish([eater("nonveg", "dairy")], [], dish).status == UNSAFE
-
-
-def test_no_dish_is_safe_with_an_allergy_we_cannot_check():
-    for dish in DISHES.values():
-        verdict = check_dish([eater("nonveg", other=["sesame"])], [], dish)
-        assert verdict.status == UNKNOWN
-        assert codes(verdict) == ["ALLERGEN_UNVERIFIABLE"]
-        assert "sesame" in messages(verdict)
 
 
 # Diet
@@ -157,34 +148,6 @@ def test_without_allergies_the_allergen_data_does_not_matter():
     assert verdict.reasons == []
 
 
-# Fish, which no restaurant lists
-
-
-def test_a_fish_name_blocks_even_without_an_allergen_list():
-    dish = changed("D0352", allergens=None)
-    assert check_dish([eater("nonveg", "fish")], [], dish).status == UNSAFE
-
-
-@pytest.mark.parametrize("name", ["Fish Fry", "FISH fry", "Goan fish-curry", "Machli Fry"])
-def test_a_fish_name_blocks_a_fish_allergy(name):
-    dish = changed("D0352", name=name)
-    assert check_dish([eater("nonveg", "fish")], [], dish).status == UNSAFE
-
-
-def test_shellfish_and_fish_are_different_allergies():
-    prawn = named("Prawn Curry")
-    assert check_dish([eater("nonveg", "shellfish")], [], prawn).status == UNSAFE
-    assert check_dish([eater("nonveg", "fish")], [], prawn).status == SAFE
-    shellfish = changed("D0352", name="Shellfish Soup")
-    assert check_dish([eater("nonveg", "fish")], [], shellfish).status == SAFE
-
-
-def test_fish_wording_does_not_claim_that_a_list_was_checked():
-    verdict = check_dish([eater("nonveg", "fish", "peanut")], [], DISHES["D0001"])
-    assert codes(verdict) == ["NO_LISTED_ALLERGEN", "NO_FISH_IN_NAME"]
-    assert "listed fish" not in messages(verdict).lower()
-
-
 # People who have not finished their food rules
 
 
@@ -212,7 +175,6 @@ def test_a_diet_we_do_not_know_is_unknown():
 
 
 def test_an_allergy_word_in_the_wrong_list_is_never_ignored():
-    assert check_dish([eater("nonveg", "mustard")], [], DISHES["D0001"]).status == UNKNOWN
     assert check_dish([eater("nonveg", other=["peanuts"])], [], DISHES["D0010"]).status == UNSAFE
 
 
@@ -223,7 +185,6 @@ def test_a_chat_allergy_makes_the_rules_stricter():
     person = eater("veg", "dairy")
     assert check_dish([person], [], DISHES["D0010"]).status == SAFE
     assert check_dish([person], ["groundnuts"], DISHES["D0010"]).status == UNSAFE
-    assert check_dish([person], ["sesame"], DISHES["D0010"]).status == UNKNOWN
 
 
 @pytest.mark.parametrize("avoid", [[], ["none"], ["no allergies"], ["not peanut"], ["dairy"]])
@@ -234,7 +195,6 @@ def test_nothing_said_in_the_chat_makes_the_rules_looser(avoid):
 def test_a_chat_allergy_counts_when_the_profile_question_was_skipped():
     person = Eater(diet="veg", allergens=None, other_allergies=[])
     assert check_dish([person], ["peanut"], DISHES["D0001"]).status == SAFE
-    assert check_dish([person], ["sesame"], DISHES["D0001"]).status == UNKNOWN
     assert check_dish([person], ["peanut"], DISHES["D0010"]).status == UNSAFE
 
 
@@ -242,12 +202,12 @@ def test_a_chat_allergy_counts_when_the_profile_question_was_skipped():
 
 
 def test_the_worst_answer_wins():
-    fine, sesame, peanut = eater("veg"), eater("veg", other=["sesame"]), eater("veg", "peanut")
+    fine, no_diet, peanut = eater("veg"), eater(None), eater("veg", "peanut")
     lemon_rice = DISHES["D0010"]
     assert check_dish([fine, fine], [], lemon_rice).status == SAFE
-    assert check_dish([fine, sesame], [], lemon_rice).status == UNKNOWN
-    assert check_dish([fine, sesame, peanut], [], lemon_rice).status == UNSAFE
-    assert check_dish([peanut, sesame, fine], [], lemon_rice).status == UNSAFE
+    assert check_dish([fine, no_diet], [], lemon_rice).status == UNKNOWN
+    assert check_dish([fine, no_diet, peanut], [], lemon_rice).status == UNSAFE
+    assert check_dish([peanut, no_diet, fine], [], lemon_rice).status == UNSAFE
 
 
 def test_the_same_reason_is_given_once():
@@ -339,5 +299,5 @@ def test_alternatives_follow_chat_allergies_and_everyone_sharing():
 
 
 def test_no_alternatives_when_nothing_is_safe():
-    person = eater("veg", other=["sesame"])
+    person = eater(None)
     assert safe_alternatives([person], [], DISHES["D0010"], DISHES.values()) == []

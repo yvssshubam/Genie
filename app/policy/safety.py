@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
 
-from app.policy.food_rules import ALLERGENS, OTHER_WORDS, sort_allergies
+from app.policy.food_rules import ALLERGENS, sort_allergies
 
 
 class Status(StrEnum):
@@ -29,9 +29,6 @@ DIET_ALLOWS = {
     "nonveg": {"veg", "egg", "nonveg"},
 }
 
-# No restaurant lists fish as an allergen, so for fish we look at the dish's name.
-FISH_IN_NAME = re.compile(rf"\b({'|'.join(['fish', *OTHER_WORDS['fish']])})\b", re.IGNORECASE)
-
 # Show this once beside "No listed ...", so nobody reads it as a promise.
 ALLERGEN_NOTE = (
     "This comes from the restaurant's allergen list. "
@@ -45,7 +42,7 @@ class Eater:
 
     diet: str | None  # None: not chosen yet
     allergens: list[str] | None  # None: not answered, blocks nothing. []: "No allergies"
-    other_allergies: list[str]  # words that restaurants don't list, such as sesame
+    other_allergies: list[str]  # not saved any more. They only give a note, and block nothing
 
 
 class Dish(Protocol):
@@ -120,8 +117,9 @@ def check_allergies(eater: Eater, avoid_allergens: list[str], dish: Dish) -> lis
     # Every word goes through the same translation, so no word can be skipped by accident.
     words = [*(eater.allergens or []), *eater.other_allergies, *avoid_allergens]
     allergies, unknown_words = sort_allergies(words)
-    if not allergies and not unknown_words:
-        return []
+    note = not_covered(unknown_words)
+    if not allergies:
+        return note
 
     data = getattr(dish, "allergens", None)
     listed = data if isinstance(data, list) else []
@@ -134,30 +132,24 @@ def check_allergies(eater: Eater, avoid_allergens: list[str], dish: Dish) -> lis
         if name in listed:
             message = f"{plain(name).capitalize()} is on this dish's allergen list."
             reasons.append(Reason(Status.UNSAFE, "ALLERGEN_LISTED", message))
-    if "fish" in allergies and FISH_IN_NAME.search(dish.name):
-        message = "The name of this dish says it is fish."
-        reasons.append(Reason(Status.UNSAFE, "FISH_IN_NAME", message))
     if not is_readable:
         message = "This dish has no allergen list that we can read, so we can't check it."
         reasons.append(Reason(Status.UNKNOWN, "ALLERGEN_DATA_MISSING", message))
-    for word in unknown_words:
-        message = f"Restaurants don't list {word}, so we can't check for it."
-        reasons.append(Reason(Status.UNKNOWN, "ALLERGEN_UNVERIFIABLE", message))
-
-    return reasons or nothing_listed(allergies)
+    return reasons or [nothing_listed(allergies), *note]
 
 
-def nothing_listed(allergies: list[str]) -> list[Reason]:
+def nothing_listed(allergies: list[str]) -> Reason:
     """What we can truly say about a dish that passed. Never "peanut-free"."""
-    reasons = []
-    in_lists = [plain(name) for name in allergies if name != "fish"]
-    if in_lists:
-        message = f"No listed {' or '.join(in_lists)}."
-        reasons.append(Reason(Status.SAFE, "NO_LISTED_ALLERGEN", message))
-    if "fish" in allergies:
-        message = "The name doesn't mention fish. Restaurants don't list fish as an allergen."
-        reasons.append(Reason(Status.SAFE, "NO_FISH_IN_NAME", message))
-    return reasons
+    message = f"No listed {' or '.join(plain(name) for name in allergies)}."
+    return Reason(Status.SAFE, "NO_LISTED_ALLERGEN", message)
+
+
+def not_covered(words: list[str]) -> list[Reason]:
+    """A note about allergies outside the seven, such as sesame. It never blocks a dish."""
+    if not words:
+        return []
+    message = f"The restaurant data doesn't cover {' or '.join(words)}, so we can't check for it."
+    return [Reason(Status.SAFE, "ALLERGEN_NOT_COVERED", message)]
 
 
 def plain(allergen: str) -> str:

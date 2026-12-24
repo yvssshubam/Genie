@@ -75,7 +75,9 @@ def allergy_note(options: list[Option]) -> str | None:
     for option in options:
         if option.verdict.status == Status.SAFE and option.verdict.reasons:
             messages = [reason.message for reason in option.verdict.reasons]
-            return " ".join([*messages, ALLERGEN_NOTE])
+            if option.verdict.reasons[0].code == "NO_LISTED_ALLERGEN":
+                messages.insert(1, ALLERGEN_NOTE)
+            return " ".join(messages)
     return None
 
 

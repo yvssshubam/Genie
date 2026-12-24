@@ -69,8 +69,7 @@ def make_expired(preview) -> None:
         ({"diet": "veg"}, "D0159", "DIET_MISMATCH"),
         ({"diet": "jain"}, DOSA, "NOT_JAIN"),
         ({"allergens": ["egg"], "city": "Pune"}, "D0114", "ALLERGEN_LISTED"),
-        ({"allergens": ["fish"], "city": "Delhi"}, "D0352", "FISH_IN_NAME"),
-        ({"allergens": ["sesame"]}, DOSA, "ALLERGEN_UNVERIFIABLE"),
+        ({"diet": "veg", "allergens": ["penuts"]}, "D0010", "ALLERGEN_LISTED"),  # a typo
     ],
 )
 def test_a_dish_that_is_not_safe_is_blocked(server, profile, dish_id, reason):

@@ -18,9 +18,8 @@ export default function FoodRules({ choices, user, loadUser, setProfile }) {
 }
 
 function RulesForm({ choices, user, loadUser }) {
-  const { profile } = user
   const [name, setName] = useState(user.name)
-  const [rules, setRules] = useState(rulesFrom(profile, choices))
+  const [rules, setRules] = useState(rulesFrom(user.profile))
   const [problem, setProblem] = useState(null)
   const [done, setDone] = useState(false)
 
@@ -32,7 +31,7 @@ function RulesForm({ choices, user, loadUser }) {
       await callServer('PUT', '/api/profile/food-rules', { name, ...rulesToSend(rules) })
       const saved = await loadUser()
       setName(saved.name)
-      setRules(rulesFrom(saved.profile, choices)) // "curd" becomes the tick at Dairy
+      setRules(rulesFrom(saved.profile))
       setDone(true)
     } catch (error) {
       setProblem(error)
@@ -42,18 +41,7 @@ function RulesForm({ choices, user, loadUser }) {
   return (
     <form onSubmit={save}>
       <NameField name={name} setName={setName} />
-      <RulesFields
-        choices={choices}
-        rules={rules}
-        setRules={setRules}
-        allergyNote={profile.allergens === null && "You haven't told us about any allergies."}
-      />
-      {profile.other_allergies.length > 0 && (
-        <p>
-          Restaurants do not list {profile.other_allergies.join(', ')}, so we cannot check for it.
-          Dishes are blocked while it is in your rules.
-        </p>
-      )}
+      <RulesFields choices={choices} rules={rules} setRules={setRules} />
       <Problem problem={problem} />
       <button>Save food rules</button>
       <p role="status">{done && 'Food rules saved.'}</p>

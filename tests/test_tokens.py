@@ -73,7 +73,7 @@ def test_the_token_itself_is_never_saved_and_ends_after_7_days(seeded):
     [
         ([], [], []),
         (["Peanuts", "milk"], ["dairy", "peanut"], []),
-        (["sesame"], [], ["sesame"]),  # kept, so that nothing is called safe by mistake
+        (["penuts", "diary"], ["dairy", "peanut"], []),  # close typos
     ],
 )
 def test_allergy_words_are_understood(seeded, sent, allergens, others):

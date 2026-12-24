@@ -13,10 +13,9 @@ WORDS = {
         *("almond", "badam", "pista", "walnut", "akhrot"),
     ],
     "gluten": ["gluten", "wheat", "maida", "atta", "sooji"],
-    "shellfish": ["shellfish", "prawn", "prawns", "jhinga", "crab"],
+    "shellfish": ["shellfish", "prawn", "prawns", "shrimp", "jhinga", "crab", "seafood"],
     "soy": ["soy", "soya"],
     "egg": ["egg", "eggs", "anda"],
-    "fish": ["fish", "machli"],
 }
 
 
@@ -36,8 +35,42 @@ def test_an_unknown_word_is_kept_never_ignored():
     assert sort_allergies(["Sesame"]) == ([], ["sesame"])
 
 
-def test_a_phrase_we_do_not_fully_know_is_kept_whole():
-    assert sort_allergies(["peanut oil"]) == ([], ["peanut oil"])
+@pytest.mark.parametrize(
+    ("phrase", "allergens"),
+    [
+        ("peanut oil", ["peanut"]),
+        ("severe milk allergy", ["dairy"]),
+        ("tree-nut allergy", ["peanut", "tree_nut"]),  # "nut" alone means both
+        ("soya milk", ["dairy", "soy"]),
+        ("cheese", ["dairy"]),
+    ],
+)
+def test_a_phrase_counts_for_the_allergen_in_it(phrase, allergens):
+    assert sort_allergies([phrase]) == (allergens, [])
+
+
+@pytest.mark.parametrize(
+    ("typed", "allergen"),
+    [
+        ("penuts", "peanut"),
+        ("peanutt", "peanut"),
+        ("diary", "dairy"),
+        ("glutan", "gluten"),
+        ("shelfish", "shellfish"),
+        ("shell fish", "shellfish"),
+        ("prwans", "shellfish"),
+        ("cashw", "tree_nut"),
+    ],
+)
+def test_a_close_typo_counts(typed, allergen):
+    assert sort_allergies([typed]) == ([allergen], [])
+
+
+def test_other_foods_are_not_taken_for_typos():
+    foods = "sesame mustard corn rice celery lupin kiwi mango banana garlic onion tomato mushroom"
+    foods += " coconut lentil chickpea chicken mutton potato honey cocoa coffee nutmeg eggplant"
+    foods += " butternut buckwheat lemon jeera chana rajma fish machli til clove poppy carrot beef"
+    assert sort_allergies(foods.split()) == ([], sorted(foods.split()))
 
 
 def test_one_text_with_several_allergies_is_split():
@@ -54,5 +87,4 @@ def test_repeats_and_empty_parts_are_dropped():
 
 def test_we_know_every_allergen_in_the_dataset():
     in_dataset = {name for dish in read_json("dishes.json") for name in dish["allergens"]}
-    # Fish is not in the dataset's lists, but people can be allergic to it.
-    assert set(ALLERGENS) == in_dataset | {"fish"}
+    assert set(ALLERGENS) == in_dataset

@@ -204,13 +204,6 @@ def test_not_these_until_nothing_is_left(db):
     assert not set(nearest_ids(answer)) & set(ids)
 
 
-def test_allergy_that_restaurants_do_not_list(db):
-    answer = search(db, person(others=["sesame"]))
-    assert answer.no_match.removed_by == ["food_rules"]
-    assert answer.no_match.reasons[0].code == "ALLERGEN_UNVERIFIABLE"
-    assert answer.no_match.alternatives == []
-
-
 def test_sold_out(db):
     for dish_id in ("D0003", "D0004", "D0009"):
         db.get(Dish, dish_id).available = False

@@ -6,10 +6,8 @@ DIETS = ["veg", "eggetarian", "jain", "nonveg"]
 # What our own website offers. Eggetarian is only for programs, such as /api/eval/token.
 WEBSITE_DIETS = {"veg": "Vegetarian", "nonveg": "Non-vegetarian", "jain": "Jain"}
 
-# The names are the dataset's own, and fish, which the dataset does not list.
-ALLERGENS = ["peanut", "tree_nut", "dairy", "gluten", "egg", "soy", "shellfish", "fish"]
-# The chips on our own website. Fish has none, but typing "fish" there still works.
-WEBSITE_ALLERGENS = {
+# The only seven allergens in the restaurants' data, and their chips on our website.
+ALLERGENS = {
     "peanut": "Peanut",
     "tree_nut": "Tree nuts",
     "dairy": "Dairy",
@@ -19,15 +17,21 @@ WEBSITE_ALLERGENS = {
     "shellfish": "Shellfish",
 }
 
+# A missing word here means that we don't protect the person, so rather one too many.
 OTHER_WORDS = {
-    "peanut": ["groundnut", "moongphali", "singdana"],
-    "tree_nut": ["cashew", "kaju", "almond", "badam", "pista", "walnut", "akhrot"],
-    "dairy": ["milk", "lactose", "paneer", "curd", "dahi", "ghee", "butter", "khoya"],
-    "gluten": ["wheat", "maida", "atta", "sooji"],
+    "peanut": ["groundnut", "moongphali", "mungfali", "singdana"],
+    "tree_nut": [
+        *("cashew", "cashewnut", "kaju", "almond", "badam", "pista", "pistachio", "walnut"),
+        *("akhrot", "hazelnut", "pecan", "macadamia"),
+    ],
+    "dairy": [
+        *("milk", "lactose", "paneer", "curd", "dahi", "ghee", "butter", "khoya", "mawa"),
+        *("cheese", "cream", "malai", "yogurt", "yoghurt", "buttermilk", "lassi", "whey", "casein"),
+    ],
+    "gluten": ["wheat", "maida", "atta", "sooji", "suji", "rava", "semolina", "barley", "rye"],
     "egg": ["anda"],
-    "soy": ["soya"],
-    "shellfish": ["prawn", "jhinga", "crab"],
-    "fish": ["machli"],
+    "soy": ["soya", "soybean", "tofu"],
+    "shellfish": ["prawn", "shrimp", "jhinga", "crab", "lobster", "seafood"],
 }
 
 # One word to the allergens it means: {"milk": ["dairy"], "nut": ["peanut", "tree_nut"], ...}
@@ -40,20 +44,48 @@ SEPARATORS = re.compile(r"[,;/&\n]|\band\b|\bor\b")
 
 
 def sort_allergies(texts: list[str]) -> tuple[list[str], list[str]]:
-    """Splits what a person wrote into allergens we can check and words we don't know.
-
-    An unknown word is kept, never ignored: the safety rules must know we can't check it.
-    """
+    """Splits what a person wrote into the seven allergens and words we have no data for."""
     known: set[str] = set()
     unknown: set[str] = set()
     for text in texts:
         for part in SEPARATORS.split(text.lower()):
-            word = " ".join(re.split(r"[\s_-]+", part)).strip(" .")
-            if not word:
+            words = " ".join(re.split(r"[\s_-]+", part)).strip(" .")
+            if not words:
                 continue
-            meaning = MEANINGS.get(word) or MEANINGS.get(word.removesuffix("s"))
+            meaning = meaning_of(words)
             if meaning:
                 known.update(meaning)
             else:
-                unknown.add(word)
+                unknown.add(words)
     return sorted(known), sorted(unknown)
+
+
+def meaning_of(words: str) -> list[str]:
+    """The allergens in "groundnuts", "peanut oil" or "penuts". Empty: none of the seven."""
+    exact = exact_meaning(words)
+    if exact:
+        return exact
+    inside = [name for word in words.split() for name in exact_meaning(word)]
+    if inside:
+        return inside
+    singular = words.removesuffix("s")
+    return [name for known in MEANINGS if is_typo(singular, known) for name in MEANINGS[known]]
+
+
+def exact_meaning(word: str) -> list[str]:
+    return MEANINGS.get(word) or MEANINGS.get(word.removesuffix("s")) or []
+
+
+def is_typo(typed: str, known: str) -> bool:
+    """One letter missing, added, changed or swapped. Short words are too easy to mix up."""
+    if min(len(typed), len(known)) < 4:
+        return False
+    if len(typed) == len(known):
+        wrong = [place for place in range(len(known)) if typed[place] != known[place]]
+        if len(wrong) == 2:
+            first, second = wrong
+            is_next = second == first + 1
+            return is_next and typed[first] == known[second] and typed[second] == known[first]
+        return len(wrong) == 1
+    shorter, longer = sorted((typed, known), key=len)
+    return any(longer[:place] + longer[place + 1 :] == shorter for place in range(len(longer)))

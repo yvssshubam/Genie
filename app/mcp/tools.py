@@ -10,8 +10,10 @@ from pydantic import AfterValidator, Field
 from app.db.session import transaction
 from app.mcp.auth import current_caller
 from app.policy.approval import ApprovalMode
+from app.policy.food_rules import sort_allergies
 from app.policy.location import CITY_POINTS
 from app.policy.restaurant_text import CUISINES
+from app.policy.safety import not_covered
 from app.policy.tags import TAGS
 from app.policy.wishes import Wishes
 from app.services import cart, orders, previews, search
@@ -134,8 +136,9 @@ def add_to_cart(
             max_length=10,
             description=(
                 "Allergies the person states now that may not be saved yet, such as 'peanut'. "
-                "Only real allergies: a dish that can't be checked for one is blocked, and only "
-                "the person can remove one, on the website's cart page."
+                "Only the person can remove one, on the website's cart page. Only peanut, tree "
+                "nut, dairy, gluten, egg, soy and shellfish can be checked. Any other one is not "
+                "saved and blocks nothing: tell the person what allergy_note says."
             ),
         ),
     ] = (),
@@ -151,9 +154,13 @@ def add_to_cart(
         with transaction() as db:
             cart.remember_allergies(db, user_id, avoid_allergens)
     with transaction() as db:
-        return cart.add_to_cart(
+        answer = cart.add_to_cart(
             db, user_id, dish_id, quantity, mode, replaces_dish_id, replace_cart
         )
+    _, others = sort_allergies(avoid_allergens)
+    notes = [answer.allergy_note, *(reason.message for reason in not_covered(others))]
+    answer.allergy_note = " ".join(note for note in notes if note) or None
+    return answer
 
 
 def view_cart() -> CartAnswer:

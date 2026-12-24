@@ -86,9 +86,9 @@ def test_name_diet_and_city_are_enough(newcomer):
 
 
 def test_everything_can_be_filled_in(newcomer):
-    set_up(newcomer, allergies=["curd", "sesame"], budget=400, address_text=" 12 MG Road ")
+    set_up(newcomer, allergies=["curd"], budget=400, address_text=" 12 MG Road ")
     new = profile(newcomer)
-    assert (new["allergens"], new["other_allergies"]) == (["dairy"], ["sesame"])
+    assert (new["allergens"], new["other_allergies"]) == (["dairy"], [])
     assert (new["budget"], new["address_text"]) == (400, "12 MG Road")
 
 
@@ -250,11 +250,10 @@ def test_an_older_account_without_a_name_can_add_it(seeded, browser):
 
 
 def test_rules_are_saved(browser):
-    assert save_rules(browser, allergies=["groundnut", "sesame"]).status_code == 200
+    assert save_rules(browser, allergies=["groundnut"]).status_code == 200
     saved = profile(browser)
     assert (saved["diet"], saved["budget"]) == ("veg", 400)
     assert saved["allergens"] == ["peanut"]
-    assert saved["other_allergies"] == ["sesame"]
 
 
 def test_no_allergies_is_a_choice(browser):
@@ -513,11 +512,6 @@ def test_the_choices_come_from_the_server():
     assert [diet["label"] for diet in choices["diets"]] == ["Vegetarian", "Non-vegetarian", "Jain"]
     chips = ["Peanut", "Tree nuts", "Dairy", "Gluten", "Egg", "Soy", "Shellfish"]
     assert [allergen["label"] for allergen in choices["allergens"]] == chips
-
-
-def test_a_fish_allergy_can_still_be_typed(browser):
-    save_rules(browser, allergies=["egg", "fish"])
-    assert profile(browser)["allergens"] == ["egg", "fish"]
 
 
 def test_website_eggetarians_became_vegetarian_and_test_users_did_not(db):

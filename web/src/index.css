@@ -91,19 +91,28 @@ pre.copy {
   overflow-wrap: anywhere;
 }
 
+.hint {
+  color: #595959;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.625rem;
   margin: 0.75rem 0;
 }
 
 .chip {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 2.75rem;
   margin: 0;
-  padding: 0.5rem 1rem;
+  padding: 0 1rem;
   border: 1px solid #767676;
-  border-radius: 1.5rem;
+  border-radius: 1.375rem;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -120,7 +129,8 @@ pre.copy {
 
 .chip:has(input:checked) {
   border-color: #14632b;
-  background: #e3f3e7;
+  background: #14632b;
+  color: #fff;
 }
 
 /* A tick too, not only a colour. */

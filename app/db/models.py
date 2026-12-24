@@ -90,6 +90,7 @@ class Profile(Base):
     diet: Mapped[str | None]
     # NULL means the question was skipped. An empty list means "No allergies".
     allergens: Mapped[list[str] | None] = mapped_column(ARRAY(String))
+    # Not used any more: only the seven allergens are saved.
     other_allergies: Mapped[list[str]] = mapped_column(ARRAY(String), server_default="{}")
     budget: Mapped[int | None]  # whole rupees for one order
 

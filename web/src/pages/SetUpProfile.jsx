@@ -11,7 +11,7 @@ import { placeToSend } from '../usePlaceForm.js'
 // The page after sign-up. Someone who leaves it comes back here at the next login.
 export default function SetUpProfile({ choices, loadUser }) {
   const [name, setName] = useState('')
-  const [rules, setRules] = useState(rulesFrom(null, choices))
+  const [rules, setRules] = useState(rulesFrom(null))
   const [place, setPlace] = useState({ city: '', address_text: '', point: 'default' })
   const [problem, setProblem] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -36,12 +36,7 @@ export default function SetUpProfile({ choices, loadUser }) {
       <h1>Set up your profile</h1>
       <NameField name={name} setName={setName} />
       <FirstPlace cities={choices.cities} place={place} setPlace={setPlace} />
-      <RulesFields
-        choices={choices}
-        rules={rules}
-        setRules={setRules}
-        allergyNote="You can skip this. Then no dish is blocked because of an allergy."
-      />
+      <RulesFields choices={choices} rules={rules} setRules={setRules} />
       <Problem problem={problem} />
       <button disabled={busy}>Save my profile</button>
     </form>

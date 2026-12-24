@@ -1,6 +1,6 @@
 // Diet, allergies and budget. Used on the setup page and on the food rules page.
-export default function RulesFields({ choices, rules, setRules, allergyNote }) {
-  const { diet, allergens, others, noAllergies, budget } = rules
+export default function RulesFields({ choices, rules, setRules }) {
+  const { diet, allergens, noAllergies, budget } = rules
 
   function change(newValues) {
     setRules({ ...rules, ...newValues })
@@ -16,7 +16,7 @@ export default function RulesFields({ choices, rules, setRules, allergyNote }) {
   }
 
   function toggleNoAllergies() {
-    change(noAllergies ? { noAllergies: false } : { noAllergies: true, allergens: [], others: '' })
+    change(noAllergies ? { noAllergies: false } : { noAllergies: true, allergens: [] })
   }
 
   return (
@@ -37,8 +37,9 @@ export default function RulesFields({ choices, rules, setRules, allergyNote }) {
         ))}
       </fieldset>
       <fieldset>
-        <legend>What are you allergic to?</legend>
-        {allergyNote && <p>{allergyNote}</p>}
+        <legend>
+          Any allergies? <span className="hint">You can skip this.</span>
+        </legend>
         <div className="chips">
           {choices.allergens.map(({ value, label }) => (
             <Chip
@@ -50,15 +51,7 @@ export default function RulesFields({ choices, rules, setRules, allergyNote }) {
           ))}
           <Chip label="No allergies" checked={noAllergies} onChange={toggleNoAllergies} />
         </div>
-        <label>
-          Anything else
-          <input
-            maxLength={100}
-            placeholder="For example: sesame, mustard"
-            value={others}
-            onChange={(event) => change({ others: event.target.value, noAllergies: false })}
-          />
-        </label>
+        <p>We can only check these seven.</p>
       </fieldset>
       <label>
         Usual budget for one order, in ₹ (you can leave this empty)

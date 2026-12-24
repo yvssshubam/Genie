@@ -14,7 +14,7 @@ from app.policy.safety import Eater, Status, check_dish
 
 RAW = json.loads((Path(__file__).parent.parent / "data" / "dishes.json").read_text("utf-8"))
 DIETS = ["veg", "eggetarian", "jain", "nonveg"]
-ALLERGIES = [None, "peanut", "tree_nut", "dairy", "gluten", "egg", "soy", "shellfish", "fish"]
+ALLERGIES = [None, "peanut", "tree_nut", "dairy", "gluten", "egg", "soy", "shellfish"]
 
 
 def ids_from_raw_file(diet, allergy):
@@ -27,8 +27,6 @@ def ids_from_raw_file(diet, allergy):
         if diet == "jain" and not (dish["veg_type"] == "veg" and dish["jain_friendly"]):
             continue
         if allergy in dish["allergens"]:
-            continue
-        if allergy == "fish" and "Fish" in dish["name"]:
             continue
         ids.add(dish["id"])
     return ids

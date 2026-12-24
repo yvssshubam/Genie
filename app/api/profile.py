@@ -15,7 +15,7 @@ from pydantic import (
 from app.api.visitor import CurrentUserId, check_origin
 from app.db.models import Profile, User
 from app.db.session import transaction
-from app.policy.food_rules import DIETS, WEBSITE_ALLERGENS, WEBSITE_DIETS
+from app.policy.food_rules import ALLERGENS, DIETS, WEBSITE_DIETS
 from app.policy.location import CITY_POINTS
 from app.services import profiles
 
@@ -129,9 +129,7 @@ def choices() -> dict:
     return {
         "cities": list(CITY_POINTS),
         "diets": [{"value": value, "label": label} for value, label in WEBSITE_DIETS.items()],
-        "allergens": [
-            {"value": value, "label": label} for value, label in WEBSITE_ALLERGENS.items()
-        ],
+        "allergens": [{"value": value, "label": label} for value, label in ALLERGENS.items()],
     }
 
 

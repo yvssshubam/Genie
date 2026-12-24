@@ -105,14 +105,15 @@ def allergies_not_clear() -> AppError:
     return AppError(422, "ALLERGIES_NOT_CLEAR", 'Choose your allergies, or choose "No allergies".')
 
 
-def read_allergies(no_allergies: bool, allergies: list[str]) -> tuple[list[str] | None, list[str]]:
-    """The allergens we can check, and the other words. None means the question was skipped."""
-    allergens, other_allergies = sort_allergies(allergies)
-    if allergens or other_allergies:
-        if no_allergies:
-            raise allergies_not_clear()
-        return allergens, other_allergies
-    return ([] if no_allergies else None), []
+def read_allergies(no_allergies: bool, allergies: list[str]) -> list[str] | None:
+    """The allergens to save. None means "not answered".
+
+    An allergy outside the seven is not saved: the restaurants' data doesn't cover it.
+    """
+    allergens, others = sort_allergies(allergies)
+    if no_allergies and (allergens or others):
+        raise allergies_not_clear()
+    return allergens or ([] if no_allergies else None)
 
 
 def set_up_profile(
@@ -134,11 +135,10 @@ def set_up_profile(
         raise AppError(
             409, "ALREADY_SET_UP", "Your profile is already set up. Change it in My food rules."
         )
-    allergens, other_allergies = read_allergies(no_allergies, allergies)
     values = {
         "diet": diet,
-        "allergens": allergens,
-        "other_allergies": other_allergies,
+        "allergens": read_allergies(no_allergies, allergies),
+        "other_allergies": [],
         "budget": budget,
         "city": city,
         "address_text": address_text or None,
@@ -160,7 +160,7 @@ def save_food_rules(
     allergies: list[str],
     budget: int | None,
 ) -> Profile:
-    allergens, other_allergies = read_allergies(no_allergies, allergies)
+    allergens = read_allergies(no_allergies, allergies)
     profile = lock_profile(db, user_id)
     if allergens is None and profile.allergens is not None:
         # An emptied form must not quietly take an allergy away.
@@ -169,7 +169,6 @@ def save_food_rules(
         profile,
         diet=diet,
         allergens=allergens,
-        other_allergies=other_allergies,
         budget=budget,
     )
     return profile

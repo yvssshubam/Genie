@@ -49,8 +49,6 @@ def dishes_of(db, restaurant_id, **values) -> list[Dish]:
         ({"diet": "veg"}, "D0159", "DIET_MISMATCH"),
         ({"diet": "jain"}, "D0001", "NOT_JAIN"),
         ({"allergens": ["egg"], "city": "Pune"}, "D0114", "ALLERGEN_LISTED"),
-        ({"allergens": ["fish"], "city": "Delhi"}, "D0352", "FISH_IN_NAME"),
-        ({"others": ["sesame"]}, "D0001", "ALLERGEN_UNVERIFIABLE"),
     ],
 )
 def test_a_dish_that_is_not_safe_is_refused(db, rules, dish_id, reason):
@@ -110,11 +108,6 @@ def test_a_refusal_offers_up_to_three_safe_dishes(db):
     for offer in offers:
         assert "peanut" not in offer["allergens"] and offer["veg_type"] == "veg"
         add_to_cart(db, user_id, offer["dish_id"])
-
-
-def test_nothing_is_offered_when_nothing_can_be_checked(db):
-    error = refused("DISH_BLOCKED", db, person(db, others=["sesame"]), DOSA)
-    assert error.details["alternatives"] == []
 
 
 def test_closed_restaurant(db):
@@ -333,7 +326,7 @@ def test_another_restaurant_needs_a_yes(db):
 
 
 def test_replacing_with_an_unsafe_dish_keeps_the_old_cart(db):
-    user_id = person(db, city="Delhi", allergens=["fish"])
+    user_id = person(db, city="Delhi", diet="veg")
     add_to_cart(db, user_id, DOSA)
     refused("DISH_BLOCKED", db, user_id, "D0352", replace_cart=True)
 
@@ -423,9 +416,9 @@ def test_a_chat_allergy_marks_what_is_already_in_the_cart(db):
 def test_chat_allergies_only_add_up_and_never_touch_the_profile(db):
     user_id = person(db, allergens=["peanut"])
     remember_allergies(db, user_id, ["curd"])
-    remember_allergies(db, user_id, ["sesame"])
+    remember_allergies(db, user_id, ["soya"])
     remember_allergies(db, user_id, [])
-    assert view_cart(db, user_id).avoid_allergens == ["dairy", "sesame"]
+    assert view_cart(db, user_id).avoid_allergens == ["dairy", "soy"]
     assert db.get(Profile, user_id).allergens == ["peanut"]
     refused("DISH_BLOCKED", db, user_id, "D0010")
 
@@ -493,9 +486,9 @@ def test_clearing_an_empty_cart_changes_nothing(browser):
 
 
 def test_removing_a_tag_allows_the_dish_again(browser):
-    say_allergies(browser, "peanut", "sesame")
+    say_allergies(browser, "peanut", "soy")
     before = saved_cart(browser).version
-    answer = remove_tag(browser, "sesame").json()
+    answer = remove_tag(browser, "soy").json()
     assert answer["avoid_allergens"] == ["peanut"]
     assert answer["version"] == before + 1  # this is what cancels an open preview
     assert remove_tag(browser, "peanut").json()["avoid_allergens"] == []
