@@ -74,12 +74,14 @@ class CountedModel(WrapperModel):
         wrapped: Model,
         choice: AiChoice,
         on_answer: Callable[[str], None] | None = None,
-        is_done: Callable[[], bool] | None = None,
+        skip: Callable[[], bool] | None = None,
+        on_send: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(wrapped)
         self.choice = choice
         self.on_answer = on_answer or (lambda model: None)
-        self.is_done = is_done or (lambda: False)
+        self.skip = skip or (lambda: False)
+        self.on_send = on_send or (lambda: None)
 
     async def request(self, *args, **options):
         async with self.counted():
@@ -95,9 +97,10 @@ class CountedModel(WrapperModel):
 
     @asynccontextmanager
     async def counted(self) -> AsyncGenerator[None]:
-        if self.is_done():  # the message is answered already, so this call would be wasted
-            raise QuotaUsedUp(self.choice.model, "no more calls are needed")
+        if self.skip():
+            raise QuotaUsedUp(self.choice.model, "this call is not needed")
         await to_thread.run_sync(count_ai_call, self.choice)
+        self.on_send()
         try:
             yield
         except ModelHTTPError as error:

@@ -52,9 +52,15 @@ class Turn:
     lines: dict[str, str] = field(default_factory=dict)  # tool call id to its readable line
     tool_calls: int = 0
     preview: dict | None = None
+    preview_call: str = ""  # the id of the tool call that brought the preview
+    left_out: str = (
+        ""  # something they asked for is not in the cart, so no preview: what the AI reads
+    )
+    failed_calls: set[str] = field(default_factory=set)  # ids of the tool calls that failed
     notes: list[str] = field(default_factory=list)  # our code must say these before the yes
     used_default_budget: bool = False
     ai_model: str | None = None
+    ai_number: int = 0  # the place of that AI in the order. Those before it have failed
 
 
 def start_turn(user_id: UUID, conversation_id: UUID, text: str) -> Turn:

@@ -20,6 +20,12 @@ from tests.helpers import Assistant, Chat, FakeAI, changed, new_browser, set_up,
 DOSA = "D0001"  # 343 rupees, in R001, Bengaluru
 ADD = [("add_to_cart", {"dish_id": DOSA})]
 PREVIEW = [("preview_order", {})]
+VADA = "D0006"  # in R001 too
+
+
+def add(dish_id=DOSA, complete=True, **more):
+    """One call of add_to_cart. complete: the AI says that nothing else is left to do."""
+    return ("add_to_cart", {"dish_id": dish_id, "order_complete": complete, **more})
 
 
 @pytest.fixture
@@ -104,6 +110,140 @@ def test_the_button_places_the_order_too(chat, play):
     assert chat.confirm(card).status_code == 200  # a second tap
     assert count_orders(chat) == 1
     assert len(chat.orders()) == 1
+
+
+# The preview that our code makes after the last change
+
+
+def items_of(preview_id, chat) -> dict:
+    preview = chat.browser.get(f"/api/previews/{preview_id}").json()
+    return {item["dish_id"]: item["quantity"] for item in preview["items"]}
+
+
+def test_our_code_makes_the_preview_with_the_same_tool(chat, play, caplog):
+    ai = play(FakeAI([add()]))
+    with caplog.at_level("INFO", logger="twiggy"):
+        stream = chat.say("masala dosa please")
+    assert len(ai.requests) == 1  # one AI call instead of two
+    message = chat.last()
+    assert message["steps"] == ["Changed your cart: 1 item, ₹343", "Checked your order: ₹343"]
+    assert "Checked your order: ₹343" in stream  # also while the answer is coming
+    assert message["text"] == "Here is your order. Shall I place it for ₹343?"
+    assert "preview_order" in caplog.text  # it went through /mcp, which logs each tool call
+    assert count_orders(chat) == 0
+    chat.say("yes")
+    assert count_orders(chat) == 1
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [
+        [[add(complete=False), add(VADA)]],  # both in one answer
+        [[add(), add(VADA)]],
+        [[add(complete=False)], [add(VADA)]],  # one after the other
+        [[add()] + [("search_restaurants", {"query": "vada"})], [add(VADA)]],
+        [[add(), *PREVIEW, add(VADA)]],  # a preview in the middle is too early
+    ],
+)
+def test_two_dishes_in_one_message_give_one_preview_with_both(chat, play, answers):
+    ai = play(FakeAI(*answers))
+    chat.say("a masala dosa and a vada please")
+    assert len(ai.requests) == len(answers)
+    previews = [one["preview_id"] for one in chat.messages() if one["preview_id"]]
+    assert len(previews) == 1
+    assert items_of(previews[0], chat) == {DOSA: 1, VADA: 1}
+    steps = chat.last()["steps"]
+    assert sum(step.startswith("Checked your order") for step in steps) == 1
+    assert steps[-1].startswith("Checked your order")
+
+
+def test_several_changes_give_one_preview(chat, play):
+    with_preview(chat, play)
+    play(FakeAI([add(quantity=0, mode="set", complete=False), add(VADA, quantity=2)]))
+    chat.say("remove the dosa and give me two vadas")
+    assert items_of(chat.last()["preview_id"], chat) == {VADA: 2}
+
+
+@pytest.mark.parametrize("first", ["the refused one", "the good one"])
+def test_no_preview_when_a_dish_is_refused(server, play, first):
+    chat = open_chat(server, allergies=["peanut"])
+    calls = [add("D2701"), add()]  # D2701 lists peanut
+    play(FakeAI(calls if first == "the refused one" else calls[::-1], PREVIEW, "It has peanut."))
+    chat.say("bhel puri and a masala dosa")
+    assert chat.last()["preview_id"] is None
+    assert chat.last()["text"] == "It has peanut."
+    chat.say("yes")
+    assert count_orders(chat) == 0
+
+
+@pytest.mark.parametrize("together", [True, False])
+def test_no_preview_when_one_of_the_dishes_was_not_found(chat, play, together):
+    """A preview with only the other dish would hide that something is missing."""
+    searches = [("search_restaurants", {"query": word}) for word in ("xyzzy", "medu vada")]
+    first = [searches] if together else [searches[:1], searches[1:]]
+    ai = play(FakeAI(*first, [add(VADA)], PREVIEW, "There is no xyzzy."))
+    chat.say("a xyzzy and a medu vada")
+    assert chat.last()["preview_id"] is None
+    assert chat.last()["text"] == "There is no xyzzy."
+    assert "Say what is missing" in str(ai.requests[-2])
+
+    play(FakeAI(PREVIEW))
+    chat.say("fine, then only the vada")
+    assert items_of(chat.last()["preview_id"], chat) == {VADA: 1}
+
+
+def test_a_wrong_id_that_is_corrected_still_gives_a_preview(chat, play):
+    play(FakeAI([add("D9999")], [add()]))
+    chat.say("masala dosa please")
+    assert items_of(chat.last()["preview_id"], chat) == {DOSA: 1}
+
+
+def test_a_wrong_id_beside_a_good_dish_gives_no_preview_yet(chat, play):
+    play(FakeAI([add("D9999"), add()], "I can't find the other one."))
+    chat.say("a masala dosa and a vada")
+    assert chat.last()["preview_id"] is None
+
+
+@pytest.mark.parametrize(
+    "answers",
+    [
+        [["Which vada do you want?", add()], "Tell me which one."],
+        [["Which vada do you want?", add()], PREVIEW, "Tell me which one."],
+        [[add(complete=False)], "Which vada do you want?"],
+    ],
+)
+def test_no_preview_while_a_question_is_open(chat, play, answers):
+    play(FakeAI(*answers))
+    chat.say("a masala dosa and a vada")
+    assert chat.last()["preview_id"] is None
+    play(FakeAI("Which one?"))
+    chat.say("yes")
+    assert count_orders(chat) == 0
+
+
+def test_just_add_it_to_my_cart_orders_nothing(chat, play):
+    ai = play(FakeAI([add()], "Which change?"))
+    chat.say("just add the masala dosa to my cart")
+    chat.say("just add it to my cart")
+    assert len(ai.requests) == 2
+    assert count_orders(chat) == 0
+
+
+def test_an_empty_cart_gets_no_preview(chat, play):
+    with_preview(chat, play)
+    play(FakeAI([add(quantity=0, mode="set")], "Your cart is empty now."))
+    chat.say("remove it")
+    assert chat.last()["steps"] == ["Changed your cart: 0 items, ₹0"]
+    assert chat.last()["text"] == "Your cart is empty now."
+
+
+def test_other_ai_apps_do_not_see_our_extra_field(server, chat, play):
+    ai = play(FakeAI("Hello."))
+    chat.say("hello")
+    assert "order_complete" in str(ai.schemas["add_to_cart"])
+    key = chat.browser.post("/api/keys").json()["key"]
+    tools = Assistant(server, key).send("tools/list").json()["result"]["tools"]
+    assert "order_complete" not in str(tools)
 
 
 # Nothing but a clear yes to the preview on the screen
@@ -445,12 +585,76 @@ def test_the_next_ai_goes_on_without_repeating_a_tool_call(chat, play):
     assert chat.last()["preview_id"]
 
 
+def test_a_busy_minute_goes_straight_to_the_next_ai(chat, play):
+    """In the middle too. An AI that failed is not asked again for the same message."""
+    busy = ModelHTTPError(429, "fake", "too many requests per minute")
+    first, second = FakeAI(busy), FakeAI([add(complete=False)], busy)
+    third = FakeAI([("view_cart", {})], [add(VADA)])
+    play(first, second, third)
+    chat.say("a masala dosa and a vada please")
+    assert [len(ai.requests) for ai in (first, second, third)] == [1, 2, 2]
+    assert items_of(chat.last()["preview_id"], chat) == {DOSA: 1, VADA: 1}
+
+
+@pytest.fixture
+def short_wait(monkeypatch):
+    monkeypatch.setitem(agent.SETTINGS, "first_event_timeout", 0.3)
+
+
+def test_an_ai_that_does_not_start_is_replaced(chat, play, short_wait):
+    """Each AI gets the full wait. The cart change of before is not repeated."""
+    play(FakeAI([add(complete=False, mode="add")]))
+    chat.say("one masala dosa")
+    slow = FakeAI("Too late.", wait_first=5), FakeAI("Too late.", wait_first=5)
+    play(*slow, FakeAI([add(mode="add")]))
+    chat.say("one more")
+    assert [len(ai.requests) for ai in slow] == [1, 1]
+    assert items_of(chat.last()["preview_id"], chat) == {DOSA: 2}
+
+
+def test_a_switch_after_a_cart_change_does_not_repeat_it(chat, play, short_wait):
+    class StopsAfterOne(FakeAI):
+        async def answer(self, messages, info):
+            self.wait_first = 5 if self.requests else 0
+            async for part in super().answer(messages, info):
+                yield part
+
+    first = StopsAfterOne([add(complete=False, mode="add")], "Too late.")
+    play(first, FakeAI(PREVIEW))
+    chat.say("one masala dosa")
+    assert len(first.requests) == 2
+    assert items_of(chat.last()["preview_id"], chat) == {DOSA: 1}
+
+
+def test_an_answer_that_started_is_never_cut_off(chat, play, short_wait):
+    second = FakeAI("Not needed.")
+    play(FakeAI("One two three four.", wait_between=0.4), second)
+    chat.say("hello")
+    assert chat.last()["text"] == "One two three four."
+    assert second.requests == []
+
+
+def test_the_wait_is_ten_seconds():
+    assert agent.SETTINGS["first_event_timeout"] == 10
+
+
 def test_all_ais_are_busy(chat, play):
     busy = ModelHTTPError(503, "fake", "secret details")
     play(FakeAI(busy), FakeAI(busy))
     assert "secret details" not in chat.say("hello")
     assert "very busy" in chat.last()["text"]
     assert chat.page()["ai_available"] is True
+
+
+def test_an_ai_that_breaks_off_in_the_middle(chat, play):
+    class BreaksOff(FakeAI):
+        async def answer(self, messages, info):
+            yield "Here are some "
+            raise ModelHTTPError(503, "fake", "secret details")
+
+    play(BreaksOff())
+    assert "secret details" not in chat.say("something spicy")
+    assert "very busy" in chat.last()["text"]
 
 
 def test_all_ais_are_used_up(chat, play):

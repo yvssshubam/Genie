@@ -68,7 +68,7 @@ class AiChoice(NamedTuple):
 
 
 DEFAULT_AI_ORDER = (
-    "google:gemini-3.5-flash-lite=500,google:gemini-3.1-flash-lite=500,groq:openai/gpt-oss-120b=100"
+    "google:gemini-3.5-flash-lite=500,groq:openai/gpt-oss-120b=100,google:gemini-3.1-flash-lite=500"
 )
 AI_KEYS = {"google": "GEMINI_API_KEY", "groq": "GROQ_API_KEY"}
 

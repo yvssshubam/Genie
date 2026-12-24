@@ -8,7 +8,7 @@ import logging
 from collections.abc import AsyncIterator
 
 from anyio import CancelScope, to_thread
-from pydantic_ai.exceptions import FallbackExceptionGroup
+from pydantic_ai.exceptions import FallbackExceptionGroup, ModelAPIError
 from pydantic_ai.messages import ModelMessage, ModelRequest, ModelResponse, TextPart
 from pydantic_ai.ui.vercel_ai import VercelAIAdapter
 from pydantic_ai.ui.vercel_ai.request_types import SubmitMessage, TextUIPart, UIMessage
@@ -26,7 +26,14 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     ToolOutputErrorChunk,
 )
 
-from app.genie.agent import genie, http_client, make_tools, models_in_order, usable_choices
+from app.genie.agent import (
+    genie,
+    http_client,
+    make_tools,
+    models_in_order,
+    preview_step,
+    usable_choices,
+)
 from app.genie.limits import all_used_up, run_limits
 from app.genie.lines import working_line
 from app.genie.turn import Turn, closing_words, finish_turn
@@ -79,7 +86,7 @@ async def ask_genie(turn: Turn) -> AsyncIterator[BaseChunk]:
             async for chunk in chunks:
                 for shown in what_to_show(turn, chunk):
                     yield shown
-                if turn.preview and isinstance(chunk, ToolOutputAvailableChunk):
+                if turn.preview and is_result_of(chunk, turn.preview_call):
                     break  # the card and our own question come now. It also saves an AI call
         finally:
             await chunks.aclose()
@@ -130,6 +137,10 @@ def history_for_ai(turn: Turn) -> list[ModelMessage]:
     return messages
 
 
+def is_result_of(chunk: BaseChunk, tool_call_id: str) -> bool:
+    return isinstance(chunk, ToolOutputAvailableChunk) and chunk.tool_call_id == tool_call_id
+
+
 def what_to_show(turn: Turn, chunk: BaseChunk) -> list[BaseChunk]:
     """Only what is named here goes to the browser. Everything else is dropped."""
     match chunk:
@@ -145,7 +156,11 @@ def what_to_show(turn: Turn, chunk: BaseChunk) -> list[BaseChunk]:
             return [step(chunk.tool_call_id, working_line(chunk.tool_name), done=False)]
         case ToolOutputAvailableChunk() | ToolOutputErrorChunk():
             line = turn.lines.get(chunk.tool_call_id, "That didn't work")
-            return [step(chunk.tool_call_id, line, done=True), CART_CHANGED]
+            shown = [step(chunk.tool_call_id, line, done=True), CART_CHANGED]
+            ours = preview_step(chunk.tool_call_id)  # the preview that our code made after it
+            if ours in turn.lines:
+                shown.append(step(ours, turn.lines[ours], done=True))
+            return shown
     return []
 
 
@@ -174,4 +189,5 @@ def words_for(error: Exception) -> str:
     logger.warning("genie stopped: %s", ", ".join(kinds))
     if ai_is_used_up():
         return USED_UP
-    return BUSY if isinstance(error, FallbackExceptionGroup) else FAILED
+    # ModelAPIError: the AI broke off in the middle of its answer.
+    return BUSY if isinstance(error, FallbackExceptionGroup | ModelAPIError) else FAILED

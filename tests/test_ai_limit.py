@@ -76,7 +76,7 @@ def test_it_stops_at_90_percent(seeded):
 
 def test_no_call_is_sent_when_the_message_is_already_answered(seeded):
     choice = new_choice()
-    model = CountedModel(FunctionModel(say_hello), choice, is_done=lambda: True)
+    model = CountedModel(FunctionModel(say_hello), choice, skip=lambda: True)
     with pytest.raises(FallbackExceptionGroup):
         ask(FallbackModel(model))
     assert calls_today(choice) == 0
@@ -152,8 +152,8 @@ def test_the_order_is_one_setting(monkeypatch):
     monkeypatch.delenv("AI_PROVIDER_ORDER", raising=False)
     assert config.ai_order() == [
         ("google", "gemini-3.5-flash-lite", 500),
-        ("google", "gemini-3.1-flash-lite", 500),
         ("groq", "openai/gpt-oss-120b", 100),
+        ("google", "gemini-3.1-flash-lite", 500),
     ]
     monkeypatch.setenv("AI_PROVIDER_ORDER", "groq:openai/gpt-oss-120b=50, google:one=20")
     assert config.ai_order() == [("groq", "openai/gpt-oss-120b", 50), ("google", "one", 20)]

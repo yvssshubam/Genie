@@ -1,5 +1,6 @@
 """Small helpers shared by the tests."""
 
+import asyncio
 import ipaddress
 import json
 import random
@@ -151,26 +152,37 @@ class FakeAI:
     """Plays an AI from a script: each entry is one answer. No quota is used.
 
     An entry is a text, or a list of tool calls: [("add_to_cart", {"dish_id": "D0001"})].
+    A list can hold a text too: the AI says it together with the calls.
     """
 
-    def __init__(self, *script) -> None:
+    def __init__(self, *script, wait_first=0, wait_between=0) -> None:
         self.script = list(script)
+        self.wait_first = wait_first  # seconds before the first part of each answer
+        self.wait_between = wait_between  # seconds between two words
         self.requests = []  # every message list that was sent to the AI
         self.tools = []  # the names of the tools it could use
+        self.schemas = {}
         self.instructions = ""
 
     async def answer(self, messages, info):
         self.requests.append(messages)
         self.tools = [tool.name for tool in info.function_tools]
+        self.schemas = {tool.name: tool.parameters_json_schema for tool in info.function_tools}
         self.instructions = info.instructions or ""
         entry = self.script.pop(0)
+        await asyncio.sleep(self.wait_first)
         if isinstance(entry, Exception):
             raise entry
         if isinstance(entry, str):
             for word in entry.split(" "):
                 yield word + " "
+                await asyncio.sleep(self.wait_between)
             return
-        for index, (tool, arguments) in enumerate(entry):
+        for index, one in enumerate(entry):
+            if isinstance(one, str):
+                yield one
+                continue
+            tool, arguments = one
             yield {
                 index: DeltaToolCall(
                     name=tool, json_args=json.dumps(arguments), tool_call_id=uuid.uuid4().hex

@@ -5,7 +5,7 @@ import { callServer } from '../api.js'
 import Problem from '../Problem.jsx'
 import Budget from './Budget.jsx'
 import CartPanel from './CartPanel.jsx'
-import { forTheScreen, textOf } from './messages.js'
+import { forTheScreen, statusLine, textOf } from './messages.js'
 import Message from './Message.jsx'
 import SearchForm from './SearchForm.jsx'
 
@@ -39,6 +39,7 @@ export default function ChatBox({ firstPage, loadUser, onNewChat }) {
     onError: (error) => setProblem(readError(error)),
   })
   const isAnswering = status === 'submitted' || status === 'streaming'
+  const working = isAnswering && statusLine(messages)
 
   function loadCart() {
     return callServer('GET', '/api/cart').then(setCart).catch(setProblem)
@@ -118,7 +119,11 @@ export default function ChatBox({ firstPage, loadUser, onNewChat }) {
               onAddress={giveAddress}
             />
           ))}
-          {status === 'submitted' && <p className="hint">Genie is thinking...</p>}
+          {working && (
+            <p className="hint" role="status">
+              {working}
+            </p>
+          )}
           <div ref={end} />
         </div>
         <Problem problem={problem} />

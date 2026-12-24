@@ -20,3 +20,21 @@ export function stepsOf(message) {
   if (message.metadata?.steps) return message.metadata.steps
   return message.parts.filter((part) => part.type === 'data-step').map((part) => part.data.line)
 }
+
+// What the page says while Genie works, from the first moment on, so it never looks frozen.
+// null when something is moving already: a step that is running, or the words of the answer.
+export function statusLine(messages) {
+  const newest = messages.at(-1)
+  if (!newest) return null
+  if (newest.role === 'user') return firstStatus(messages.at(-2))
+  if (newest.metadata) return null // the saved answer is on the screen
+  const now = newest.parts.filter((part) => part.type === 'text' || part.type === 'data-step').at(-1)
+  if (!now) return firstStatus(messages.at(-3))
+  if (now.type === 'text') return null
+  return now.data.done ? 'Preparing your answer...' : null
+}
+
+// After a preview card, the message is usually a yes or a change, not a search.
+function firstStatus(answerBefore) {
+  return answerBefore?.metadata?.preview_id ? 'Checking your order...' : 'Looking at menus...'
+}
