@@ -13,7 +13,7 @@ from app.db.models import Cart, Dish, Profile, Restaurant
 from app.policy.food_rules import sort_allergies
 from app.policy.ranking import Option
 from app.policy.restaurant_text import clean_name
-from app.policy.safety import Status
+from app.policy.safety import Status, base_name
 from app.policy.wishes import Wishes
 from app.services.answers import (
     CartAfterRemoval,
@@ -31,8 +31,13 @@ from app.services.cart_rows import (
     save_quantities,
 )
 from app.services.errors import AppError
-from app.services.no_match import can_order, nearest_dishes
-from app.services.profiles import eater_of, require_profile
+from app.services.no_match import (
+    available_cuisines,
+    can_order,
+    next_step,
+    similar_dishes,
+)
+from app.services.profiles import require_profile
 from app.services.search import allergy_note, city_note, load_options, why_blocked
 
 MAX_PER_DISH = 50
@@ -166,17 +171,27 @@ def require_orderable(db: Session, profile: Profile, dish_id: str) -> Dish:
         " ".join(["You can't add this dish.", *(reason.message for reason in reasons)]),
         verdict=option.verdict.status.value,
         reasons=[reason.model_dump() for reason in show_reasons(reasons)],
-        alternatives=closest_dishes(db, profile, option),
+        **offer_instead(db, profile, option),
     )
 
 
-def closest_dishes(db: Session, profile: Profile, blocked: Option) -> list[dict]:
-    """Up to three dishes to offer instead. Nothing is added without a yes."""
-    city = blocked.restaurant.city
-    in_city = load_options(db, profile, Restaurant.city == city)
+def offer_instead(db: Session, profile: Profile, blocked: Option) -> dict:
+    """Up to three similar dishes, or the cuisines to choose from. Nothing is added here."""
+    in_city = load_options(db, profile, Restaurant.city == blocked.restaurant.city)
     orderable = [option for option in in_city if can_order(option)]
-    nearest = nearest_dishes([orderable], Wishes(), instead_of=blocked, eater=eater_of(profile))
-    return [show_dish_with_restaurant(option).model_dump() for option in nearest]
+    same_place = [one for one in orderable if one.restaurant.id == blocked.restaurant.id]
+    # The same restaurant first, because a cart holds food from one restaurant.
+    wishes = Wishes(query=base_name(blocked.dish.name))
+    similar = similar_dishes(same_place, wishes, [blocked])
+    similar = similar or similar_dishes(orderable, wishes, [blocked])
+    if similar:
+        return {"alternatives": [show_dish_with_restaurant(one).model_dump() for one in similar]}
+    cuisines = available_cuisines(in_city)
+    return {
+        "alternatives": [],
+        "available_cuisines": cuisines,
+        "next_step": next_step(False, cuisines),
+    }
 
 
 def restaurant_conflict(db: Session, cart: Cart, dish: Dish) -> AppError:

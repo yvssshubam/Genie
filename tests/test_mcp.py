@@ -325,6 +325,7 @@ def test_veg_only_false_never_loosens_the_saved_diet(server, diet, allowed, quer
 def test_a_search_that_is_not_about_food(assistant):
     answer = assistant.call("search_restaurants", query="sort an array")
     assert answer["picks"] == [] and answer["no_match"]["removed_by"] == ["query"]
+    assert answer["no_match"]["alternatives"] == [] and answer["no_match"]["available_cuisines"]
 
 
 def test_a_menu_with_filters(assistant):

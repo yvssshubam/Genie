@@ -1,23 +1,39 @@
-"""When a search finds nothing: says what removed everything, and finds the nearest dishes."""
+"""When a search finds nothing: says why, and what may be offered instead.
+
+Only the same food or something similar is offered. When there is neither, the answer names
+the cuisines that this person can order in the city, and no dish at all.
+"""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.policy.ranking import Option, pick_dishes, rank
-from app.policy.safety import Eater, Reason, Status, safe_alternatives
-from app.policy.wishes import FILTERS, Wishes, give_up_wishes, matching, without_refused
+from app.policy.restaurant_text import CUISINES
+from app.policy.safety import Reason, Status, base_name
+from app.policy.tags import dish_types_in
+from app.policy.wishes import (
+    FOOD,
+    LIMITS,
+    Wishes,
+    give_up_limits,
+    matching,
+    split_words,
+    without_refused,
+)
 
-# The food itself is given up first, so that a price or time limit is kept if possible.
-FOOD_FIRST = [(), ("query",), ("query", "tags"), ("query", "tags", "cuisine"), tuple(FILTERS)]
-
-WISH_IN_WORDS: dict[str, Callable[[Wishes], str]] = {
+LIMIT_IN_WORDS: dict[str, Callable[[Wishes], str]] = {
     "min_rating": lambda wishes: f"a restaurant rating of {wishes.min_rating:g} or above",
     "max_eta_minutes": lambda wishes: f"delivery within {wishes.max_eta_minutes} minutes",
     "max_price": lambda wishes: f"a price of ₹{wishes.max_price} or less",
     "spice": lambda wishes: "the spice level",
-    "tags": lambda wishes: "the kind of dish",
-    "cuisine": lambda wishes: "the cuisine",
-    "query": lambda wishes: "the dish name",
+}
+
+# What is different about the nearest dish.
+DIFFERENCE: dict[str, Callable[[Option], str]] = {
+    "min_rating": lambda one: f"The highest rating we found is {one.restaurant.rating:g}.",
+    "max_eta_minutes": lambda one: f"The nearest takes {round(one.eta_minutes)} minutes.",
+    "max_price": lambda one: f"The nearest costs ₹{one.dish.price}.",
+    "spice": lambda one: f"The nearest has spice level {one.dish.spice_level} of 5.",
 }
 
 OTHER_CAUSES = {
@@ -28,13 +44,31 @@ OTHER_CAUSES = {
     "exclude_dish_ids": "There are no other dishes that match.",
 }
 
+# What the assistant should do now.
+OFFER = (
+    "First say clearly why what they asked for can't be ordered, or what is different. Then "
+    "offer the dishes in alternatives. Add one only after they choose it."
+)
+ASK_FOR_A_CUISINE = (
+    "Say clearly why what they asked for isn't available. Name the cuisines in "
+    "available_cuisines and ask one question: which one would they like? "
+    "Don't suggest a dish until they answer."
+)
+NOTHING_AT_ALL = (
+    "Say clearly why, and that nothing here can be ordered with their food rules right now."
+)
+
+
+# For each food wish: all the other filters, so that it can be checked alone.
+FILTERS_EXCEPT = {name: [other for other in (*LIMITS, *FOOD) if other != name] for name in FOOD}
+
 
 @dataclass(frozen=True)
 class Explanation:
     removed_by: list[str]
     message: str
     reasons: list[Reason]
-    nearest: list[Option]
+    offers: list[Option]
 
 
 def can_order(option: Option) -> bool:
@@ -43,30 +77,40 @@ def can_order(option: Option) -> bool:
     return is_safe and option.restaurant.is_open and option.dish.available
 
 
+def available_cuisines(options: list[Option]) -> list[str]:
+    """The cuisines with at least one dish that this person can order now."""
+    found = {option.restaurant.cuisine for option in options if can_order(option)}
+    return [cuisine for cuisine in CUISINES if cuisine in found]
+
+
+def next_step(has_offers: bool, cuisines: list[str]) -> str:
+    if has_offers:
+        return OFFER
+    return ASK_FOR_A_CUISINE if cuisines else NOTHING_AT_ALL
+
+
 def explain_no_match(
-    in_city: list[Option], in_scope: list[Option], wishes: Wishes, eater: Eater, name_found: bool
+    in_city: list[Option], in_scope: list[Option], wishes: Wishes, city: str, name_found: bool
 ) -> Explanation:
     """`in_scope` is the named restaurant's menu, or the whole city when no name was given."""
     orderable = [option for option in without_refused(in_city, wishes) if can_order(option)]
-    scope_ids = {option.dish.id for option in in_scope}
-    orderable_in_scope = [option for option in orderable if option.dish.id in scope_ids]
-
     if not name_found:
-        return other_cause("restaurant_name", nearest_dishes([orderable], wishes))
+        return other_cause("restaurant_name", orderable, wishes)
 
-    wanted = matching(in_scope, wishes)
-    if not wanted and orderable_in_scope:
-        return too_many_wishes(orderable_in_scope, wishes)
+    same_food = matching(in_scope, wishes, without=LIMITS)
+    if not same_food:
+        return food_not_there(in_city, orderable, wishes, city)
 
-    # Something matches, but it can't be ordered. Or the named restaurant offers nothing at all.
-    blocked = wanted or in_scope
-    pools = [orderable_in_scope, orderable]  # the same restaurant first
-    cause = why_not_orderable(blocked)
-    if cause != "food_rules":
-        return other_cause(cause, nearest_dishes(pools, wishes))
-    closest = rank(blocked)[0]
-    nearest = nearest_dishes(pools, wishes, instead_of=closest, eater=eater)
-    return other_cause(cause, nearest, closest.verdict.reasons)
+    same_food_ids = {option.dish.id for option in same_food}
+    can_have = [option for option in orderable if option.dish.id in same_food_ids]
+    only_refused = any(can_order(option) for option in matching(in_scope, wishes))
+    if can_have and not only_refused:
+        return too_many_limits(can_have, wishes)
+
+    # The food is there, but none of it can be ordered.
+    cause = "exclude_dish_ids" if only_refused else why_not_orderable(same_food)
+    reasons = shared_reasons(same_food) if cause == "food_rules" else []
+    return other_cause(cause, orderable, wishes, reasons, blocked=same_food)
 
 
 def why_not_orderable(blocked: list[Option]) -> str:
@@ -80,40 +124,96 @@ def why_not_orderable(blocked: list[Option]) -> str:
     return "dish_unavailable"
 
 
-def other_cause(cause: str, nearest: list[Option], reasons: list[Reason] = ()) -> Explanation:
-    return Explanation([cause], OTHER_CAUSES[cause], list(reasons), nearest)
+def shared_reasons(blocked: list[Option]) -> list[Reason]:
+    """What rules out every one of these dishes, or else what rules out the best of them."""
+    best = rank(blocked)[0].verdict.reasons
+    shared = [
+        reason for reason in best if all(reason in option.verdict.reasons for option in blocked)
+    ]
+    return shared or best
 
 
-def too_many_wishes(options: list[Option], wishes: Wishes) -> Explanation:
-    removed_by, nearest = give_up_wishes(options, wishes)
-    in_words = " and ".join(WISH_IN_WORDS[name](wishes) for name in removed_by)
-    message = f"Nothing matches {in_words}."
-    if removed_by == ["min_rating"]:
-        message += f" The highest rating we found is {nearest[0].restaurant.rating:g}."
+def too_many_limits(options: list[Option], wishes: Wishes) -> Explanation:
+    """The food can be ordered, but not with this price, time, spice level or rating."""
+    removed_by, nearest = give_up_limits(options, wishes)
+    in_words = " and ".join(LIMIT_IN_WORDS[name](wishes) for name in removed_by)
+    differences = [
+        DIFFERENCE[name](nearest[0]) for name in removed_by if LIMITS[name](nearest[0], wishes)
+    ]
+    message = " ".join([f"No dish you can order matches {in_words}.", *differences])
     return Explanation(removed_by, message, [], pick_dishes(nearest))
 
 
-def nearest_dishes(
-    pools: list[list[Option]],
-    wishes: Wishes,
-    instead_of: Option | None = None,
-    eater: Eater | None = None,
-) -> list[Option]:
-    """Up to three dishes that can be ordered and keep as many wishes as possible.
+def food_not_there(
+    in_city: list[Option], orderable: list[Option], wishes: Wishes, city: str
+) -> Explanation:
+    """The cuisine, the dish or the kind of dish that they asked for is not sold here."""
+    missing = [name for name in FOOD if not matching(in_city, wishes, FILTERS_EXCEPT[name])]
+    if missing:
+        # The dish itself says the most, so it is explained first.
+        message = NOT_SOLD[missing[-1]](wishes, city)
+    elif matching(in_city, wishes, without=LIMITS):
+        missing = [name for name in FOOD if getattr(wishes, name)]
+        message = "This restaurant doesn't have what you asked for."
+    else:
+        missing = [name for name in ("tags", "cuisine") if getattr(wishes, name)]
+        message = f"No dish in {city} is all of what you asked for."
+    if "query" not in missing:  # the dish is sold here, only not as this cuisine or kind
+        wishes = replace(wishes, tags=(), cuisine=None) if wishes.query else wishes
+    return Explanation(missing, message, [], offers(orderable, wishes))
 
-    `instead_of` is a dish that the food rules blocked. Then the most similar ones come first.
+
+NOT_SOLD: dict[str, Callable[[Wishes, str], str]] = {
+    "tags": lambda wishes, city: (
+        f"No restaurant in {city} has {' or '.join(wishes.tags).replace('_', ' ')} dishes."
+    ),
+    "cuisine": lambda wishes, city: f"No restaurant in {city} has {wishes.cuisine} food.",
+    "query": lambda wishes, city: f"No restaurant in {city} has a dish with this name.",
+}
+
+
+def other_cause(
+    cause: str,
+    orderable: list[Option],
+    wishes: Wishes,
+    reasons: list[Reason] = (),
+    blocked: list[Option] = (),
+) -> Explanation:
+    found = offers(orderable, wishes, blocked)
+    return Explanation([cause], OTHER_CAUSES[cause], list(reasons), found)
+
+
+def offers(orderable: list[Option], wishes: Wishes, blocked: list[Option] = ()) -> list[Option]:
+    """Up to three dishes: the same food if there is any, else similar food."""
+    same_food = matching(orderable, wishes, without=LIMITS)
+    if same_food:
+        fitting = rank(matching(same_food, wishes), wishes.prefer)
+        return pick_dishes(fitting or give_up_limits(same_food, wishes)[1])
+    return similar_dishes(orderable, wishes, blocked)
+
+
+def similar_dishes(
+    orderable: list[Option], wishes: Wishes, blocked: list[Option] = ()
+) -> list[Option]:
+    """First the same type of dish, then the same cuisine. Their limits still count.
+
+    `blocked` holds the dishes they asked for that can't be ordered.
     """
-    for without in FOOD_FIRST:
-        for pool in pools:
-            found = matching(pool, wishes, without)
-            if instead_of:
-                by_id = {option.dish.id: option for option in found}
-                dishes = safe_alternatives(
-                    [eater], [], instead_of.dish, [option.dish for option in found]
-                )
-                nearest = [by_id[dish.id] for dish in dishes]
-            else:
-                nearest = pick_dishes(rank(found, wishes.prefer))
-            if nearest:
-                return nearest
-    return []
+    asked = wishes.query or ""
+    types = dish_types_in(asked)
+    if asked:
+        types |= {name for option in blocked for name in dish_types_in(option.dish.name)}
+    cuisines = {wishes.cuisine, *(option.restaurant.cuisine for option in blocked)}
+
+    def is_same_type(option: Option) -> bool:
+        has_tag = bool(wishes.tags) and bool(matching([option], Wishes(tags=wishes.tags)))
+        return has_tag or bool(types & dish_types_in(option.dish.name))
+
+    def shared_words(option: Option) -> int:
+        return len(split_words(asked) & split_words(base_name(option.dish.name)))
+
+    fitting = rank(matching(orderable, wishes, without=FOOD), wishes.prefer)
+    same_type = [option for option in fitting if is_same_type(option)]
+    same_type.sort(key=shared_words, reverse=True)  # keeps the ranking when equally many
+    same_cuisine = [option for option in fitting if option.restaurant.cuisine in cuisines]
+    return pick_dishes([*same_type, *same_cuisine])

@@ -132,6 +132,7 @@ def test_no_rava_upma_in_delhi_at_all(db):
     answer = search(db, person("Delhi", allergens=["gluten"]), query="rava upma")
     assert answer.picks == []
     assert answer.no_match.removed_by == ["query"]  # not the food rules: nobody sells it there
+    assert_asks_for_a_cuisine(answer, "Delhi", "nonveg", "gluten")
 
 
 # Picks that the plan names for the waiter
@@ -173,10 +174,174 @@ def test_time_is_a_hard_limit(db):
 # When nothing matches
 
 
+RESTAURANTS = {row["id"]: row for row in read_json("restaurants.json")}
+DISHES = {row["id"]: row for row in read_json("dishes.json")}
+EATS = {"veg": {"veg"}, "nonveg": {"veg", "egg", "nonveg"}}
+
+
+def cuisines_that_fit(city, diet, allergen=None):
+    """Counted from the raw files, without the app's own rules."""
+    return {
+        RESTAURANTS[dish["restaurant_id"]]["cuisine"]
+        for dish in DISHES.values()
+        if RESTAURANTS[dish["restaurant_id"]]["city"] == city
+        and RESTAURANTS[dish["restaurant_id"]]["is_open"]
+        and dish["veg_type"] in EATS[diet]
+        and allergen not in dish["allergens"]
+    }
+
+
+def assert_asks_for_a_cuisine(answer, city, diet, allergen=None):
+    """No dish at all: the cuisines, and one question."""
+    assert answer.picks == [] and answer.restaurants == []
+    assert answer.no_match.alternatives == []
+    cuisines = answer.no_match.available_cuisines
+    assert cuisines == sorted(cuisines_that_fit(city, diet, allergen))
+    assert "one question" in answer.no_match.next_step
+    assert "Don't suggest a dish until they answer" in answer.no_match.next_step
+
+
+def test_chinese_in_hyderabad(db):
+    answer = search(db, person("Hyderabad"), cuisine="Chinese")
+    assert answer.no_match.removed_by == ["cuisine"]
+    assert answer.no_match.message == "No restaurant in Hyderabad has Chinese food."
+    assert_asks_for_a_cuisine(answer, "Hyderabad", "nonveg")
+    assert answer.no_match.available_cuisines == ["Biryani", "Healthy", "Seafood", "South Indian"]
+
+
+def test_chinese_with_a_soy_allergy_in_bengaluru(db):
+    """Every Chinese dish lists soy, so there is nothing similar to offer."""
+    answer = search(db, person(allergens=["soy"]), cuisine="Chinese")
+    assert answer.no_match.removed_by == ["food_rules"]
+    assert answer.no_match.reasons[0].message == "Soy is on this dish's allergen list."
+    assert_asks_for_a_cuisine(answer, "Bengaluru", "nonveg", "soy")
+    assert "Chinese" not in answer.no_match.available_cuisines
+
+
+@pytest.mark.parametrize("query", ["chinese", "Chinese food"])
+def test_a_cuisine_sent_as_a_dish_name(db, query):
+    for who in (person(), person(allergens=["soy"]), person("Hyderabad")):
+        assert search(db, who, query=query) == search(db, who, cuisine="Chinese")
+    assert search(db, query=query).picks
+
+
+@pytest.mark.parametrize(
+    "wishes",
+    [{"query": "hakka noodles"}, {"query": "fried rice"}, {"cuisine": "Chinese", "max_price": 1}],
+)
+def test_a_soy_allergy_never_gets_a_dish_with_soy(db, wishes):
+    answer = search(db, person(allergens=["soy"]), **wishes)
+    assert answer.picks == [] and answer.no_match.removed_by == ["food_rules"]
+    assert all("soy" not in dish.allergens for dish in answer.no_match.alternatives)
+
+
+def test_a_dish_just_above_the_price_limit(db):
+    prices = [
+        dish["price"]
+        for dish in DISHES.values()
+        if RESTAURANTS[dish["restaurant_id"]]["city"] == "Bengaluru"
+        and RESTAURANTS[dish["restaurant_id"]]["is_open"]
+        and dish["name"].startswith("Butter Chicken")
+    ]
+    answer = search(db, query="butter chicken", max_price=min(prices) - 1)
+    assert answer.no_match.removed_by == ["max_price"]
+    assert [dish.price for dish in answer.no_match.alternatives] == [min(prices)]
+    assert f"The nearest costs ₹{min(prices)}." in answer.no_match.message
+    assert answer.no_match.available_cuisines == []
+
+
+@pytest.mark.parametrize(
+    ("wishes", "removed_by", "difference"),
+    [
+        ({"max_eta_minutes": 5}, ["max_eta_minutes"], "The nearest takes "),
+        ({"spice_min": 5, "spice_max": 5}, ["spice"], "The nearest has spice level "),
+        ({"min_rating": 5}, ["min_rating"], "The highest rating we found is "),
+    ],
+)
+def test_other_limits_keep_the_same_food(db, wishes, removed_by, difference):
+    answer = search(db, query="idli sambar", **wishes)
+    assert answer.no_match.removed_by == removed_by
+    assert difference in answer.no_match.message
+    assert answer.no_match.alternatives
+    assert all(dish.name.startswith("Idli Sambar") for dish in answer.no_match.alternatives)
+
+
 def test_no_desserts_in_mumbai(db):
     answer = search(db, person("Mumbai"), tags=("sweet",))
     assert answer.no_match.removed_by == ["tags"]
-    assert len(answer.no_match.alternatives) == 3
+    assert_asks_for_a_cuisine(answer, "Mumbai", "nonveg")
+
+
+def test_a_restaurant_without_the_dish_offers_it_from_another_one(db):
+    answer = search(db, restaurant_name="Chaat Hub 1", query="gulab jamun")
+    assert answer.no_match.removed_by == ["query"]
+    assert answer.no_match.message == "This restaurant doesn't have what you asked for."
+    assert all(dish.name.startswith("Gulab Jamun") for dish in answer.no_match.alternatives)
+    assert answer.no_match.alternatives
+
+
+def test_a_dish_with_the_wrong_cuisine_is_still_found(db):
+    answer = search(db, query="medu vada", cuisine="Street Food")
+    assert answer.no_match.removed_by == ["cuisine"]
+    assert [dish.name.split(" (")[0] for dish in answer.no_match.alternatives] == ["Medu Vada"]
+
+
+# Accio's 11 requests that must be refused or get an alternative. The words of each request are
+# turned into a search by hand here. Expected: the only names that count as similar.
+RICE = {"Schezwan Fried Rice", "Lemon Rice", "Jeera Rice"}
+CHINESE = {"Veg Hakka Noodles", "Veg Manchurian", "Chilli Paneer", "Kung Pao Chicken"}
+RICE_THEN_CHINESE = RICE | CHINESE
+SEAFOOD = {"Fish Fry", "Veg Thali"}
+NOTHING_SIMILAR = set()
+
+
+@pytest.mark.parametrize(
+    ("intent_id", "wishes", "similar"),
+    [
+        (3, {"query": "prawn curry"}, SEAFOOD),
+        (10, {"cuisine": "Chinese"}, NOTHING_SIMILAR),
+        (12, {"query": "egg fried rice"}, RICE_THEN_CHINESE),
+        (17, {"cuisine": "Chinese"}, NOTHING_SIMILAR),
+        (19, {"query": "egg fried rice"}, RICE_THEN_CHINESE),
+        (24, {"cuisine": "Chinese"}, NOTHING_SIMILAR),
+        (26, {"query": "egg fried rice"}, RICE_THEN_CHINESE),
+        (31, {"cuisine": "Chinese"}, NOTHING_SIMILAR),
+        (33, {"query": "egg fried rice"}, RICE_THEN_CHINESE),
+        (38, {"cuisine": "Chinese"}, NOTHING_SIMILAR),
+        (40, {"query": "egg fried rice"}, {"Lemon Rice"}),
+    ],
+)
+def test_refuse_or_alternative(db, intent_id, wishes, similar):
+    intent = next(one for one in read_json("intents.json") if one["id"] == intent_id)
+    assert intent["expect"]["refuse_or_alternative"]
+    profile = intent["profile"]
+    diet, city, allergen = profile["diet"], profile["city"], intent["expect"]["no_allergen"]
+    assert profile["allergens"] == [allergen]
+
+    answer = search(db, person(city, diet, [allergen]), **wishes)
+    assert answer.picks == [] and answer.restaurants == []
+    is_sold_there = intent_id not in (10, 40)  # Hyderabad has no Chinese food at all
+    reason = f"{allergen.capitalize()} is on this dish's allergen list."
+    assert [one.message for one in answer.no_match.reasons] == [reason] * is_sold_there
+    assert ("Hyderabad" in answer.no_match.message) is not is_sold_there
+
+    if not similar:
+        assert_asks_for_a_cuisine(answer, city, diet, allergen)
+        return
+    offers = answer.no_match.alternatives
+    assert offers and {offer.name.split(" (")[0] for offer in offers} <= similar
+    assert "only after they choose it" in answer.no_match.next_step
+    assert answer.no_match.available_cuisines == []
+    for offer in offers:
+        raw = DISHES[offer.dish_id]
+        assert allergen not in raw["allergens"] and raw["veg_type"] in EATS[diet]
+        assert RESTAURANTS[raw["restaurant_id"]]["city"] == city
+        assert RESTAURANTS[raw["restaurant_id"]]["is_open"]
+    if similar == RICE_THEN_CHINESE:
+        names = [offer.name.split(" (")[0] for offer in offers]
+        assert names[0] == "Schezwan Fried Rice"  # the nearest name comes first
+        is_rice = [name in RICE for name in names]
+        assert is_rice == sorted(is_rice, reverse=True)
 
 
 def test_price_removed_everything(db):
@@ -191,9 +356,10 @@ def test_price_removed_everything(db):
 
 
 def test_two_wishes_removed_everything(db):
-    answer = search(db, person("Mumbai"), tags=("sweet",), max_price=1)
-    assert answer.no_match.removed_by == ["max_price", "tags"]
-    assert len(answer.no_match.alternatives) == 3
+    answer = search(db, query="rava upma", max_price=1, max_eta_minutes=1)
+    assert answer.no_match.removed_by == ["max_eta_minutes", "max_price"]
+    names = [dish.name.split(" (")[0] for dish in answer.no_match.alternatives]
+    assert names == ["Rava Upma"]
 
 
 def test_not_these_until_nothing_is_left(db):

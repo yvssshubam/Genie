@@ -110,6 +110,30 @@ def test_a_refusal_offers_up_to_three_safe_dishes(db):
         add_to_cart(db, user_id, offer["dish_id"])
 
 
+def test_a_refusal_never_offers_something_unrelated(db):
+    """Every Chinese dish lists soy, so nothing is similar to this Chinese dish."""
+    user_id = person(db, allergens=["soy"])
+    chinese = (
+        select(Dish.id)
+        .join(Restaurant)
+        .where(
+            Restaurant.city == "Bengaluru",
+            Restaurant.cuisine == "Chinese",
+            Restaurant.is_open,
+            Dish.name.startswith("Veg Manchurian"),
+        )
+    )
+    details = refused("DISH_BLOCKED", db, user_id, db.scalars(chinese).first()).details
+    assert details["alternatives"] == []
+    assert details["available_cuisines"] == [
+        "Desserts",
+        "North Indian",
+        "South Indian",
+        "Street Food",
+    ]
+    assert "one question" in details["next_step"]
+
+
 def test_closed_restaurant(db):
     error = refused("RESTAURANT_CLOSED", db, person(db), "D0302")
     assert all(offer["restaurant"]["is_open"] for offer in error.details["alternatives"])

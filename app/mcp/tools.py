@@ -76,8 +76,8 @@ def search_restaurants(
     """Finds dishes this person can order now. All inputs are optional.
 
     The saved diet, allergies and delivery place are always used, so never ask for them again.
-    picks holds the best 0 to 3 dishes: offer these. no_match says why nothing was found and
-    gives the nearest dishes. Say it once when a restaurant has low_rating true.
+    picks holds the best 0 to 3 dishes: offer these. When nothing was found, no_match says why:
+    do what its next_step says. Say it once when a restaurant has low_rating true.
     """
     wishes = Wishes(
         query=query,

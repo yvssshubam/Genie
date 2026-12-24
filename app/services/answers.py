@@ -69,7 +69,9 @@ class NoMatch(BaseModel):
     removed_by: list[str]  # what left nothing over, such as "max_price" or "food_rules"
     message: str
     reasons: list[ReasonInfo]  # why the food rules blocked it; empty for other causes
-    alternatives: list[DishWithRestaurant]  # the nearest dishes that can be ordered
+    alternatives: list[DishWithRestaurant]  # the same or similar food that can be ordered
+    available_cuisines: list[str]  # only when there are no alternatives
+    next_step: str  # what the assistant should do now
 
 
 class SearchAnswer(BaseModel):

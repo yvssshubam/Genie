@@ -1,5 +1,7 @@
 """Search and menus. The website and the MCP tools both use these functions."""
 
+from dataclasses import replace
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session, defer
 
@@ -9,7 +11,7 @@ from app.policy.lookup import did_you_mean, find_by_name
 from app.policy.ranking import Option, pick_dishes, rank
 from app.policy.restaurant_text import clean_name
 from app.policy.safety import ALLERGEN_NOTE, Reason, Status, check_dish
-from app.policy.wishes import Wishes, matching, without_refused
+from app.policy.wishes import Wishes, matching, read_cuisine, without_refused
 from app.services.answers import (
     MenuAnswer,
     NoMatch,
@@ -26,7 +28,12 @@ from app.services.answers import (
 )
 from app.services.cart_rows import chat_allergies
 from app.services.errors import AppError
-from app.services.no_match import can_order, explain_no_match
+from app.services.no_match import (
+    available_cuisines,
+    can_order,
+    explain_no_match,
+    next_step,
+)
 from app.services.profiles import eater_of
 
 MAX_RESTAURANTS = 5
@@ -39,10 +46,13 @@ CLOSED = Reason(Status.UNSAFE, "RESTAURANT_CLOSED", "The restaurant is closed ri
 SOLD_OUT = Reason(Status.UNSAFE, "DISH_UNAVAILABLE", "This dish is not available right now.")
 
 
-def load_options(db: Session, profile: Profile, *conditions: object) -> list[Option]:
+def load_options(
+    db: Session, profile: Profile, *conditions: object, veg_only: bool = False
+) -> list[Option]:
     """Every dish that fits the conditions, checked against this person's food rules.
 
     Allergies said in the chat count too, so nothing is offered that the cart would refuse.
+    `veg_only` can only make the saved diet stricter.
     """
     query = (
         select(Dish, Restaurant)
@@ -51,6 +61,8 @@ def load_options(db: Session, profile: Profile, *conditions: object) -> list[Opt
         .options(NO_DESCRIPTION)
     )
     eater = eater_of(profile)
+    if veg_only and eater.diet in ("nonveg", "eggetarian"):
+        eater = replace(eater, diet="veg")
     avoid_allergens = chat_allergies(db, profile.user_id)
     options = []
     for dish, restaurant in db.execute(query):
@@ -91,12 +103,12 @@ def search_restaurants(
 ) -> SearchAnswer:
     """Finds safe dishes that fit the wishes, in the person's own city unless `city` is given.
 
-    With `veg_only`, other dishes are not even loaded, so they are never offered as "nearest".
+    With `veg_only`, other dishes count as blocked, so they are never offered instead.
     """
+    wishes = read_cuisine(wishes)
     city = city or profile.city
     in_your_city = city == profile.city
-    conditions = [Dish.veg_type == "veg"] if veg_only else []
-    in_city = load_options(db, profile, Restaurant.city == city, *conditions)
+    in_city = load_options(db, profile, Restaurant.city == city, veg_only=veg_only)
 
     named, not_found, in_scope = None, None, in_city
     if restaurant_name and restaurant_name.strip():
@@ -112,14 +124,15 @@ def search_restaurants(
 
     no_match = None
     if not ranked:
-        why = explain_no_match(
-            in_city, in_scope, wishes, eater_of(profile), name_found=not_found is None
-        )
+        why = explain_no_match(in_city, in_scope, wishes, city, name_found=not_found is None)
+        cuisines = [] if why.offers else available_cuisines(in_city)
         no_match = NoMatch(
             removed_by=why.removed_by,
             message=why.message,
             reasons=show_reasons(why.reasons),
-            alternatives=[show_dish_with_restaurant(one) for one in why.nearest],
+            alternatives=[show_dish_with_restaurant(one) for one in why.offers],
+            available_cuisines=cuisines,
+            next_step=next_step(bool(why.offers), cuisines),
         )
     return SearchAnswer(
         city=city,

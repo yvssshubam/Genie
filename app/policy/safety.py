@@ -5,7 +5,6 @@ We repeat the restaurants' allergen lists as they are, and never guess from a re
 """
 
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -159,39 +158,3 @@ def plain(allergen: str) -> str:
 def base_name(name: str) -> str:
     """The name without its size: "Lemon Rice (Large)" becomes "Lemon Rice"."""
     return re.sub(r" \((Regular|Large|Combo|Special)\)$", "", name)
-
-
-def safe_alternatives(
-    eaters: list[Eater],
-    avoid_allergens: list[str],
-    blocked: Dish,
-    options: Iterable[Dish],
-    limit: int = 3,
-) -> list[Dish]:
-    """Up to three SAFE dishes to offer instead of a blocked one, the closest first.
-
-    The caller passes only dishes that can be ordered now. Nothing is added to a cart here.
-    """
-    blocked_words = set(base_name(blocked.name).lower().split())
-
-    def distance(dish: Dish) -> tuple:
-        shared_words = blocked_words & set(base_name(dish.name).lower().split())
-        return (
-            dish.restaurant_id != blocked.restaurant_id,  # the same restaurant first
-            -len(shared_words),  # then a similar name: Lemon Rice and Jeera Rice
-            abs(dish.spice_level - blocked.spice_level),
-            abs(dish.price - blocked.price),
-            dish.id,  # so the same question always gets the same answer
-        )
-
-    found = []
-    names = {base_name(blocked.name)}
-    for dish in sorted(options, key=distance):
-        if len(found) == limit:
-            break
-        if base_name(dish.name) in names:  # another size of a dish we already have
-            continue
-        if check_dish(eaters, avoid_allergens, dish).status == Status.SAFE:
-            found.append(dish)
-            names.add(base_name(dish.name))
-    return found
