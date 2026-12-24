@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from typing import NamedTuple
 
 from dotenv import load_dotenv
 
@@ -55,3 +56,44 @@ def allowed_origins() -> list[str]:
         return [f"https://{host}" for host in our_vercel_hosts()]
     # 5173 is the website while developing, 8000 is the built website.
     return [f"http://{host}:{port}" for host in ("localhost", "127.0.0.1") for port in (5173, 8000)]
+
+
+# The AI models of Genie
+
+
+class AiChoice(NamedTuple):
+    provider: str  # "google" or "groq"
+    model: str
+    daily_limit: int  # requests a day on the free plan
+
+
+DEFAULT_AI_ORDER = (
+    "google:gemini-3.5-flash-lite=500,google:gemini-3.1-flash-lite=500,groq:openai/gpt-oss-120b=100"
+)
+AI_KEYS = {"google": "GEMINI_API_KEY", "groq": "GROQ_API_KEY"}
+
+
+def ai_order() -> list[AiChoice]:
+    """Which AI is tried first, second and so on: "provider:model=requests a day", with commas."""
+    choices = []
+    for part in (os.environ.get("AI_PROVIDER_ORDER") or DEFAULT_AI_ORDER).split(","):
+        provider, _, rest = part.strip().partition(":")
+        model, _, limit = rest.rpartition("=")
+        if provider not in AI_KEYS or not model or not limit.isdecimal():
+            raise RuntimeError(f"AI_PROVIDER_ORDER has a part that is not right: {part!r}")
+        choices.append(AiChoice(provider, model, int(limit)))
+    return choices
+
+
+def ai_key(provider: str) -> str | None:
+    return os.environ.get(AI_KEYS[provider]) or None
+
+
+def ai_stop_percent() -> int:
+    """We stop before the provider does, so its limit is never really reached."""
+    return int(os.environ.get("AI_STOP_PERCENT") or 90)
+
+
+def ai_tool_calls() -> int:
+    """How many tools Genie may use for one message."""
+    return int(os.environ.get("AI_TOOL_CALLS") or 8)

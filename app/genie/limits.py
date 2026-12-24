@@ -1,0 +1,106 @@
+"""The daily stop for AI calls, so that a mistake in a script can't use up the free quota.
+
+Every AI model is wrapped in CountedModel. There is no other way to an AI in this app.
+"""
+
+from collections.abc import AsyncGenerator, Callable, Iterable
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime, timedelta, timezone
+
+from anyio import to_thread
+from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
+from pydantic_ai.models import Model
+from pydantic_ai.models.wrapper import WrapperModel
+from pydantic_ai.usage import UsageLimits
+
+from app.config import AiChoice, ai_stop_percent, ai_tool_calls
+from app.services.errors import TooManyTries
+from app.services.rate_limits import count_try, hash_key, raise_count, read_count
+
+# Google's day starts at midnight in California: 1:30 PM in India in winter. In summer it is one
+# hour earlier there, which only makes our new day start an hour late.
+CALIFORNIA = timezone(timedelta(hours=-8))
+
+
+class QuotaUsedUp(ModelAPIError):
+    """We refused the call ourselves. FallbackModel moves to the next model on this error."""
+
+
+def quota_day(now: datetime) -> str:
+    return now.astimezone(CALIFORNIA).date().isoformat()
+
+
+def day_key(choice: AiChoice) -> str:
+    return hash_key("ai", choice.model, quota_day(datetime.now(UTC)))
+
+
+def stop_at(choice: AiChoice) -> int:
+    return choice.daily_limit * ai_stop_percent() // 100
+
+
+def count_ai_call(choice: AiChoice) -> None:
+    """The one gate in front of every AI call. It counts first, then lets the call go or not."""
+    try:
+        count_try(day_key(choice), stop_at(choice), timedelta(days=2))
+    except TooManyTries:
+        raise QuotaUsedUp(choice.model, "our daily stop is reached") from None
+
+
+def calls_today(choice: AiChoice) -> int:
+    return read_count(day_key(choice))
+
+
+def all_used_up(choices: Iterable[AiChoice]) -> bool:
+    return all(calls_today(choice) >= stop_at(choice) for choice in choices)
+
+
+def is_daily_limit(error: ModelHTTPError) -> bool:
+    """Google writes "PerDay" and Groq writes "per day". A limit per minute is over soon."""
+    text = str(error.body).lower().replace(" ", "")
+    return error.status_code == 429 and "perday" in text
+
+
+def run_limits() -> UsageLimits:
+    """For one message: a last request may follow the last tool call, to write the answer."""
+    tool_calls = ai_tool_calls()
+    return UsageLimits(tool_calls_limit=tool_calls, request_limit=tool_calls + 1)
+
+
+class CountedModel(WrapperModel):
+    """Counts each request before it is sent, also one that fails."""
+
+    def __init__(
+        self,
+        wrapped: Model,
+        choice: AiChoice,
+        on_answer: Callable[[str], None] | None = None,
+        is_done: Callable[[], bool] | None = None,
+    ) -> None:
+        super().__init__(wrapped)
+        self.choice = choice
+        self.on_answer = on_answer or (lambda model: None)
+        self.is_done = is_done or (lambda: False)
+
+    async def request(self, *args, **options):
+        async with self.counted():
+            response = await super().request(*args, **options)
+            self.on_answer(self.choice.model)
+            return response
+
+    @asynccontextmanager
+    async def request_stream(self, *args, **options):
+        async with self.counted(), super().request_stream(*args, **options) as stream:
+            self.on_answer(self.choice.model)
+            yield stream
+
+    @asynccontextmanager
+    async def counted(self) -> AsyncGenerator[None]:
+        if self.is_done():  # the message is answered already, so this call would be wasted
+            raise QuotaUsedUp(self.choice.model, "no more calls are needed")
+        await to_thread.run_sync(count_ai_call, self.choice)
+        try:
+            yield
+        except ModelHTTPError as error:
+            if is_daily_limit(error):  # don't ask this one again today
+                await to_thread.run_sync(raise_count, day_key(self.choice), stop_at(self.choice))
+            raise

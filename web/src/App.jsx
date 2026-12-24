@@ -6,6 +6,7 @@ import { goTo, usePath } from './navigation.js'
 import Approve from './pages/Approve.jsx'
 import AskName from './pages/AskName.jsx'
 import Cart from './pages/Cart.jsx'
+import Chat from './pages/Chat.jsx'
 import FoodRules from './pages/FoodRules.jsx'
 import Home from './pages/Home.jsx'
 import Keys from './pages/Keys.jsx'
@@ -79,7 +80,7 @@ export default function App() {
       )
     }
     const [, section, id] = path.split('/')
-    if (['cart', 'keys', 'restaurants', 'approve', 'orders'].includes(section)) {
+    if (['chat', 'cart', 'keys', 'restaurants', 'approve', 'orders'].includes(section)) {
       if (!user) return <LogIn loadUser={loadUser} />
       if (!user.profile) {
         return (
@@ -88,6 +89,7 @@ export default function App() {
           </p>
         )
       }
+      if (path === '/chat') return <Chat loadUser={loadUser} />
       if (path === '/cart') return <Cart />
       if (path === '/keys') return <Keys />
       if (path === '/restaurants') return <Restaurants />
@@ -106,7 +108,7 @@ export default function App() {
   return (
     <>
       <Header user={user} onLogOut={logOut} />
-      <main>
+      <main className={path === '/chat' ? 'wide' : ''}>
         <Problem problem={problem} />
         {page()}
       </main>

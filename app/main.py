@@ -12,6 +12,7 @@ from starlette.routing import Route
 
 from app.api.auth import router as auth_router
 from app.api.cart import router as cart_router
+from app.api.chat import router as chat_router
 from app.api.errors import add_error_handlers
 from app.api.eval import router as eval_router
 from app.api.keys import router as keys_router
@@ -72,6 +73,7 @@ app.include_router(keys_router)
 app.include_router(menus_router)
 app.include_router(cart_router)
 app.include_router(orders_router)
+app.include_router(chat_router)
 # One exact path. Mounting the MCP app at "/" would hide the website.
 app.router.routes.append(Route("/mcp", endpoint=mcp_app))
 add_website(app, "web/dist")

@@ -142,3 +142,72 @@ pre.copy {
   outline: 3px solid #1a5fd0;
   outline-offset: 2px;
 }
+
+/* The chat page */
+
+main.wide {
+  max-width: 60rem;
+}
+
+.chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: 1.5rem;
+}
+
+@media (max-width: 44rem) {
+  .chat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.messages {
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.message {
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+
+.message p {
+  margin: 0.25rem 0;
+  white-space: pre-wrap;
+}
+
+.message.mine {
+  margin-left: 3rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #eef4ef;
+}
+
+.who {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.step {
+  display: block;
+  color: #595959;
+  font-size: 0.9rem;
+}
+
+.card {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid #ccc;
+  border-radius: 0.5rem;
+}
+
+.write {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.write input:not([type='radio'], [type='checkbox']) {
+  flex: 1;
+  margin: 0;
+}

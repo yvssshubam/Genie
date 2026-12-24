@@ -1,0 +1,58 @@
+"""Reads and writes the chat's rows. What a message means is in chat.py."""
+
+from uuid import UUID
+
+from sqlalchemy import select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app.db.models import ChatMessage, Conversation, Order, Preview
+
+
+def newest_conversation(db: Session, user_id: UUID) -> Conversation | None:
+    query = select(Conversation).filter_by(user_id=user_id)
+    return db.scalar(query.order_by(Conversation.created_at.desc()).limit(1))
+
+
+def last_messages(db: Session, conversation_id: UUID, count: int) -> list[ChatMessage]:
+    """The newest `count` messages, the oldest of them first."""
+    query = select(ChatMessage).filter_by(conversation_id=conversation_id)
+    return list(db.scalars(query.order_by(ChatMessage.id.desc()).limit(count)))[::-1]
+
+
+def add_message(db: Session, conversation_id: UUID, role: str, text: str, **more) -> ChatMessage:
+    message = ChatMessage(conversation_id=conversation_id, role=role, text=text, **more)
+    db.add(message)
+    db.flush()
+    return message
+
+
+def add_order_message(db: Session, preview: Preview, order: Order) -> None:
+    """Writes "Order placed" in the chat that showed this preview, if it came from a chat.
+
+    It is part of the same transaction as the order: both are saved, or nothing. So it also
+    appears after a yes on the approval page, and never for an order that failed.
+    """
+    conversation_id = db.scalar(
+        select(ChatMessage.conversation_id).filter_by(preview_id=preview.id).limit(1)
+    )
+    if conversation_id is None:
+        return  # this preview was made by the cart page, or by Claude or Cursor
+    dishes = ", ".join(f"{item['quantity']} {item['name']}" for item in preview.items)
+    db.execute(
+        insert(ChatMessage)
+        .values(
+            conversation_id=conversation_id,
+            role="order",
+            text=f"Order placed: {dishes}, ₹{order.total}",
+            order_id=order.id,
+        )
+        .on_conflict_do_nothing(index_elements=["order_id"])
+    )
+
+
+def move_preview(db: Session, old_id: UUID, new_id: UUID) -> None:
+    """The address was added, so the chat now shows the new preview in the same place."""
+    db.execute(
+        update(ChatMessage).where(ChatMessage.preview_id == old_id).values(preview_id=new_id)
+    )

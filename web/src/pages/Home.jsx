@@ -4,7 +4,7 @@ export default function Home({ user }) {
   return (
     <>
       <h1>Twiggy</h1>
-      <p>Tell Genie what you feel like eating. Coming soon.</p>
+      <p>Tell Genie what you feel like eating.</p>
       {!user && (
         <p>
           <Link to="/signup">Sign up</Link> or <Link to="/login">log in</Link> to start.
@@ -17,6 +17,9 @@ export default function Home({ user }) {
       )}
       {user?.profile && (
         <>
+          <p>
+            <Link to="/chat">Chat with Genie</Link>
+          </p>
           <p>
             Your food rules are saved. <Link to="/food-rules">Change them</Link>.
           </p>

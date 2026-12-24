@@ -6,6 +6,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from pydantic_ai import models
 from sqlalchemy import make_url
 from sqlalchemy.orm import Session
 
@@ -24,6 +25,12 @@ except RuntimeError as error:
     pytest.exit(f"Tests stopped: {error}", returncode=1)
 
 os.environ["DATABASE_URL"] = TEST_URL.render_as_string(hide_password=False)
+
+
+# No test may call a real AI: it would use up the free quota. A fake AI is still allowed.
+models.ALLOW_MODEL_REQUESTS = False
+for name in ("GEMINI_API_KEY", "GROQ_API_KEY", "AI_PROVIDER_ORDER"):
+    os.environ[name] = ""
 
 
 @pytest.fixture(scope="session")

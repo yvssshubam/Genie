@@ -1,4 +1,5 @@
-"""Tokens for /mcp: test tokens for the automated tests, and personal keys for Claude or Cursor.
+"""Tokens for /mcp: test tokens for the automated tests, personal keys for Claude or Cursor, and
+a short one for each message to Genie.
 
 The person gets a random token once. We keep only its hash, as with website logins.
 """
@@ -21,7 +22,7 @@ from app.services.profiles import city_centre, set_up_profile
 from app.services.rate_limits import count_try, hash_key
 from app.services.sessions import hash_token
 
-TokenKind = Literal["eval", "personal"]
+TokenKind = Literal["eval", "personal", "genie"]
 
 
 class KindRules(NamedTuple):
@@ -33,6 +34,8 @@ class KindRules(NamedTuple):
 KINDS: dict[TokenKind, KindRules] = {
     "eval": KindRules("twg_eval_", timedelta(days=7), "contract"),
     "personal": KindRules("twg_key_", timedelta(days=60), "human"),
+    # Made for one chat message, used by our own server, and never sent to the browser.
+    "genie": KindRules("twg_genie_", timedelta(minutes=5), "human"),
 }
 PREFIXES = tuple(rules.prefix for rules in KINDS.values())
 
@@ -82,6 +85,12 @@ def find_token(db: Session, token: str) -> ApiToken | None:
             ApiToken.token_hash == hash_token(token), ApiToken.expires_at > func.now()
         )
     )
+
+
+def end_token(db: Session, token: str) -> None:
+    """The token stops working at once."""
+    if row := find_token(db, token):
+        db.delete(row)
 
 
 def check_call_limit(token_id: str) -> None:

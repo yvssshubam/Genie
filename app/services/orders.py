@@ -10,9 +10,11 @@ from app.db.models import Order, OrderItem, Preview
 from app.policy.approval import ApprovalMode
 from app.policy.order_status import can_cancel, status_after
 from app.services.cart_rows import lock_cart, save_quantities
+from app.services.chat_rows import add_order_message
 from app.services.errors import AppError
 from app.services.order_answers import OrderAnswer, OrderLine, OrderPage, PlacedOrder
 from app.services.previews import (
+    ApprovalMethod,
     approve,
     check_address,
     check_approval,
@@ -54,13 +56,20 @@ def place_order(
     check_address(preview)
     check_approval(db, preview, mode)
     order = save_order(db, preview)
+    add_order_message(db, preview, order)
     save_quantities(db, cart, None, {})  # raises the version, so other previews stop working
     return PlacedOrder(**order_values(db, order), already_placed=False)
 
 
-def approve_and_place(db: Session, user_id: UUID, confirmation_id: str) -> PlacedOrder:
-    """The button on the approval page. If placing fails, the approval is not saved either."""
-    approve(db, user_id, confirmation_id, "page")
+def approve_and_place(
+    db: Session,
+    user_id: UUID,
+    confirmation_id: str,
+    method: ApprovalMethod = "page",
+    reasons: list[str] | None = None,
+) -> PlacedOrder:
+    """A person's yes. If placing fails, the approval is not saved either."""
+    approve(db, user_id, confirmation_id, method, reasons)
     return place_order(db, user_id, confirmation_id, "human")
 
 

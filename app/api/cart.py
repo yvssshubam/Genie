@@ -1,4 +1,4 @@
-"""The cart page: see the cart, clear it, and remove an allergy that was said in the chat."""
+"""The cart: see it, add a dish, clear it, and remove an allergy that was said in the chat."""
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,10 +17,24 @@ class ChatAllergy(BaseModel):
     allergy: str = Field(max_length=100)  # one of the cart's avoid_allergens
 
 
+class NewDish(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dish_id: str = Field(max_length=64)
+    replace_cart: bool = False  # the person's yes to clearing another restaurant's food
+
+
 @router.get("")
 def show(user_id: CurrentUserId) -> CartAnswer:
     with transaction() as db:
         return cart.view_cart(db, user_id)
+
+
+@router.post("/add")
+def add(body: NewDish, user_id: CurrentUserId) -> CartAnswer:
+    """One more of this dish. The same checks as in the tool."""
+    with transaction() as db:
+        return cart.add_to_cart(db, user_id, body.dish_id, replace_cart=body.replace_cart)
 
 
 @router.post("/clear")

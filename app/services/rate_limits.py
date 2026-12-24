@@ -4,7 +4,7 @@ import hashlib
 import math
 from datetime import timedelta
 
-from sqlalchemy import case, func, update
+from sqlalchemy import case, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.db.models import RateLimit
@@ -45,3 +45,18 @@ def count_try(key: str, limit: int, window: timedelta) -> None:
 def reset_count(key: str) -> None:
     with transaction() as db:
         db.execute(update(RateLimit).where(RateLimit.key == key).values(count=0))
+
+
+def read_count(key: str) -> int:
+    with transaction() as db:
+        return db.scalar(select(RateLimit.count).filter_by(key=key)) or 0
+
+
+def raise_count(key: str, count: int) -> None:
+    """Makes a count that exists at least this high."""
+    with transaction() as db:
+        db.execute(
+            update(RateLimit)
+            .where(RateLimit.key == key)
+            .values(count=func.greatest(RateLimit.count, count))
+        )

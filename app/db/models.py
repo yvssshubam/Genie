@@ -3,7 +3,17 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, MetaData, String, func, true
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Identity,
+    MetaData,
+    String,
+    false,
+    func,
+    true,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -210,6 +220,42 @@ class OrderItem(Base):
     quantity: Mapped[int]
 
 
+class Conversation(Base):
+    """One chat with Genie. The newest one of a person is the one on their screen."""
+
+    __tablename__ = "conversations"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    state: Mapped[dict] = mapped_column(JSONB, server_default="{}")  # a ChatState
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
+class ChatMessage(Base):
+    """One message, as the person sees it. The AI gets only the text of the last few."""
+
+    __tablename__ = "messages"
+    __table_args__ = (
+        # "order": our own code says that an order was placed. An AI never writes one.
+        CheckConstraint("role IN ('user', 'genie', 'order')", name="role"),
+        CheckConstraint("(role = 'order') = (order_id IS NOT NULL)", name="order"),
+    )
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)  # also the order of the chat
+    conversation_id: Mapped[UUID] = mapped_column(ForeignKey("conversations.id"), index=True)
+    role: Mapped[str]
+    text: Mapped[str]
+    steps: Mapped[list[str]] = mapped_column(ARRAY(String), server_default="{}")
+    # The preview that this message shows. A yes counts only for the preview in the last message.
+    preview_id: Mapped[UUID | None] = mapped_column(ForeignKey("previews.id"), index=True)
+    # This message named the exact amount of an expensive order and asked once more.
+    asks_again: Mapped[bool] = mapped_column(server_default=false())
+    # Unique: the message about an order appears once.
+    order_id: Mapped[UUID | None] = mapped_column(ForeignKey("orders.id"), unique=True)
+    ai_model: Mapped[str | None]  # which AI wrote it. NULL: our own code
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+
+
 class LoginSession(Base):
     """One logged-in browser. Named so it is not confused with SQLAlchemy's Session."""
 
@@ -225,7 +271,7 @@ class ApiToken(Base):
     """A token for /mcp. It belongs to one person, and we keep only its hash."""
 
     __tablename__ = "api_tokens"
-    __table_args__ = (CheckConstraint("kind IN ('eval', 'personal')", name="kind"),)
+    __table_args__ = (CheckConstraint("kind IN ('eval', 'personal', 'genie')", name="kind"),)
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     token_hash: Mapped[str] = mapped_column(unique=True)

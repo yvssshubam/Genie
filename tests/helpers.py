@@ -7,6 +7,8 @@ import uuid
 from contextlib import contextmanager
 
 from fastapi.testclient import TestClient
+from pydantic_ai.messages import ModelMessagesTypeAdapter
+from pydantic_ai.models.function import DeltaToolCall
 from sqlalchemy import select
 
 from app.db.models import Profile, User
@@ -140,3 +142,86 @@ class Assistant:
     def preview(self, dish_id: str, quantity: int = 1) -> dict:
         self.call("add_to_cart", dish_id=dish_id, quantity=quantity)
         return self.call("preview_order")
+
+
+# Chatting with Genie
+
+
+class FakeAI:
+    """Plays an AI from a script: each entry is one answer. No quota is used.
+
+    An entry is a text, or a list of tool calls: [("add_to_cart", {"dish_id": "D0001"})].
+    """
+
+    def __init__(self, *script) -> None:
+        self.script = list(script)
+        self.requests = []  # every message list that was sent to the AI
+        self.tools = []  # the names of the tools it could use
+        self.instructions = ""
+
+    async def answer(self, messages, info):
+        self.requests.append(messages)
+        self.tools = [tool.name for tool in info.function_tools]
+        self.instructions = info.instructions or ""
+        entry = self.script.pop(0)
+        if isinstance(entry, Exception):
+            raise entry
+        if isinstance(entry, str):
+            for word in entry.split(" "):
+                yield word + " "
+            return
+        for index, (tool, arguments) in enumerate(entry):
+            yield {
+                index: DeltaToolCall(
+                    name=tool, json_args=json.dumps(arguments), tool_call_id=uuid.uuid4().hex
+                )
+            }
+
+    def everything_sent(self) -> str:
+        return self.instructions + "".join(
+            ModelMessagesTypeAdapter.dump_json(one).decode() for one in self.requests
+        )
+
+
+class Chat:
+    """One logged-in browser with the chat page open."""
+
+    def __init__(self, server: TestClient, browser: TestClient) -> None:
+        self.server = server
+        self.browser = browser
+        self.id = self.page()["conversation_id"]
+
+    def page(self) -> dict:
+        return self.browser.get("/api/chat").json()
+
+    def new(self) -> None:
+        self.id = self.browser.post("/api/chat/new").json()["conversation_id"]
+
+    def send(self, text: str):
+        # Through `server`, because Genie calls /mcp, and only there it is running.
+        cookies = "; ".join(f"{name}={value}" for name, value in self.browser.cookies.items())
+        return self.server.post(
+            "/api/chat",
+            json={"conversation_id": self.id, "text": text},
+            headers={"Origin": SITE, "Cookie": cookies},
+        )
+
+    def say(self, text: str) -> str:
+        """Sends a message and gives back everything the browser received."""
+        response = self.send(text)
+        assert response.status_code == 200, response.text
+        assert response.text.endswith("data: [DONE]\n\n")
+        return response.text
+
+    def messages(self) -> list[dict]:
+        return self.page()["messages"]
+
+    def last(self) -> dict:
+        return self.messages()[-1]
+
+    def confirm(self, message_id: int):
+        return self.browser.post("/api/chat/confirm", json={"message_id": message_id})
+
+    def orders(self) -> list[dict]:
+        """The "Order placed" messages."""
+        return [one for one in self.messages() if one["role"] == "order"]

@@ -20,6 +20,7 @@ from app.policy.restaurant_text import clean_name
 from app.policy.safety import Status, plain
 from app.services.answers import ReasonInfo, show_blocked_dish
 from app.services.cart_rows import find_cart, load_quantities, lock_cart
+from app.services.chat_rows import move_preview
 from app.services.errors import AppError
 from app.services.no_match import can_order
 from app.services.order_answers import (
@@ -33,6 +34,7 @@ from app.services.profiles import change_profile, lock_profile, require_profile
 from app.services.search import allergy_note, city_note, load_options, why_blocked
 
 PREVIEW_LIFETIME = timedelta(minutes=10)
+ApprovalMethod = Literal["page", "button", "typed"]
 PREVIEW_AGAIN = "Make a new preview, show it to the person, and ask again."
 
 
@@ -292,29 +294,44 @@ def give_address(
         new = save_preview(db, profile, cart, "human", other_city_address=address)
     old.replaced_by = new.id
     db.flush()
+    move_preview(db, old.id, new.id)  # if Genie showed the old one, the chat shows the new one
     return preview_page(db, user_id, str(new.id))
 
 
 def approve(
-    db: Session, user_id: UUID, confirmation_id: str, method: Literal["page", "button", "typed"]
+    db: Session,
+    user_id: UUID,
+    confirmation_id: str,
+    method: ApprovalMethod,
+    reasons: list[str] | None = None,
 ) -> None:
-    """Saves the person's yes to exactly this preview. Any later change makes it useless."""
-    cart = lock_cart(db, user_id)
-    preview = require_preview(db, user_id, confirmation_id)
+    """Saves the person's yes to exactly this preview. Any later change makes it useless.
+
+    `reasons`: what the person was warned about, when it is not what the preview says.
+    """
+    preview = require_open_preview(db, user_id, confirmation_id)
     if order_of(db, preview):
         return  # a second tap on the button
-    check_still_true(db, cart, preview)
-    check_address(preview)
     if db.get(Approval, preview.id) is None:
         db.add(
             Approval(
                 preview_id=preview.id,
                 amount=preview.total,
-                reasons=preview.approval_reasons,
+                reasons=preview.approval_reasons if reasons is None else reasons,
                 method=method,
             )
         )
         db.flush()
+
+
+def require_open_preview(db: Session, user_id: UUID, confirmation_id: str) -> Preview:
+    """A preview that can be ordered now, or that was ordered already."""
+    cart = lock_cart(db, user_id)
+    preview = require_preview(db, user_id, confirmation_id)
+    if order_of(db, preview) is None:
+        check_still_true(db, cart, preview)
+        check_address(preview)
+    return preview
 
 
 def require_preview(db: Session, user_id: UUID, confirmation_id: str) -> Preview:

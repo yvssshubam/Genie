@@ -34,7 +34,8 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Exactly one order per preview, and only after a person's yes | working in code and tests, also with 50 requests at once |
 | MCP server at `/mcp`: eight tools, and a token for each person | working, also on the live site |
 | Personal key page, for Claude, Cursor and other AI apps | working, also on the live site |
-| Genie chat | not built yet |
+| Genie chat: streaming answers, readable tool steps, a live cart, a preview card and an order after a clear yes | working on a local computer, also with real AIs |
+| Daily stop for AI calls, a switch to the next AI, and a search form without any AI | working on a local computer |
 
 ## Setup
 
@@ -56,7 +57,7 @@ You need [uv](https://docs.astral.sh/uv/), Node 22.12 or newer, and Postgres 18.
    createdb -h localhost -U postgres twiggy_test
    ```
 
-3. Copy `.env.example` to `.env` and put your Postgres password in it.
+3. Copy `.env.example` to `.env` and put your Postgres password in it. For the chat, also add a free key: `GEMINI_API_KEY`, `GROQ_API_KEY`, or both. Without a key everything else works, and the chat page shows a search form.
 
 4. Get the dataset: download [twiggy_genie_v1.zip](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip), and copy `restaurants.json`, `dishes.json` and `intents.json` from it into a folder named `data` in this project.
 
@@ -96,13 +97,23 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 
    Close the window afterwards.
 
-2. In Vercel, add the environment variable `DATABASE_URL` with Neon's **pooled** address, as a secret and for Production only. Then deploy again.
+2. In Vercel, add the environment variable `DATABASE_URL` with Neon's **pooled** address, as a secret and for Production only. Add `GEMINI_API_KEY` and `GROQ_API_KEY` in the same way. Then deploy again.
 
 3. Check the site. `/healthz` says the server is up, and `/readyz` says the database answers too. This command makes a test user, checks the eight tools and a refused allergy, and places one order:
 
    ```
    uv run python -m evals.live_check https://the-address-of-the-site
    ```
+
+## How Genie orders
+
+1. Genie uses the same `/mcp` as every other app, with a token of the logged-in person that works for 5 minutes and only for that message.
+2. The AI may search, change the cart and make a preview. It has no tool to place an order.
+3. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. "Yes but make it two" is a change.
+4. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount.
+5. The order and the message "Order placed" are saved together, so the message appears exactly once.
+
+The AI never gets the person's name, email or address. When one AI reaches its limit, the next one takes over. We stop at 90% of each daily limit, and count every call before it is sent.
 
 ## Use the MCP server
 

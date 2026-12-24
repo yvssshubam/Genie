@@ -1,0 +1,164 @@
+import { useChat } from '@ai-sdk/react'
+import { DefaultChatTransport } from 'ai'
+import { useEffect, useRef, useState } from 'react'
+import { callServer } from '../api.js'
+import Problem from '../Problem.jsx'
+import Budget from './Budget.jsx'
+import CartPanel from './CartPanel.jsx'
+import { forTheScreen, textOf } from './messages.js'
+import Message from './Message.jsx'
+import SearchForm from './SearchForm.jsx'
+
+// While Genie answers, useChat shows the words as they come. After that the saved chat is loaded
+// from the server, so what stays on the screen is always what the server knows.
+export default function ChatBox({ firstPage, loadUser, onNewChat }) {
+  const id = firstPage.conversation_id
+  const [page, setPage] = useState(firstPage)
+  const [cart, setCart] = useState(null)
+  const [text, setText] = useState('')
+  const [problem, setProblem] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const end = useRef(null)
+
+  const [transport] = useState(
+    () =>
+      new DefaultChatTransport({
+        api: '/api/chat',
+        // Only the newest message is sent. The server has the others.
+        prepareSendMessagesRequest: ({ messages }) => ({
+          body: { conversation_id: id, text: textOf(messages.at(-1)) },
+        }),
+      }),
+  )
+  const { messages, setMessages, sendMessage, status } = useChat({
+    id,
+    transport,
+    messages: forTheScreen(firstPage.messages),
+    onData: (part) => part.type === 'data-cart' && loadCart(),
+    onFinish: () => loadAll(),
+    onError: (error) => setProblem(readError(error)),
+  })
+  const isAnswering = status === 'submitted' || status === 'streaming'
+
+  function loadCart() {
+    return callServer('GET', '/api/cart').then(setCart).catch(setProblem)
+  }
+
+  function show(newPage) {
+    setPage(newPage)
+    setMessages(forTheScreen(newPage.messages))
+  }
+
+  async function loadAll() {
+    try {
+      show(await callServer('GET', '/api/chat'))
+      await loadCart()
+    } catch (error) {
+      setProblem(error)
+    }
+  }
+
+  useEffect(() => {
+    callServer('GET', '/api/cart').then(setCart).catch(setProblem)
+  }, [])
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'nearest' })
+  }, [messages])
+
+  function send(event) {
+    event.preventDefault()
+    if (!text.trim() || isAnswering) return
+    setProblem(null)
+    sendMessage({ text: text.trim() })
+    setText('')
+  }
+
+  // The buttons on the cards. They call our server directly: no AI is involved.
+  async function run(action) {
+    setBusy(true)
+    setProblem(null)
+    try {
+      await action()
+    } catch (error) {
+      setProblem(error)
+    }
+    await loadAll()
+    setBusy(false)
+  }
+
+  const confirm = (messageId) =>
+    run(() => callServer('POST', '/api/chat/confirm', { message_id: messageId }))
+
+  const giveAddress = (previewId, address) =>
+    run(async () => {
+      await callServer('POST', `/api/previews/${previewId}/address`, { address_text: address })
+      await loadUser() // a home address is saved in the profile too
+    })
+
+  const setBudget = (amount) =>
+    run(() => callServer('POST', '/api/chat/budget', { conversation_id: id, amount }))
+
+  return (
+    <div className="chat">
+      <section aria-label="Chat">
+        <div className="messages" role="log">
+          {messages.length === 0 && (
+            <p className="hint">
+              Say what you feel like: &quot;something spicy under 300&quot;, or name a dish.
+            </p>
+          )}
+          {messages.map((message) => (
+            <Message
+              key={message.id}
+              message={message}
+              isLast={message === messages.at(-1)}
+              busy={busy || isAnswering}
+              onConfirm={confirm}
+              onAddress={giveAddress}
+            />
+          ))}
+          {status === 'submitted' && <p className="hint">Genie is thinking...</p>}
+          <div ref={end} />
+        </div>
+        <Problem problem={problem} />
+        <form className="write" onSubmit={send}>
+          <input
+            aria-label="Message to Genie"
+            placeholder="What do you feel like?"
+            maxLength={1000}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+          <button disabled={isAnswering || busy}>Send</button>
+        </form>
+        <p className="hint">Please don&apos;t share personal details in the chat.</p>
+        {!page.ai_available && <SearchForm onCart={setCart} />}
+      </section>
+      <aside>
+        <CartPanel cart={cart} />
+        <Budget
+          key={page.budget}
+          budget={page.budget}
+          isChatBudget={page.is_chat_budget}
+          busy={busy || isAnswering}
+          onSave={setBudget}
+        />
+        <button type="button" disabled={busy || isAnswering} onClick={onNewChat}>
+          New chat
+        </button>
+      </aside>
+    </div>
+  )
+}
+
+// A refused message comes back as our server's JSON, inside the text of the error.
+function readError(error) {
+  try {
+    const answer = JSON.parse(error.message)
+    if (answer.message) return answer
+  } catch {
+    // Not from our server: for example, the connection broke.
+  }
+  return { code: 'NO_CONNECTION', message: 'Genie could not answer. Please try again.' }
+}
