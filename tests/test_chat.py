@@ -311,6 +311,9 @@ def test_someone_else_cannot_confirm_or_write(chat, play, server):
 def test_above_the_budget_needs_a_second_yes(server, play):
     chat = open_chat(server, budget=300)
     with_preview(chat, play)
+    assert chat.last()["text"] == (
+        "Here is your order. This order is above your budget of ₹300. Shall I place it for ₹343?"
+    )
     chat.say("yes")
     assert count_orders(chat) == 0
     again = chat.last()
@@ -342,6 +345,8 @@ def test_a_budget_named_in_the_chat(server, play, price, yeses):
     assert chat.browser.get("/api/me").json()["profile"]["budget"] == 300
     with changed(Dish, DOSA, price=price):
         with_preview(chat, play)
+        # The limit of this chat counts, not the 300 of the profile.
+        assert ("above your budget of ₹500" in chat.last()["text"]) == (yeses == 2)
         for number in range(1, yeses + 1):
             assert count_orders(chat) == 0
             chat.say("yes")
@@ -540,19 +545,30 @@ def test_the_token_ends_with_the_answer(chat, play):
 # An address that is missing
 
 
-def test_the_address_is_asked_on_the_card(server, play):
+def test_the_address_is_asked_once(server, play):
     chat = open_chat(server, address_text="")
     play(FakeAI(ADD, PREVIEW))
     chat.say("masala dosa please")
-    assert chat.last()["text"].endswith("Please answer on the card.")
+    assert chat.last()["text"] == "Where should we deliver?"
     chat.say("yes")
-    assert "type it on the card" in chat.last()["text"]
+    assert chat.last()["text"] == (
+        "I didn't place the order yet. Please type the address on the card."
+    )
     old = chat.last()["preview_id"]
     answer = chat.browser.post(f"/api/previews/{old}/address", json={"address_text": "5 Park Road"})
     assert chat.last()["preview_id"] == answer.json()["confirmation_id"] != old
     assert count_orders(chat) == 0
     chat.say("yes")
     assert count_orders(chat) == 1
+
+
+def test_the_budget_is_named_beside_the_address_question(server, play):
+    chat = open_chat(server, address_text="", budget=300)
+    play(FakeAI([add()]))
+    chat.say("masala dosa please")
+    assert chat.last()["text"] == (
+        "This order is above your budget of ₹300. Where should we deliver?"
+    )
 
 
 # An allergy, and dishes that are refused
@@ -640,10 +656,36 @@ def test_the_wait_is_ten_seconds():
 
 def test_all_ais_are_busy(chat, play):
     busy = ModelHTTPError(503, "fake", "secret details")
-    play(FakeAI(busy), FakeAI(busy))
+    ais = FakeAI(busy), FakeAI(busy)
+    play(*ais)
     assert "secret details" not in chat.say("hello")
     assert "very busy" in chat.last()["text"]
+    assert chat.page()["ai_available"] is False  # for a minute, the page shows the search form
+    chat.say("hello?")
+    assert "very busy" in chat.last()["text"]
+    assert [len(ai.requests) for ai in ais] == [1, 1]  # both rest, so no call was wasted
+
+
+def test_one_busy_ai_is_not_a_reason_for_the_search_form(chat, play):
+    play(FakeAI(ModelHTTPError(503, "fake", "overloaded")), FakeAI("Hello."))
+    chat.say("hello")
+    assert chat.last()["text"] == "Hello."
     assert chat.page()["ai_available"] is True
+
+
+def test_no_ai_key_is_set(chat, play, monkeypatch, caplog):
+    ai = play(FakeAI("Hello."))
+    for name in ("GEMINI_API_KEY", "GROQ_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+    chat.say("hello")
+    assert chat.last()["text"] == (
+        "Genie is not available right now. You can still search, build your cart and order below."
+    )
+    assert chat.page()["ai_available"] is False
+    assert ai.requests == []
+    line = next(one for one in caplog.records if one.name == "twiggy.genie")
+    assert line.levelname == "ERROR"
+    assert "GEMINI_API_KEY" in line.getMessage() and "GROQ_API_KEY" in line.getMessage()
 
 
 def test_an_ai_that_breaks_off_in_the_middle(chat, play):

@@ -502,7 +502,7 @@ def test_another_city_does_not_loosen_the_money_rules(db):
 
 def test_a_missing_address_is_asked_before_the_first_order(db):
     user_id, old = ready(db, mode="human", address=None)
-    assert "address" in old.question
+    assert old.question == "Where should we deliver?"
     refused("ADDRESS_REQUIRED", place_order, db, user_id, old.confirmation_id, "human")
     new = give_address(db, user_id, old.confirmation_id, "Flat 7")
     assert (new.question, new.deliver_to) == (None, "Home, Bengaluru")

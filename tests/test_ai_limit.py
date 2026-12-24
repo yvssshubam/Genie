@@ -2,7 +2,7 @@
 
 import asyncio
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic_ai import Agent
@@ -10,9 +10,19 @@ from pydantic_ai.exceptions import FallbackExceptionGroup, ModelHTTPError, Usage
 from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.function import FunctionModel
+from sqlalchemy import update
 
 from app import config
-from app.genie.limits import CountedModel, all_used_up, calls_today, quota_day, run_limits
+from app.db.models import RateLimit
+from app.db.session import transaction
+from app.genie.limits import (
+    CountedModel,
+    ai_state,
+    calls_today,
+    pause_key,
+    quota_day,
+    run_limits,
+)
 from app.services.rate_limits import read_count
 
 
@@ -68,7 +78,7 @@ def test_it_stops_at_90_percent(seeded):
     model = FallbackModel(fake_ai(choice, answer))
     for _ in range(9):
         ask(model)
-    assert all_used_up([choice])
+    assert ai_state([choice]) == "used_up"
     with pytest.raises(FallbackExceptionGroup):
         ask(model)
     assert len(sent) == 9  # the tenth never left our server
@@ -90,7 +100,7 @@ def test_the_next_ai_takes_over(seeded):
 
     model = FallbackModel(fake_ai(first, limit_reached), fake_ai(second, say_hello))
     assert ask(model).output == "hello"
-    assert not all_used_up([first])  # only a busy minute: it is tried again next time
+    assert ai_state([first]) == "busy"  # only for a minute, not until tomorrow
 
 
 @pytest.mark.parametrize(
@@ -111,8 +121,59 @@ def test_a_daily_limit_stops_that_ai_until_the_next_day(seeded, body):
     model = FallbackModel(fake_ai(choice, limit_reached), fake_ai(new_choice(), say_hello))
     ask(model)
     ask(model)
-    assert all_used_up([choice])
+    assert ai_state([choice]) == "used_up"
     assert len(sent) == 1
+
+
+def a_minute_later(choice) -> None:
+    with transaction() as db:
+        db.execute(
+            update(RateLimit)
+            .where(RateLimit.key == pause_key(choice))
+            .values(window_start=RateLimit.window_start - timedelta(seconds=61))
+        )
+
+
+@pytest.mark.parametrize("status", [429, 500, 503, 529])
+def test_a_busy_ai_rests_for_a_minute(seeded, status):
+    choice = new_choice()
+    sent = []
+
+    def busy(messages, info):
+        sent.append(1)
+        raise ModelHTTPError(status, "fake", "too many requests per minute")
+
+    model = FallbackModel(fake_ai(choice, busy), fake_ai(new_choice(), say_hello))
+    ask(model)
+    ask(model)
+    assert (len(sent), calls_today(choice)) == (1, 1)  # not asked, and not counted
+    a_minute_later(choice)
+    assert ai_state([choice]) == "ready"
+    ask(model)
+    assert len(sent) == 2
+    assert ai_state([choice]) == "busy"  # it failed again, so a new minute starts
+
+
+def test_another_error_is_no_reason_to_rest(seeded):
+    choice = new_choice()
+
+    def wrong(messages, info):
+        raise ModelHTTPError(400, "fake", "bad request")
+
+    ask(FallbackModel(fake_ai(choice, wrong), fake_ai(new_choice(), say_hello)))
+    assert ai_state([choice]) == "ready"
+
+
+def test_the_state_of_all_ais_together(seeded):
+    def busy(messages, info):
+        raise ModelHTTPError(503, "fake", "overloaded")
+
+    ready, resting, used_up = new_choice(), new_choice(), new_choice(daily_limit=0)
+    ask(FallbackModel(fake_ai(resting, busy), fake_ai(ready, say_hello)))
+    assert ai_state([]) == "no_key"
+    assert ai_state([used_up]) == "used_up"
+    assert ai_state([used_up, resting]) == "busy"  # one of them is back in a minute
+    assert ai_state([used_up, resting, ready]) == "ready"
 
 
 def test_an_ai_that_never_stops_asking_for_tools(seeded):

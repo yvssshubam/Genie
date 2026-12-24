@@ -26,6 +26,7 @@ from pydantic_ai.ui.vercel_ai.response_types import (
     ToolOutputErrorChunk,
 )
 
+from app.config import AI_KEYS
 from app.genie.agent import (
     genie,
     http_client,
@@ -34,7 +35,7 @@ from app.genie.agent import (
     preview_step,
     usable_choices,
 )
-from app.genie.limits import all_used_up, run_limits
+from app.genie.limits import AiState, ai_state, run_limits
 from app.genie.lines import working_line
 from app.genie.turn import Turn, closing_words, finish_turn
 
@@ -51,6 +52,7 @@ USED_UP = (
     "You can still search, build your cart and order below."
 )
 BUSY = "Genie is very busy right now. Please try again in a minute."
+NO_KEY = "Genie is not available right now. You can still search, build your cart and order below."
 FAILED = "Sorry, I couldn't finish that. Please try to say it in another way."
 
 
@@ -74,8 +76,8 @@ def encode(chunk: BaseChunk) -> str:
 
 
 async def ask_genie(turn: Turn) -> AsyncIterator[BaseChunk]:
-    if await to_thread.run_sync(ai_is_used_up):
-        async for chunk in say(turn, USED_UP):
+    if words := await to_thread.run_sync(why_no_ai):
+        async for chunk in say(turn, words):
             yield chunk
         return
 
@@ -177,9 +179,18 @@ async def say(turn: Turn, words: str) -> AsyncIterator[BaseChunk]:
     yield TextEndChunk(id="twiggy")
 
 
-def ai_is_used_up() -> bool:
-    """True as well when no AI has a key."""
-    return all_used_up(usable_choices())
+def state_now() -> AiState:
+    return ai_state(usable_choices())
+
+
+def why_no_ai() -> str | None:
+    """What the person reads when no AI can answer now. None: at least one can."""
+    state = state_now()
+    if state == "no_key":
+        logger.error(
+            "No AI key is set, so Genie can't answer. Set %s.", " or ".join(AI_KEYS.values())
+        )
+    return {"no_key": NO_KEY, "used_up": USED_UP, "busy": BUSY}.get(state)
 
 
 def words_for(error: Exception) -> str:
@@ -187,7 +198,7 @@ def words_for(error: Exception) -> str:
     causes = error.exceptions if isinstance(error, FallbackExceptionGroup) else [error]
     kinds = [f"{type(one).__name__} {getattr(one, 'status_code', '')}".strip() for one in causes]
     logger.warning("genie stopped: %s", ", ".join(kinds))
-    if ai_is_used_up():
-        return USED_UP
+    if words := why_no_ai():
+        return words
     # ModelAPIError: the AI broke off in the middle of its answer.
     return BUSY if isinstance(error, FallbackExceptionGroup | ModelAPIError) else FAILED

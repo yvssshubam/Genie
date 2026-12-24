@@ -3,7 +3,7 @@ import { stepsOf, textOf } from './messages.js'
 import PreviewCard from './PreviewCard.jsx'
 
 // All text is shown as plain text: React never treats it as HTML.
-export default function Message({ message, isLast, busy, onConfirm, onAddress }) {
+export default function Message({ message, busy, onConfirm, onAddress }) {
   const saved = message.metadata
   const isUser = message.role === 'user'
   return (
@@ -24,7 +24,6 @@ export default function Message({ message, isLast, busy, onConfirm, onAddress })
         <PreviewCard
           key={saved.preview_id}
           saved={saved}
-          isLast={isLast}
           busy={busy}
           onConfirm={() => onConfirm(saved.id)}
           onAddress={(address) => onAddress(saved.preview_id, address)}

@@ -2,20 +2,44 @@ import { useState } from 'react'
 
 // The budget of this chat only. The one in the profile never changes here.
 export default function Budget({ budget, isChatBudget, busy, onSave }) {
+  const [isOpen, setIsOpen] = useState(false)
   const [amount, setAmount] = useState(budget ?? '')
 
-  function save(event) {
+  function save(newBudget) {
+    setIsOpen(false)
+    onSave(newBudget)
+  }
+
+  function send(event) {
     event.preventDefault()
-    onSave(Number(amount))
+    save(Number(amount))
+  }
+
+  if (!isOpen) {
+    return (
+      <p className="budget">
+        Budget: {budget ? `₹${budget}` : 'not set'}{' '}
+        <button
+          type="button"
+          className="link"
+          aria-label="Change the budget"
+          disabled={busy}
+          onClick={() => setIsOpen(true)}
+        >
+          Change
+        </button>
+      </p>
+    )
   }
 
   return (
-    <form className="card" onSubmit={save}>
+    <form className="card" onSubmit={send}>
       <label>
         Budget for an order, in this chat (₹)
         <input
           type="number"
           required
+          autoFocus
           min="10"
           max="100000"
           step="1"
@@ -25,10 +49,13 @@ export default function Budget({ budget, isChatBudget, busy, onSave }) {
       </label>
       <button disabled={busy}>Set</button>{' '}
       {isChatBudget && (
-        <button type="button" disabled={busy} onClick={() => onSave(null)}>
+        <button type="button" disabled={busy} onClick={() => save(null)}>
           Use my usual one
         </button>
-      )}
+      )}{' '}
+      <button type="button" onClick={() => setIsOpen(false)}>
+        Cancel
+      </button>
     </form>
   )
 }

@@ -17,6 +17,7 @@ from app.services import cart
 from app.services.answers import CartAnswer
 from app.services.chat import (
     ChatState,
+    above_budget,
     current_budget,
     read_state,
     require_chat,
@@ -99,13 +100,15 @@ def answer_yes(turn: Turn, on_screen: ChatMessage) -> None:
             say_yes(db, turn.user_id, on_screen, "typed")
     except AppError as error:
         needs_address = error.code == "ADDRESS_REQUIRED"
-        more = "Please type it on the card." if needs_address else "Shall I check your order again?"
+        words = f"I didn't place the order. {error.message} Shall I check your order again?"
+        if needs_address:  # the question was asked already
+            words = "I didn't place the order yet. Please type the address on the card."
         with transaction() as db:
             add_message(
                 db,
                 turn.conversation_id,
                 "genie",
-                f"I didn't place the order. {error.message} {more}",
+                words,
                 preview_id=on_screen.preview_id if needs_address else None,
             )
 
@@ -145,11 +148,13 @@ def closing_words(turn: Turn) -> str:
     """The question at the end, when there is one. Our code writes it, never the AI, so that a
     "yes" can only be an answer to exactly this question."""
     if turn.preview:
-        if question := turn.preview["question"]:
-            ask = f"{question} Please answer on the card."
-        else:
-            ask = f"Here is your order. Shall I place it for ₹{turn.preview['total']}?"
-        return "\n".join([*turn.notes, ask])
+        total, question = turn.preview["total"], turn.preview["question"]
+        words = [] if question else ["Here is your order."]
+        if turn.budget and total > turn.budget:
+            words.append(above_budget(turn.budget))
+        # A missing address is asked here only. The card has just the box for it.
+        words.append(question or f"Shall I place it for ₹{total}?")
+        return "\n".join([*turn.notes, " ".join(words)])
     if turn.used_default_budget and not turn.memory.budget_asked:
         turn.memory.budget_asked = turn.memory.budget_open = True
         return (

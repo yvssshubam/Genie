@@ -140,7 +140,7 @@ def delivery_place(
         address = placeholder_address(city)
         return address, address, None
     if is_home:
-        question = f"Where should we deliver? We don't have your address in {city} yet."
+        question = "Where should we deliver?"
     else:
         question = f"{city_note(profile, city)} Are you ordering for someone in {city}?"
     return None, f"Not chosen yet, {city}", question

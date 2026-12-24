@@ -137,6 +137,11 @@ def set_chat_budget(db: Session, conversation: Conversation, amount: int | None)
     save_state(db, conversation, state)
 
 
+def above_budget(budget: int | None) -> str:
+    """Said in the first preview, and again in the second question."""
+    return f"This order is above your budget of ₹{budget}."
+
+
 # The yes
 
 
@@ -167,9 +172,7 @@ def ask_again(
     if last.asks_again and last.preview_id == preview.id:
         return  # a double tap on the first button must not count as the second yes
     words = [
-        f"This order is above your budget of ₹{budget}."
-        if reason == "OVER_BUDGET"
-        else REASON_IN_WORDS[reason]
+        above_budget(budget) if reason == "OVER_BUDGET" else REASON_IN_WORDS[reason]
         for reason in reasons
     ]
     add_message(

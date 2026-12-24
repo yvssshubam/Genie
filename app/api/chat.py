@@ -52,10 +52,10 @@ def clean(text: str) -> str:
 
 def show(db: Session, conversation: Conversation) -> ChatPage:
     # The AI libraries are slow to load, and /mcp never needs them. So only the chat loads them.
-    from app.genie.stream import ai_is_used_up
+    from app.genie.stream import state_now
 
     page = chat.show_chat(db, conversation)
-    page.ai_available = not ai_is_used_up()
+    page.ai_available = state_now() == "ready"
     return page
 
 

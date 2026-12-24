@@ -52,6 +52,23 @@ def read_count(key: str) -> int:
         return db.scalar(select(RateLimit.count).filter_by(key=key)) or 0
 
 
+def start_window(key: str) -> None:
+    """Remembers that something happened now."""
+    now = {"window_start": func.now(), "count": 1}
+    statement = insert(RateLimit).values(key=key, **now)
+    with transaction() as db:
+        db.execute(statement.on_conflict_do_update(index_elements=["key"], set_=now))
+
+
+def is_in_window(key: str, window: timedelta) -> bool:
+    """True when start_window() was called less than `window` ago."""
+    query = select(RateLimit.key).where(
+        RateLimit.key == key, RateLimit.window_start > func.now() - window
+    )
+    with transaction() as db:
+        return db.scalar(query) is not None
+
+
 def raise_count(key: str, count: int) -> None:
     """Makes a count that exists at least this high."""
     with transaction() as db:

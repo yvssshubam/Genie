@@ -18,7 +18,9 @@ export default function ChatBox({ firstPage, loadUser, onNewChat }) {
   const [text, setText] = useState('')
   const [problem, setProblem] = useState(null)
   const [busy, setBusy] = useState(false)
-  const end = useRef(null)
+  const list = useRef(null)
+  const content = useRef(null)
+  const write = useRef(null)
 
   const [transport] = useState(
     () =>
@@ -63,9 +65,17 @@ export default function ChatBox({ firstPage, loadUser, onNewChat }) {
     callServer('GET', '/api/cart').then(setCart).catch(setProblem)
   }, [])
 
+  // Whenever the chat grows, show its end: the newest card with its button, and the message box
+  // below it. A card is loaded after its message, so watching the messages would be too early.
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'nearest' })
-  }, [messages])
+    const observer = new ResizeObserver(() => {
+      list.current.scrollTop = list.current.scrollHeight
+      list.current.scrollIntoView({ block: 'nearest' })
+      write.current.scrollIntoView({ block: 'nearest' })
+    })
+    observer.observe(content.current)
+    return () => observer.disconnect()
+  }, [])
 
   function send(event) {
     event.preventDefault()
@@ -103,31 +113,31 @@ export default function ChatBox({ firstPage, loadUser, onNewChat }) {
   return (
     <div className="chat">
       <section aria-label="Chat">
-        <div className="messages" role="log">
-          {messages.length === 0 && (
-            <p className="hint">
-              Say what you feel like: &quot;something spicy under 300&quot;, or name a dish.
-            </p>
-          )}
-          {messages.map((message) => (
-            <Message
-              key={message.id}
-              message={message}
-              isLast={message === messages.at(-1)}
-              busy={busy || isAnswering}
-              onConfirm={confirm}
-              onAddress={giveAddress}
-            />
-          ))}
-          {working && (
-            <p className="hint" role="status">
-              {working}
-            </p>
-          )}
-          <div ref={end} />
+        <div className="messages" role="log" ref={list}>
+          <div ref={content}>
+            {messages.length === 0 && (
+              <p className="hint">
+                Say what you feel like: &quot;something spicy under 300&quot;, or name a dish.
+              </p>
+            )}
+            {messages.map((message) => (
+              <Message
+                key={message.id}
+                message={message}
+                busy={busy || isAnswering}
+                onConfirm={confirm}
+                onAddress={giveAddress}
+              />
+            ))}
+            {working && (
+              <p className="hint" role="status">
+                {working}
+              </p>
+            )}
+          </div>
         </div>
         <Problem problem={problem} />
-        <form className="write" onSubmit={send}>
+        <form className="write" onSubmit={send} ref={write}>
           <input
             aria-label="Message to Genie"
             placeholder="What do you feel like?"

@@ -3,7 +3,7 @@ import { callServer } from '../api.js'
 import Link from '../Link.jsx'
 import Problem from '../Problem.jsx'
 
-// For when Genie has no AI left today. The server uses the saved diet and allergies by itself.
+// For when no AI can answer now. The server uses the saved diet and allergies by itself.
 export default function SearchForm({ onCart }) {
   const [filters, setFilters] = useState({ query: '', spice: '', max_price: '', max_eta_minutes: '' })
   const [answer, setAnswer] = useState(null)

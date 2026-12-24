@@ -202,6 +202,21 @@ main.wide {
   border-radius: 0.5rem;
 }
 
+.budget {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+
+/* Looks like a link, but it changes something on this page. */
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1a5fd0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .write {
   display: flex;
   gap: 0.5rem;

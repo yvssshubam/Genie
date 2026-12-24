@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 // The first yes. It places no order: it leads to a new preview with this address.
+// `question` is left out where it was asked already.
 export default function AskAddress({ question, city, busy, onAddress }) {
   const [address, setAddress] = useState('')
 
@@ -11,7 +12,7 @@ export default function AskAddress({ question, city, busy, onAddress }) {
 
   return (
     <form onSubmit={send}>
-      <p>{question}</p>
+      {question && <p>{question}</p>}
       <label>
         Delivery address in {city}
         <input
