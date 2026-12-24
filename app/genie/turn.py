@@ -4,6 +4,7 @@ start_turn() runs before any AI. It saves the message, reads a yes or a budget f
 collects what the AI may know. finish_turn() saves the answer.
 """
 
+import json
 from dataclasses import dataclass, field
 from uuid import UUID
 
@@ -12,11 +13,21 @@ from sqlalchemy.orm import Session
 
 from app.db.models import ChatMessage, Order
 from app.db.session import transaction
-from app.policy.chat_words import chosen_number, is_clear_yes, read_budget
+from app.genie.lines import done_line
+from app.genie.waiter import Find, run_choice, write_answer
+from app.policy.chat_words import (
+    chosen_number,
+    is_clear_yes,
+    lets_us_choose,
+    means_anything,
+    plain_words,
+    read_budget,
+)
 from app.services import cart
 from app.services.answers import CartAnswer
 from app.services.chat import (
     ChatState,
+    Choice,
     above_budget,
     current_budget,
     read_state,
@@ -28,6 +39,7 @@ from app.services.chat_rows import add_message, last_messages
 from app.services.errors import AppError
 from app.services.orders import status_of
 from app.services.previews import ASK_ADDRESS
+from app.services.profiles import require_profile
 from app.services.tokens import create_token, end_token
 
 MESSAGES_FOR_THE_AI = 10
@@ -54,7 +66,10 @@ class Turn:
     lines: dict[str, str] = field(default_factory=dict)  # tool call id to its readable line
     tool_calls: int = 0
     preview: dict | None = None
-    preview_call: str = ""  # the id of the tool call that brought the preview
+    finds: list[Find] = field(default_factory=list)  # the searches, in their order
+    tried_to_add: bool = False  # the AI called add_to_cart
+    asks_now: bool = False  # the dishes and our question come now, and the AI is not asked again
+    last_call: str = ""  # the id of the tool call after which our code answers
     left_out: str = (
         ""  # something they asked for is not in the cart, so no preview: what the AI reads
     )
@@ -63,6 +78,11 @@ class Turn:
     used_default_budget: bool = False
     ai_model: str | None = None
     ai_number: int = 0  # the place of that AI in the order. Those before it have failed
+
+    @property
+    def is_done(self) -> bool:
+        """Our code has all it needs for the answer."""
+        return self.preview is not None or self.asks_now
 
 
 def start_turn(user_id: UUID, conversation_id: UUID, text: str) -> Turn:
@@ -75,6 +95,8 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str) -> Turn:
         if amount := read_budget(text, was_asked=state.budget_open):
             state.budget = amount
         state.budget_open = False
+        choice = read_choice(state, text)
+        state.choices = []  # the buttons belong to the message before this one
         save_state(db, conversation, state)
         turn = Turn(user_id, conversation_id, text, state)
 
@@ -87,10 +109,36 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str) -> Turn:
     with transaction() as db:
         conversation = require_chat(db, user_id, conversation_id)
         turn.budget = current_budget(db, conversation, state)
+        if choice:
+            answer_choice(db, turn, choice)
+            return turn
         turn.history = [(one.role, one.text) for one in before if one.role != "order" and one.text]
         turn.note = write_note(turn, cart.view_cart(db, user_id), latest_order(db, user_id))
         turn.token = create_token(db, user_id, "genie")
     return turn
+
+
+def read_choice(state: ChatState, text: str) -> Choice | None:
+    """A tapped button sends its own words, so typing them does the same."""
+    words = plain_words(text)
+    for choice in state.choices:
+        if plain_words(choice.label) == words:
+            return choice
+    if state.asked is not None and (means_anything(text) or lets_us_choose(text)):
+        return Choice(label=text, how="anything", search=state.asked)
+    return None
+
+
+def answer_choice(db: Session, turn: Turn, choice: Choice) -> None:
+    """A button or its words. No AI reads it: the search it stands for was saved with it."""
+    turn.answered = True
+    profile = require_profile(db, turn.user_id)
+    find, turn.used_default_budget = run_choice(db, profile, turn.memory, turn.budget, choice)
+    turn.finds.append(find)
+    words = closing_words(turn)
+    save_state(db, require_chat(db, turn.user_id, turn.conversation_id), turn.memory)
+    steps = [done_line("search_restaurants", find.answer)] if find.answer else []
+    add_message(db, turn.conversation_id, "genie", words, steps=steps)
 
 
 def answer_yes(turn: Turn, on_screen: ChatMessage) -> None:
@@ -129,8 +177,13 @@ def write_note(turn: Turn, cart_now: CartAnswer, order: tuple[Order, str] | None
             f"Dish {number} that you offered: {dish.name}, ₹{dish.price}, {dish.restaurant_name} "
             f"(dish_id {dish.dish_id}, restaurant_id {dish.restaurant_id})"
         )
-    if number := chosen_number(turn.text, len(shown)):
+    number = 1 if shown and lets_us_choose(turn.text) else chosen_number(turn.text, len(shown))
+    if number:
         lines.append(f"In the newest message the person means dish {number}.")
+    if turn.memory.last_search:
+        lines.append(f"Their last search: {json.dumps(turn.memory.last_search)}")
+    if turn.memory.asked is not None:
+        lines.append(f"We asked what they like. They said before: {json.dumps(turn.memory.asked)}")
     for item in cart_now.items:
         lines.append(f"In the cart: {item.quantity} {item.name} (dish_id {item.dish_id})")
     if not cart_now.items:
@@ -159,13 +212,24 @@ def closing_words(turn: Turn) -> str:
             question += " Please type it in the box below."
         words.append(question or f"Shall I place it for ₹{total}?")
         return "\n".join([*turn.notes, " ".join(words)])
+    words = []
+    if finds := finds_to_show(turn):
+        words.append(write_answer(turn.memory, finds))
     if turn.used_default_budget and not turn.memory.budget_asked:
         turn.memory.budget_asked = turn.memory.budget_open = True
-        return (
+        words.append(
             f"I kept to your usual budget of ₹{turn.budget}. "
             "Keep it, or do you want another limit for this chat?"
         )
-    return ""
+    return "\n\n".join(words)
+
+
+def finds_to_show(turn: Turn) -> list[Find]:
+    """The dishes that the person can choose from. Not those that the AI searched for only to
+    add them: after that the cart is the answer."""
+    if turn.asks_now or not turn.tried_to_add:
+        return turn.finds
+    return [find for find in turn.finds if find.for_choosing or find.question]
 
 
 def finish_turn(turn: Turn) -> None:

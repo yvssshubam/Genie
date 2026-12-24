@@ -6,7 +6,6 @@ import uuid
 import pytest
 from anyio import to_thread
 from pydantic_ai.exceptions import ModelHTTPError
-from pydantic_ai.models.function import FunctionModel
 from sqlalchemy import func, select
 
 from app.db.models import ApiToken, Approval, Dish, Order
@@ -15,7 +14,7 @@ from app.genie import agent
 from app.genie.stream import stream_reply
 from app.genie.turn import start_turn
 from app.services.chat import open_chat as open_saved_chat
-from tests.helpers import Assistant, Chat, FakeAI, changed, new_browser, set_up, sign_up, user_id_of
+from tests.helpers import Assistant, FakeAI, changed, new_browser, open_chat, sign_up, user_id_of
 
 DOSA = "D0001"  # 343 rupees, in R001, Bengaluru
 ADD = [("add_to_cart", {"dish_id": DOSA})]
@@ -26,32 +25,6 @@ VADA = "D0006"  # in R001 too
 def add(dish_id=DOSA, complete=True, **more):
     """One call of add_to_cart. complete: the AI says that nothing else is left to do."""
     return ("add_to_cart", {"dish_id": dish_id, "order_complete": complete, **more})
-
-
-@pytest.fixture
-def play(monkeypatch):
-    """play(ai) puts fake AIs in the place of the real ones, in their order."""
-    monkeypatch.setenv("GEMINI_API_KEY", "not a real key")
-
-    def start(*ais: FakeAI, daily_limit=1000) -> FakeAI:
-        names = {f"fake-{uuid.uuid4().hex}": ai for ai in ais}
-        order = ",".join(f"google:{name}={daily_limit}" for name in names)
-        monkeypatch.setenv("AI_PROVIDER_ORDER", order)
-
-        def make_model(choice):
-            return FunctionModel(stream_function=names[choice.model].answer)
-
-        monkeypatch.setattr(agent, "make_model", make_model)
-        return ais[0]
-
-    return start
-
-
-def open_chat(server, **profile) -> Chat:
-    browser = new_browser()
-    sign_up(browser)
-    assert set_up(browser, **profile).status_code == 201
-    return Chat(server, browser)
 
 
 @pytest.fixture
@@ -413,15 +386,17 @@ def test_the_usual_budget_is_kept_and_asked_about_once(server, play):
     spicy = [("search_restaurants", {"spice_min": 4})]
     play(FakeAI(spicy, "Here are three.", spicy, "Three more.", "Fine.", spicy, "And more."))
     chat.say("something spicy")
-    assert chat.last()["text"] == (
-        "Here are three.\n\nI kept to your usual budget of ₹200. "
-        "Keep it, or do you want another limit for this chat?"
+    budget_question = (
+        "I kept to your usual budget of ₹200. Keep it, or do you want another limit for this chat?"
     )
+    assert chat.last()["text"].startswith("Here are three.\n\nHere are 3 dishes that fit:\n\n1. ")
+    assert chat.last()["text"].endswith(f"Which one would you like?\n\n{budget_question}")
     with transaction() as db:
         state = open_saved_chat(db, user_id_of(chat.browser)).state
     assert state["results"] and all(dish["price"] <= 200 for dish in state["results"])
     chat.say("others please")
-    assert chat.last()["text"] == "Three more."
+    assert chat.last()["text"].startswith("Three more.")
+    assert "usual budget" not in chat.last()["text"]
     assert chat.page()["budget"] == 200
 
 

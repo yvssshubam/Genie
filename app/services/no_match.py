@@ -7,10 +7,10 @@ the cuisines that this person can order in the city, and no dish at all.
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
+from app.policy.dish_types import dish_types_in
 from app.policy.ranking import Option, pick_dishes, rank
 from app.policy.restaurant_text import CUISINES
 from app.policy.safety import Reason, Status, base_name
-from app.policy.tags import dish_types_in
 from app.policy.wishes import (
     FOOD,
     LIMITS,
@@ -33,7 +33,7 @@ DIFFERENCE: dict[str, Callable[[Option], str]] = {
     "min_rating": lambda one: f"The highest rating we found is {one.restaurant.rating:g}.",
     "max_eta_minutes": lambda one: f"The nearest takes {round(one.eta_minutes)} minutes.",
     "max_price": lambda one: f"The nearest costs ₹{one.dish.price}.",
-    "spice": lambda one: f"The nearest has spice level {one.dish.spice_level} of 5.",
+    "spice": lambda one: f"The nearest has Spice {one.dish.spice_level}.",
 }
 
 OTHER_CAUSES = {
@@ -147,7 +147,7 @@ def too_many_limits(options: list[Option], wishes: Wishes) -> Explanation:
 def food_not_there(
     in_city: list[Option], orderable: list[Option], wishes: Wishes, city: str
 ) -> Explanation:
-    """The cuisine, the dish or the kind of dish that they asked for is not sold here."""
+    """The cuisine or the dish that they asked for is not sold here."""
     missing = [name for name in FOOD if not matching(in_city, wishes, FILTERS_EXCEPT[name])]
     if missing:
         # The dish itself says the most, so it is explained first.
@@ -156,18 +156,22 @@ def food_not_there(
         missing = [name for name in FOOD if getattr(wishes, name)]
         message = "This restaurant doesn't have what you asked for."
     else:
-        missing = [name for name in ("tags", "cuisine") if getattr(wishes, name)]
+        missing = ["cuisine"]
         message = f"No dish in {city} is all of what you asked for."
-    if "query" not in missing:  # the dish is sold here, only not as this cuisine or kind
-        wishes = replace(wishes, tags=(), cuisine=None) if wishes.query else wishes
+    if "query" not in missing:  # the dish is sold here, only not as this cuisine
+        wishes = replace(wishes, cuisine=None) if wishes.query else wishes
     return Explanation(missing, message, [], offers(orderable, wishes))
 
 
+def food_of(cuisine: str) -> str:
+    """ "Chinese food", but "desserts" and "street food"."""
+    if cuisine in ("Desserts", "Street Food"):
+        return cuisine.lower()
+    return f"{cuisine} food"
+
+
 NOT_SOLD: dict[str, Callable[[Wishes, str], str]] = {
-    "tags": lambda wishes, city: (
-        f"No restaurant in {city} has {' or '.join(wishes.tags).replace('_', ' ')} dishes."
-    ),
-    "cuisine": lambda wishes, city: f"No restaurant in {city} has {wishes.cuisine} food.",
+    "cuisine": lambda wishes, city: f"No restaurant in {city} has {food_of(wishes.cuisine)}.",
     "query": lambda wishes, city: f"No restaurant in {city} has a dish with this name.",
 }
 
@@ -206,8 +210,7 @@ def similar_dishes(
     cuisines = {wishes.cuisine, *(option.restaurant.cuisine for option in blocked)}
 
     def is_same_type(option: Option) -> bool:
-        has_tag = bool(wishes.tags) and bool(matching([option], Wishes(tags=wishes.tags)))
-        return has_tag or bool(types & dish_types_in(option.dish.name))
+        return bool(types & dish_types_in(option.dish.name))
 
     def shared_words(option: Option) -> int:
         return len(split_words(asked) & split_words(base_name(option.dish.name)))

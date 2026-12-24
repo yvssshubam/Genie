@@ -81,6 +81,7 @@ export default function SearchForm({ onCart }) {
         </button>
       )}
       <p role="status">{added && `${added} is in your cart.`}</p>
+      {answer?.picks_note && <p>{answer.picks_note}</p>}
       {answer?.no_match && <p>{answer.no_match.message}</p>}
       <ul className="plain">
         {[...(answer?.picks ?? []), ...(answer?.no_match?.alternatives ?? [])].map((dish) => (
@@ -89,7 +90,7 @@ export default function SearchForm({ onCart }) {
               {dish.name}, ₹{dish.price}
             </strong>
             <br />
-            {dish.restaurant.name}, spice {dish.spice_level}/5, about {dish.eta_minutes} min.{' '}
+            {dish.restaurant.name}, Spice {dish.spice_level}, about {dish.eta_minutes} min.{' '}
             <button type="button" onClick={() => add(dish, false)}>
               Add to cart
             </button>

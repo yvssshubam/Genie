@@ -1,21 +1,24 @@
 """Points every test at the local twiggy_test database, before any test runs."""
 
 import os
+import uuid
 
 import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
 from pydantic_ai import models
+from pydantic_ai.models.function import FunctionModel
 from sqlalchemy import make_url
 from sqlalchemy.orm import Session
 
 from app.config import database_url
 from app.db.guard import check_test_database
 from app.db.session import get_engine
+from app.genie import agent
 from app.main import app
 from app.seed import seed
-from tests.helpers import new_browser, set_up, sign_up
+from tests.helpers import FakeAI, new_browser, set_up, sign_up
 
 try:
     # Same server and login as DATABASE_URL, but always the twiggy_test database.
@@ -65,3 +68,22 @@ def server(seeded):
     """The whole app with its MCP server running. The SDK can start it only once per test run."""
     with TestClient(app, base_url="http://localhost:8000") as client:
         yield client
+
+
+@pytest.fixture
+def play(monkeypatch):
+    """play(ai) puts fake AIs in the place of the real ones, in their order."""
+    monkeypatch.setenv("GEMINI_API_KEY", "not a real key")
+
+    def start(*ais: FakeAI, daily_limit=1000) -> FakeAI:
+        names = {f"fake-{uuid.uuid4().hex}": ai for ai in ais}
+        order = ",".join(f"google:{name}={daily_limit}" for name in names)
+        monkeypatch.setenv("AI_PROVIDER_ORDER", order)
+
+        def make_model(choice):
+            return FunctionModel(stream_function=names[choice.model].answer)
+
+        monkeypatch.setattr(agent, "make_model", make_model)
+        return ais[0]
+
+    return start

@@ -88,12 +88,12 @@ async def ask_genie(turn: Turn) -> AsyncIterator[BaseChunk]:
             async for chunk in chunks:
                 for shown in what_to_show(turn, chunk):
                     yield shown
-                if turn.preview and is_result_of(chunk, turn.preview_call):
-                    break  # the card and our own question come now. It also saves an AI call
+                if turn.is_done and is_result_of(chunk, turn.last_call):
+                    break  # our own words and question come now. It also saves an AI call
         finally:
             await chunks.aclose()
 
-    if errors and not turn.preview:
+    if errors and not turn.is_done:
         words = await to_thread.run_sync(words_for, errors[0])
     else:
         words = closing_words(turn) or ("" if turn.reply else FAILED)

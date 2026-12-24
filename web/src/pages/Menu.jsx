@@ -57,7 +57,7 @@ function Dish({ dish }) {
         {dish.name}, ₹{dish.price}
       </strong>
       <br />
-      Spice {dish.spice_level}/5
+      Spice {dish.spice_level}
       , about {dish.eta_minutes} min. Dish rated {dish.rating.toFixed(1)}.
       {dish.reasons?.map((reason) => (
         <span key={reason.code + reason.message} className="reason">

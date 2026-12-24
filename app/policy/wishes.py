@@ -10,14 +10,12 @@ from dataclasses import dataclass, replace
 from app.policy.ranking import Option, rank
 from app.policy.restaurant_text import CUISINES
 from app.policy.safety import base_name
-from app.policy.tags import tags_of
 
 
 @dataclass(frozen=True)
 class Wishes:
     query: str | None = None  # words from the dish's name
     cuisine: str | None = None
-    tags: tuple[str, ...] = ()  # one of these is enough
     spice_min: int | None = None
     spice_max: int | None = None
     max_price: int | None = None
@@ -50,9 +48,16 @@ def split_words(text: str) -> set[str]:
     return {word.removesuffix("s") for word in words}
 
 
+# Words for a cuisine that are not its name. All desserts are sold by Desserts restaurants.
+CUISINE_WORDS = {"sweet": "Desserts", "dessert": "Desserts", "snack": "Street Food"}
+
+
 def read_cuisine(wishes: Wishes) -> Wishes:
-    """An AI may send "chinese food" as a dish name. It means the cuisine, so search for that."""
+    """An AI may send "chinese food" or "sweet" as a dish name. It means the cuisine, so search
+    for that."""
     words = split_words(wishes.query or "") - {"food"}
+    if len(words) == 1 and (cuisine := CUISINE_WORDS.get(*words)):
+        words = split_words(cuisine) - {"food"}
     for cuisine in CUISINES:
         if words == split_words(cuisine) - {"food"} and wishes.cuisine in (None, cuisine):
             return replace(wishes, query=None, cuisine=cuisine)
@@ -61,10 +66,6 @@ def read_cuisine(wishes: Wishes) -> Wishes:
 
 def cuisine_gap(option: Option, wishes: Wishes) -> float:
     return 0 if wishes.cuisine in (None, option.restaurant.cuisine) else 1
-
-
-def tags_gap(option: Option, wishes: Wishes) -> float:
-    return 0 if not wishes.tags or set(wishes.tags) & set(tags_of(option.dish.name)) else 1
 
 
 def spice_gap(option: Option, wishes: Wishes) -> float:
@@ -83,7 +84,6 @@ LIMITS: dict[str, Gap] = {
 }
 # The food itself. It is never given up quietly for something else.
 FOOD: dict[str, Gap] = {
-    "tags": tags_gap,
     "cuisine": cuisine_gap,
     "query": query_gap,
 }

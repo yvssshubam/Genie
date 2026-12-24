@@ -1,4 +1,4 @@
-"""Ranking, filters, our tags, name lookup and text cleaning. No database."""
+"""Ranking, filters, name lookup and text cleaning. No database."""
 
 from types import SimpleNamespace
 
@@ -8,8 +8,7 @@ from app.policy.lookup import did_you_mean, find_by_name
 from app.policy.ranking import Option, pick_dishes, rank
 from app.policy.restaurant_text import clean_cuisine, clean_hours, clean_name
 from app.policy.safety import Status, Verdict
-from app.policy.tags import TAGS, tags_of
-from app.policy.wishes import Wishes, matching, without_refused
+from app.policy.wishes import Wishes, matching, read_cuisine, without_refused
 from app.seed import read_json
 
 SAFE = Verdict(Status.SAFE, [])
@@ -110,17 +109,22 @@ def test_limits_include_the_number_itself():
         assert not matching(options, tighter)
 
 
-def test_every_tagged_dish_is_in_the_dataset():
-    names = {dish["name"].split(" (")[0] for dish in read_json("dishes.json")}
-    for tagged in TAGS.values():
-        assert tagged <= names
-
-
-def test_tags_ignore_the_size():
-    assert tags_of("Dal Makhani (Large)") == ["creamy"]
-    assert tags_of("Pani Puri") == ["street_snack"]
-    assert tags_of("Rasmalai (Special)") == ["sweet"]
-    assert tags_of("Rava Upma") == []
+@pytest.mark.parametrize(
+    ("words", "cuisine"),
+    [
+        ("sweet", "Desserts"),
+        ("Dessert", "Desserts"),
+        ("something sweet", None),  # the AI sends only the words of a dish
+        ("snacks", "Street Food"),
+        ("street food", "Street Food"),
+        ("chinese food", "Chinese"),
+        ("creamy", None),
+        ("gulab jamun", None),
+    ],
+)
+def test_words_that_mean_a_cuisine(words, cuisine):
+    wishes = read_cuisine(Wishes(query=words))
+    assert wishes == (Wishes(cuisine=cuisine) if cuisine else Wishes(query=words))
 
 
 def restaurants(city="Bengaluru"):

@@ -2,6 +2,8 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 from app.db.models import Dish, Restaurant
+from app.policy.dish_types import DISH_TYPES, dish_types_in
+from app.policy.safety import base_name
 from app.seed import read_json, seed
 
 
@@ -44,6 +46,28 @@ def test_values_are_saved_exactly_as_in_the_files(seeded):
             for item in read_json(file_name):
                 for field, value in item.items():
                     assert getattr(saved[item["id"]], field) == value, (item["id"], field)
+
+
+def test_desserts_restaurants_sell_exactly_the_five_desserts(seeded):
+    """ "Sweet" means the cuisine "Desserts". That is only right while this holds."""
+    desserts = {"Chocolate Brownie", "Fruit Custard", "Gulab Jamun", "Peanut Chikki", "Rasmalai"}
+    query = select(Dish.name, Restaurant.cuisine).join(
+        Restaurant, Dish.restaurant_id == Restaurant.id
+    )
+    with Session(seeded) as session:
+        rows = session.execute(query).all()
+    assert len(rows) == 3000
+    assert {base_name(name) for name, cuisine in rows if cuisine == "Desserts"} == desserts
+    assert not {base_name(name) for name, cuisine in rows if cuisine != "Desserts"} & desserts
+
+
+def test_a_dish_type_is_always_a_word_in_the_dish_name(seeded):
+    """No dish is put into a type by our own choice."""
+    with Session(seeded) as session:
+        names = set(session.scalars(select(Dish.name)))
+    for name in names:
+        words = set(name.lower().replace("(", " ").replace(")", " ").split())
+        assert dish_types_in(name) == DISH_TYPES & words
 
 
 def test_every_dish_starts_available(seeded):

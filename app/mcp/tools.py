@@ -14,7 +14,6 @@ from app.policy.food_rules import sort_allergies
 from app.policy.location import CITY_POINTS
 from app.policy.restaurant_text import CUISINES
 from app.policy.safety import not_covered
-from app.policy.tags import TAGS
 from app.policy.wishes import Wishes
 from app.services import cart, orders, previews, search
 from app.services.answers import CartAnswer, MenuAnswer, SearchAnswer
@@ -47,15 +46,22 @@ def search_restaurants(
     restaurant_name: Annotated[
         Words | None, Field(description="Only when the person names a restaurant.")
     ] = None,
-    cuisine: Literal[tuple(CUISINES)] | None = None,
-    tags: Annotated[
-        list[Literal[tuple(TAGS)]], Field(max_length=3, description="One match is enough.")
-    ] = (),
+    cuisine: Annotated[
+        Literal[tuple(CUISINES)] | None,
+        Field(
+            description="Sweet or dessert means Desserts. Snack or street food means Street Food."
+        ),
+    ] = None,
     veg_only: Annotated[
         bool, Field(description="Only vegetarian dishes. The saved diet is always used too.")
     ] = False,
-    spice_min: Annotated[Spice | None, Field(description="Spicy means 4.")] = None,
-    spice_max: Annotated[Spice | None, Field(description="Mild means 2.")] = None,
+    spice_min: Annotated[
+        Spice | None, Field(description="Spicy: 4. Mildly, mild, slightly or thoda spicy: 2.")
+    ] = None,
+    spice_max: Annotated[
+        Spice | None,
+        Field(description="Mild or not spicy: 2. Mildly, mild, slightly or thoda spicy: 3."),
+    ] = None,
     max_price: Annotated[Rupees | None, Field(description="Rupees for one dish.")] = None,
     max_eta_minutes: Annotated[
         int | None, Field(ge=1, le=1000, description="For a stated time, such as 30 minutes.")
@@ -76,13 +82,19 @@ def search_restaurants(
     """Finds dishes this person can order now. All inputs are optional.
 
     The saved diet, allergies and delivery place are always used, so never ask for them again.
-    picks holds the best 0 to 3 dishes: offer these. When nothing was found, no_match says why:
-    do what its next_step says. Say it once when a restaurant has low_rating true.
+    picks holds the best 0 to 3 dishes: offer these, and say picks_note. picks_are says if they
+    are different dishes, or one dish at several restaurants, or versions of one dish at one
+    restaurant: then ask which one. more says how many are left: for those, or for "not these",
+    search again with the same inputs and all shown dishes in exclude_dish_ids.
+    restaurants lists at most 5 restaurants with 3 dishes each. dish_count and restaurant_count say
+    how many match in total, and list_is_shortened is true when some are not listed: say so if the
+    person asks for everything. get_menu shows all dishes of one restaurant.
+    When nothing was found, no_match says why: do what its next_step says.
+    Say it once when a restaurant has low_rating true.
     """
     wishes = Wishes(
         query=query,
         cuisine=cuisine,
-        tags=tuple(tags),
         spice_min=spice_min,
         spice_max=spice_max,
         max_price=max_price,

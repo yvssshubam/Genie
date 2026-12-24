@@ -80,9 +80,13 @@ export default function ChatBox({ firstPage, loadUser, onNewChat }) {
   function send(event) {
     event.preventDefault()
     if (!text.trim() || isAnswering) return
-    setProblem(null)
-    sendMessage({ text: text.trim() })
+    say(text.trim())
     setText('')
+  }
+
+  function say(words) {
+    setProblem(null)
+    sendMessage({ text: words })
   }
 
   // The buttons on the cards. They call our server directly: no AI is involved.
@@ -129,6 +133,16 @@ export default function ChatBox({ firstPage, loadUser, onNewChat }) {
                 onAddress={giveAddress}
               />
             ))}
+            {/* The buttons below Genie's last message. A tap sends the same words as typing them. */}
+            {!isAnswering && page.choices.length > 0 && (
+              <div className="choices">
+                {page.choices.map((label) => (
+                  <button key={label} type="button" disabled={busy} onClick={() => say(label)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
             {working && (
               <p className="hint" role="status">
                 {working}

@@ -28,6 +28,7 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Safety rules: is this dish allowed for this person? | working; menus and search use them |
 | Restaurant list and menus, with blocked dishes and the reason | working on a local computer |
 | Search by dish, cuisine, price, time, spice and rating | working through the MCP tools, also on the live site |
+| Genie as the waiter: up to three dishes with a true reason, at most one question first, "not these", "show more", several versions of a dish, a restaurant that is not found | working on a local computer, also with a real AI |
 | Cart page: see the cart, preview the order, clear the cart, and remove allergies that were said in the chat | working on a local computer |
 | Adding, removing and swapping dishes, with safety checks | working through the MCP tools, also on the live site |
 | Order preview, approval page with "Order placed", order page with status and Cancel | working, also on the live site |
@@ -108,10 +109,11 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 ## How Genie orders
 
 1. Genie uses the same `/mcp` as every other app, with a token of the logged-in person that works for 5 minutes and only for that message.
-2. The AI may search, change the cart and make a preview. It has no tool to place an order. After the last change, our own code calls the same `preview_order` tool, which saves one AI call. It makes no preview when a dish was refused or not found, or when Genie has asked something.
-3. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. "Yes but make it two" is a change.
-4. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount.
-5. The order and the message "Order placed" are saved together, so the message appears exactly once.
+2. The AI turns the person's words into search filters. Our own code decides if a question comes first, chooses and ranks the dishes, and writes the list with prices, ratings and reasons. A tap on a button below the message needs no AI.
+3. The AI may search, change the cart and make a preview. It has no tool to place an order. After the last change, our own code calls the same `preview_order` tool, which saves one AI call. It makes no preview when a dish was refused or not found, or when Genie has asked something.
+4. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. "Yes but make it two" is a change.
+5. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount.
+6. The order and the message "Order placed" are saved together, so the message appears exactly once.
 
 The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent.
 

@@ -7,6 +7,7 @@ from app.db.models import Dish, Profile, Restaurant
 from app.policy.location import CITY_POINTS
 from app.policy.wishes import Wishes
 from app.seed import read_json
+from app.services import search as search_service
 from app.services.errors import AppError
 from app.services.search import get_menu, search_restaurants
 from tests.helpers import new_browser, set_up, sign_up
@@ -40,6 +41,10 @@ def search(db, profile=None, city=None, restaurant_name=None, **wishes):
 
 def pick_ids(answer):
     return [pick.dish_id for pick in answer.picks]
+
+
+def restaurants_of(answer):
+    return {pick.restaurant.restaurant_id for pick in answer.picks}
 
 
 def nearest_ids(answer):
@@ -100,16 +105,17 @@ def test_closed_restaurant_is_never_offered(db):
 
 # The second table in section 3b
 
-QUICK_UPMA = {"query": "rava upma", "spice_min": 1, "spice_max": 2, "max_price": 400}
+# "Mildly spicy" means spice 2 to 3.
+QUICK_UPMA = {"query": "rava upma", "spice_min": 2, "spice_max": 3, "max_price": 400}
 
 
 @pytest.mark.parametrize(
     ("city", "prefer", "dish_id", "minutes"),
     [
-        ("Bengaluru", "quick", "D2107", 19),
-        ("Bengaluru", None, "D0003", 34),
-        ("Hyderabad", "quick", "D0228", 32),
-        ("Hyderabad", None, "D1443", 37),
+        ("Bengaluru", "quick", "D2108", 32),
+        ("Bengaluru", None, "D2108", 32),
+        ("Hyderabad", "quick", "D0828", 29),
+        ("Hyderabad", None, "D0850", 35),
     ],
 )
 def test_quick_rava_upma(db, city, prefer, dish_id, minutes):
@@ -163,6 +169,173 @@ def test_cheapest_and_limits(db):
     assert pick_ids(search(db, prefer="cheapest", **chaat_hub)) == ["D0009"]
     assert pick_ids(search(db, max_price=300, **chaat_hub)) == ["D0004"]
     assert pick_ids(search(db, **(chaat_hub | {"query": "Rava Upma (Regular)"}))) == ["D0009"]
+
+
+# "Something mild": the picks leave out desserts, and nothing else changes
+
+
+def test_mild_picks_hold_no_dessert_but_the_results_do(db):
+    veg = person(diet="veg", allergens=["peanut"])
+    answer = search(db, veg, spice_max=2, max_price=300)
+    assert pick_ids(answer) == ["D0007", "D2118", "D2721"]
+    listed = {dish.name for match in answer.restaurants for dish in match.dishes}
+    assert {"Rasmalai (Large)", "Gulab Jamun"} <= listed
+    assert answer.picks_note is None
+
+
+@pytest.mark.parametrize("wishes", [{}, {"spice_max": 2, "max_price": 300}, {"prefer": "quick"}])
+def test_the_answer_says_how_many_dishes_match_and_that_the_list_is_short(db, wishes):
+    answer = search(db, **wishes)
+    listed = sum(len(match.dishes) for match in answer.restaurants)
+    assert answer.dish_count >= sum(match.match_count for match in answer.restaurants) >= listed
+    assert answer.list_is_shortened is (answer.dish_count > listed)
+
+
+def test_the_total_is_right(db):
+    fitting = [
+        dish
+        for dish in DISHES.values()
+        if RESTAURANTS[dish["restaurant_id"]]["city"] == "Bengaluru"
+        and RESTAURANTS[dish["restaurant_id"]]["is_open"]
+        and dish["price"] <= 300
+        and dish["spice_level"] <= 2
+    ]
+    answer = search(db, spice_max=2, max_price=300)
+    assert answer.dish_count == len(fitting) and answer.list_is_shortened
+
+
+def test_a_short_list_that_is_complete(db):
+    answer = search(db, restaurant_name="Chaat Hub 1", query="rava upma", max_price=250)
+    assert (answer.dish_count, answer.list_is_shortened) == (1, False)
+    nothing = search(db, query="rava upma", max_price=1)
+    assert (nothing.dish_count, nothing.list_is_shortened) == (0, False)
+
+
+def test_when_only_desserts_are_mild_they_are_picks_and_we_say_so(db, monkeypatch):
+    def only_desserts(*args, **more):
+        return [one for one in load(*args, **more) if one.restaurant.cuisine == "Desserts"]
+
+    load = search_service.load_options
+    monkeypatch.setattr(search_service, "load_options", only_desserts)
+    answer = search(db, spice_max=2)
+    assert len(answer.picks) == 3
+    assert answer.picks_note == "Only desserts match."
+
+
+@pytest.mark.parametrize(
+    "wishes",
+    [
+        {"cuisine": "Desserts"},
+        {"query": "sweet"},
+        {"query": "rasmalai"},
+        {"restaurant_name": "Chaat Point 23", "city": "Pune"},
+    ],
+)
+def test_mild_with_a_dish_a_cuisine_or_a_restaurant_can_be_a_dessert(db, wishes):
+    answer = search(db, spice_max=2, **wishes)
+    assert any(pick.restaurant.cuisine == "Desserts" for pick in answer.picks)
+
+
+# A dish named without a restaurant: the best version from up to three restaurants
+
+
+def test_a_named_dish_comes_from_three_restaurants(db):
+    mumbai = person("Mumbai")
+    first = search(db, mumbai, query="chicken biryani")
+    assert first.picks_are == "restaurants"
+    assert len(restaurants_of(first)) == 3
+    assert first.more == first.restaurant_count - 3 > 0
+    for pick in first.picks:  # each one is the best version of its restaurant
+        there = next(
+            one
+            for one in first.restaurants
+            if one.restaurant.restaurant_id == pick.restaurant.restaurant_id
+        )
+        assert there.dishes[0].dish_id == pick.dish_id
+
+    second = search(db, mumbai, query="chicken biryani", exclude_dish_ids=tuple(pick_ids(first)))
+    assert second.picks
+    assert not restaurants_of(first) & restaurants_of(second)
+    assert second.more == first.more - len(second.picks)
+
+
+def test_show_more_ends_with_every_restaurant_shown_once(db):
+    seen, places = (), []
+    while True:
+        answer = search(db, person("Mumbai"), query="chicken biryani", exclude_dish_ids=seen)
+        places += [pick.restaurant.restaurant_id for pick in answer.picks]
+        seen += tuple(pick_ids(answer))
+        if not answer.more:
+            break
+    assert len(places) == len(set(places))
+    assert len(places) == search(db, person("Mumbai"), query="chicken biryani").restaurant_count
+
+    after = search(db, person("Mumbai"), query="chicken biryani", exclude_dish_ids=seen)
+    assert after.more == 0
+    assert after.picks_note == "You have seen every restaurant that has it. These are other sizes."
+
+
+def test_a_named_dish_keeps_every_limit_and_food_rule(db):
+    who = person("Mumbai", "veg", allergens=["dairy"])
+    answer = search(db, who, query="idli sambar", max_price=250, max_eta_minutes=60)
+    assert answer.picks
+    for pick in answer.picks:
+        assert pick.price <= 250 and pick.eta_minutes <= 60
+        assert pick.veg_type == "veg" and "dairy" not in pick.allergens
+
+
+def test_a_full_dish_name_does_not_bring_another_dish(db):
+    names = {pick.name.split(" (")[0] for pick in search(db, query="masala dosa").picks}
+    assert names == {"Masala Dosa"}  # and not Mysore Masala Dosa
+
+
+def test_a_word_for_several_dishes_gives_different_dishes(db):
+    answer = search(db, query="rice")
+    assert answer.picks_are == "dishes"
+    assert len({pick.name.split(" (")[0] for pick in answer.picks}) == len(answer.picks) > 1
+
+
+# A dish named at one restaurant: its versions
+
+
+def test_three_versions_are_all_shown_with_labels(db):
+    answer = search(db, restaurant_name="Chaat Hub 1", query="rava upma")
+    assert answer.picks_are == "versions"
+    assert set(pick_ids(answer)) == {"D0003", "D0004", "D0009"}
+    assert answer.more == 0
+    labels = {pick.dish_id: pick.labels for pick in answer.picks}
+    assert labels["D0003"][0] == "best rated"
+    assert "cheapest" in labels["D0009"]
+
+
+def test_of_many_versions_the_best_rated_the_cheapest_and_the_fastest(db):
+    rasmalai = {"restaurant_name": "Chaat Point 23", "query": "rasmalai"}
+    answer = search(db, person("Pune"), **rasmalai)
+    assert [(pick.dish_id, pick.price, pick.labels) for pick in answer.picks] == [
+        ("D0553", 151, ["best rated", "fastest"]),
+        ("D0554", 126, ["cheapest"]),
+    ]
+    assert answer.more == 6
+    assert answer.picks_note == "6 more versions are on the menu."
+    more = search(db, person("Pune"), exclude_dish_ids=("D0553", "D0554"), **rasmalai)
+    assert len(more.picks) == 3 and more.more == 3
+    assert all(pick.labels == [] for pick in more.picks)
+
+
+# Three picks from different cuisines, for "anything is fine"
+
+
+def test_picks_from_different_cuisines(db):
+    answer = search_restaurants(db, person(), Wishes(), by_cuisine=True)
+    assert len({pick.restaurant.cuisine for pick in answer.picks}) == 3
+
+
+# The restaurant's own best dishes (section 6e)
+
+
+def test_top_dishes_of_dosa_junction(db):
+    answer = search(db, person(allergens=["peanut"]), restaurant_name="Dosa Junction 7")
+    assert pick_ids(answer) == ["D0169", "D0170", "D0160"]
 
 
 def test_time_is_a_hard_limit(db):
@@ -254,7 +427,7 @@ def test_a_dish_just_above_the_price_limit(db):
     ("wishes", "removed_by", "difference"),
     [
         ({"max_eta_minutes": 5}, ["max_eta_minutes"], "The nearest takes "),
-        ({"spice_min": 5, "spice_max": 5}, ["spice"], "The nearest has spice level "),
+        ({"spice_min": 5, "spice_max": 5}, ["spice"], "The nearest has Spice "),
         ({"min_rating": 5}, ["min_rating"], "The highest rating we found is "),
     ],
 )
@@ -267,8 +440,9 @@ def test_other_limits_keep_the_same_food(db, wishes, removed_by, difference):
 
 
 def test_no_desserts_in_mumbai(db):
-    answer = search(db, person("Mumbai"), tags=("sweet",))
-    assert answer.no_match.removed_by == ["tags"]
+    answer = search(db, person("Mumbai"), cuisine="Desserts")
+    assert answer.no_match.removed_by == ["cuisine"]
+    assert answer.no_match.message == "No restaurant in Mumbai has desserts."
     assert_asks_for_a_cuisine(answer, "Mumbai", "nonveg")
 
 

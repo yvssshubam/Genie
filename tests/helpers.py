@@ -237,3 +237,10 @@ class Chat:
     def orders(self) -> list[dict]:
         """The "Order placed" messages."""
         return [one for one in self.messages() if one["role"] == "order"]
+
+
+def open_chat(server, **profile) -> Chat:
+    browser = new_browser()
+    sign_up(browser)
+    assert set_up(browser, **profile).status_code == 201
+    return Chat(server, browser)

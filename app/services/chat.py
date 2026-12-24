@@ -4,6 +4,7 @@ There is no AI in this file. Everything that can place an order or move a limit 
 """
 
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -28,6 +29,17 @@ class ShownDish(BaseModel):
     price: int
     restaurant_id: str
     restaurant_name: str
+    spice_level: int = 0
+
+
+class Choice(BaseModel):
+    """A button under Genie's last message. A tap, or the same words typed, needs no AI."""
+
+    label: str
+    # search: does `search`. anything: the same, with each pick from another cuisine.
+    # more: the last search again, without the dishes shown so far. ask: asks what they like.
+    how: Literal["search", "anything", "more", "ask"] = "search"
+    search: dict = {}  # inputs of search_restaurants
 
 
 class ChatState(BaseModel):
@@ -37,6 +49,15 @@ class ChatState(BaseModel):
     budget: int | None = None  # named in this chat. None: the profile's budget counts
     budget_asked: bool = False  # "keep to your usual budget?" is asked once in a chat
     budget_open: bool = False  # our last message asked it, so "500" alone is an answer
+    choices: list[Choice] = []  # the buttons under the last message
+    last_search: dict | None = None  # its inputs, for "not these" and "less spicy"
+    picks_are: str = "dishes"  # what the last search showed: see app/policy/picks.py
+    seen: list[str] = []  # ids of all dishes shown for that search
+    refusals: int = 0  # how often they said "not these" to it
+    asked: dict | None = None  # we asked what they like: the limits they had given already
+    asked_about: str | None = None  # the word we asked about, such as "light"
+    low_ratings_said: list[str] = []  # restaurants whose low rating was said in this chat
+    allergy_note_said: str | None = None
 
 
 class MessageInfo(BaseModel):
@@ -55,6 +76,7 @@ class ChatPage(BaseModel):
     messages: list[MessageInfo]
     budget: int | None  # the limit that counts now
     is_chat_budget: bool  # named in this chat, and not the profile's
+    choices: list[str]  # the buttons under the last message
     ai_available: bool = True
 
 
@@ -119,6 +141,7 @@ def show_chat(db: Session, conversation: Conversation) -> ChatPage:
         ],
         budget=current_budget(db, conversation, state),
         is_chat_budget=state.budget is not None,
+        choices=[choice.label for choice in state.choices],
     )
 
 

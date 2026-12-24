@@ -1,6 +1,6 @@
 """Search and menus. The website and the MCP tools both use these functions."""
 
-from dataclasses import replace
+from dataclasses import fields, replace
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, defer
@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, defer
 from app.db.models import Dish, Profile, Restaurant
 from app.policy.location import CITY_POINTS, distance_km, eta_minutes
 from app.policy.lookup import did_you_mean, find_by_name
+from app.policy.picks import choose_picks
 from app.policy.ranking import Option, pick_dishes, rank
 from app.policy.restaurant_text import clean_name
 from app.policy.safety import ALLERGEN_NOTE, Reason, Status, check_dish
@@ -100,10 +101,12 @@ def search_restaurants(
     city: str | None = None,
     restaurant_name: str | None = None,
     veg_only: bool = False,
+    by_cuisine: bool = False,
 ) -> SearchAnswer:
     """Finds safe dishes that fit the wishes, in the person's own city unless `city` is given.
 
     With `veg_only`, other dishes count as blocked, so they are never offered instead.
+    With `by_cuisine`, each pick is from another cuisine.
     """
     wishes = read_cuisine(wishes)
     city = city or profile.city
@@ -119,8 +122,12 @@ def search_restaurants(
             not_found = explain_not_found(db, restaurant_name, city, restaurants)
 
     orderable = [option for option in without_refused(in_scope, wishes) if can_order(option)]
-    ranked = rank(matching(orderable, wishes), wishes.prefer)
+    fitting = matching(orderable, wishes)
+    ranked = rank(fitting, wishes.prefer)
     matches = group_by_restaurant(ranked)
+    listed = matches[:MAX_RESTAURANTS]
+    seen = [option for option in in_scope if option.dish.id in wishes.exclude_dish_ids]
+    chosen = choose_picks(fitting, wishes, named is not None, seen, by_cuisine)
 
     no_match = None
     if not ranked:
@@ -139,9 +146,17 @@ def search_restaurants(
         in_your_city=in_your_city,
         city_note=city_note(profile, city, "These restaurants are"),
         allergy_note=allergy_note(in_city),
-        picks=[show_dish_with_restaurant(option) for option in pick_dishes(ranked)],
-        restaurants=matches[:MAX_RESTAURANTS],
+        picks=[
+            show_dish_with_restaurant(option, chosen.labels.get(option.dish.id))
+            for option in chosen.options
+        ],
+        picks_are=chosen.kind,
+        more=chosen.more,
+        picks_note=chosen.note,
+        restaurants=listed,
         restaurant_count=len(matches),
+        dish_count=len(ranked),
+        list_is_shortened=len(ranked) > sum(len(match.dishes) for match in listed),
         named_restaurant=show_restaurant(named) if named else None,
         restaurant_not_found=not_found,
         no_match=no_match,
@@ -230,3 +245,27 @@ def list_restaurants(db: Session, profile: Profile) -> RestaurantList:
     )
     restaurants: list[RestaurantInfo] = [show_restaurant(row) for row in rows]
     return RestaurantList(city=profile.city, restaurants=restaurants)
+
+
+def which_can_be_found(db: Session, profile: Profile, searches: list[dict]) -> list[bool]:
+    """For each search: is there a dish that this person can order now? Each city is read once.
+
+    A search holds the inputs of the search tool. A restaurant's name is not looked at.
+    """
+    in_city: dict[tuple[str, bool], list[Option]] = {}
+    found = []
+    for one in searches:
+        city, veg_only = one.get("city") or profile.city, bool(one.get("veg_only"))
+        if (city, veg_only) not in in_city:
+            options = load_options(db, profile, Restaurant.city == city, veg_only=veg_only)
+            in_city[city, veg_only] = [option for option in options if can_order(option)]
+        wishes = make_wishes(one)
+        found.append(bool(matching(without_refused(in_city[city, veg_only], wishes), wishes)))
+    return found
+
+
+def make_wishes(search: dict) -> Wishes:
+    """The filters among the inputs of the search tool."""
+    names = {field.name for field in fields(Wishes)}
+    values = {name: value for name, value in search.items() if name in names}
+    return Wishes(**{k: tuple(v) if isinstance(v, list) else v for k, v in values.items()})

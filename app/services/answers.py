@@ -8,10 +8,10 @@ from pydantic import BaseModel
 
 from app.db.models import Restaurant
 from app.policy.food_rules import ALLERGENS
+from app.policy.picks import Kind
 from app.policy.ranking import Option
 from app.policy.restaurant_text import clean_cuisine, clean_hours, clean_name
 from app.policy.safety import Reason
-from app.policy.tags import tags_of
 
 LOW_RATING_BELOW = 3.5
 
@@ -35,13 +35,13 @@ class DishInfo(BaseModel):
     veg_type: str
     spice_level: int  # 0 to 5
     allergens: list[str]
-    tags: list[str]  # our own labels, not the restaurant's
     rating: float
     eta_minutes: int  # in another city: measured from the middle of that city
 
 
 class DishWithRestaurant(DishInfo):
     restaurant: RestaurantInfo
+    labels: list[str]  # "best rated", "cheapest", "fastest": only for versions of one dish
 
 
 class ReasonInfo(BaseModel):
@@ -79,9 +79,14 @@ class SearchAnswer(BaseModel):
     in_your_city: bool
     city_note: str | None  # set when this is not the person's own city
     allergy_note: str | None
-    picks: list[DishWithRestaurant]  # 0 to 3 different dishes, the best first
+    picks: list[DishWithRestaurant]  # 0 to 3, the best first
+    picks_are: Kind  # different dishes, or one dish at several restaurants, or its versions
+    more: int  # how many more restaurants or versions have that one dish
+    picks_note: str | None  # to be said with the picks
     restaurants: list[RestaurantMatch]
     restaurant_count: int  # how many restaurants match; only the first few are listed
+    dish_count: int = 0  # how many dishes match in all these restaurants, each size counted
+    list_is_shortened: bool = False  # restaurants doesn't hold all of those dishes
     named_restaurant: RestaurantInfo | None
     restaurant_not_found: RestaurantNotFound | None
     no_match: NoMatch | None
@@ -150,7 +155,6 @@ def dish_values(option: Option) -> dict:
         "veg_type": dish.veg_type,
         "spice_level": dish.spice_level,
         "allergens": [name for name in dish.allergens if name in ALLERGENS],
-        "tags": tags_of(dish.name),
         "rating": dish.rating,
         "eta_minutes": round(option.eta_minutes),
     }
@@ -160,10 +164,13 @@ def show_dish(option: Option) -> DishInfo:
     return DishInfo(**dish_values(option))
 
 
-def show_dish_with_restaurant(option: Option) -> DishWithRestaurant:
+def show_dish_with_restaurant(
+    option: Option, labels: list[str] | None = None
+) -> DishWithRestaurant:
     return DishWithRestaurant(
         **dish_values(option),
         restaurant=show_restaurant(option.restaurant),
+        labels=labels or [],
     )
 
 

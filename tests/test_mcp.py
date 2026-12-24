@@ -169,7 +169,7 @@ def test_no_tool_can_return_a_description(tools):
         ("add_to_cart", {"dish_id": DOSA, "avoid_allergens": ["egg"] * 11}, "avoid_allergens"),
         ("add_to_cart", {}, "dish_id"),
         ("search_restaurants", {"cuisine": "Pizza"}, "cuisine"),
-        ("search_restaurants", {"tags": ["comforting"]}, "tags"),
+        ("search_restaurants", {"tags": ["sweet"]}, "tags"),  # we have no labels of our own
         ("search_restaurants", {"spice_max": 6}, "spice_max"),
         ("search_restaurants", {"min_rating": -1}, "min_rating"),
         ("search_restaurants", {"city": "Jaipur"}, "city"),
@@ -293,6 +293,16 @@ def test_search_with_every_filter(assistant):
     first = picks[0]["dish_id"]
     others = assistant.call("search_restaurants", **wishes, exclude_dish_ids=[first])["picks"]
     assert first not in [pick["dish_id"] for pick in others]
+
+
+def test_search_says_that_its_list_is_short(assistant):
+    answer = assistant.call("search_restaurants")
+    assert answer["list_is_shortened"] is True and answer["dish_count"] > 15
+    tools = assistant.send("tools/list").json()["result"]["tools"]
+    search = next(tool for tool in tools if tool["name"] == "search_restaurants")
+    assert "dish_count" in search["description"] and "list_is_shortened" in search["description"]
+    required = search["outputSchema"]["required"]
+    assert not {"dish_count", "list_is_shortened"} & set(required)
 
 
 def test_veg_only_holds_even_when_nothing_matches(assistant):

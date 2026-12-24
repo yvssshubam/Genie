@@ -100,3 +100,47 @@ def chosen_number(text: str, shown: int) -> int | None:
         return None
     number = numbers.pop()
     return number if 1 <= number <= shown else None
+
+
+# How does the person want to choose?
+
+ANYTHING = re.compile(
+    r"(?:(?:anything|whatever|any)(?: is| works)?(?: (?:fine|ok|okay|good))?"
+    r"|(?:i )?(?:don't|dont|do not) (?:mind|care|know)|no preference|no idea|kuch bhi|koi bhi)"
+    r"(?: (?:for me|please|chalega|theek hai))*"
+)
+YOU_CHOOSE = re.compile(
+    r"(?:(?:ok|okay|please|genie) )*(?:you (?:choose|pick|decide|select)|surprise me"
+    r"|(?:choose|pick|decide) for me|(?:aap|tum|tu) (?:hi )?(?:choose|decide) kar(?:o| do| lo)?)"
+    r"(?: (?:for me|please|one|genie))*"
+)
+DIET = re.compile(r"\b(?:jain|(?:pure |non[ -]?)?veg(?:etarian)?|eggetarian)\b")
+
+
+MILDLY_SPICY = re.compile(
+    r"(?<!not )(?<!less )\b(?:mildly|mild|slightly|a little|little|medium|thoda|thodi) spicy\b"
+)
+
+
+def plain_words(text: str) -> str:
+    return " ".join(re.sub(r"[.,!]", " ", text.replace("’", "'")).casefold().split())
+
+
+def means_anything(text: str) -> bool:
+    """ "Anything is fine", as an answer to our question. Not "anything spicy"."""
+    return bool(ANYTHING.fullmatch(plain_words(text)))
+
+
+def lets_us_choose(text: str) -> bool:
+    """ "You choose": they take our first pick."""
+    return bool(YOU_CHOOSE.fullmatch(plain_words(text)))
+
+
+def means_mildly_spicy(text: str) -> bool:
+    """ "Mild spicy" is spice 2 to 3, and not "mild". An AI mixes these up easily."""
+    return bool(MILDLY_SPICY.search(plain_words(text)))
+
+
+def names_diet(text: str) -> bool:
+    """ "A light Jain lunch" says enough to search. The saved diet is what really counts."""
+    return bool(DIET.search(text.casefold()))
