@@ -611,7 +611,10 @@ def test_the_button_approves_and_places_one_order(browser):
     second = browser.post(f"{path}/approve").json()
     assert first["order_id"] == second["order_id"]
     assert (first["already_placed"], second["already_placed"]) == (False, True)
-    assert browser.get(path).json()["order_id"] == first["order_id"]
+    for _ in range(3):  # a refresh shows the same order, with its dishes and total
+        page = browser.get(path).json()
+        assert (page["order_id"], page["total"]) == (first["order_id"], 343)
+        assert [item["dish_id"] for item in page["items"]] == [DOSA]
     # The assistant that asked for the approval gets the same order.
     with transaction() as db:
         order = place_order(db, user_id_of(browser), preview["confirmation_id"], "human")

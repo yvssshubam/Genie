@@ -38,10 +38,11 @@ export default function SignUp({ loadUser }) {
         />
       </label>
       <label>
-        Password
+        Password (at least 8 characters)
         <input
           type="password"
           required
+          minLength={8}
           maxLength={128}
           autoComplete="new-password"
           value={password}

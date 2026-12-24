@@ -3,17 +3,25 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from sqlalchemy import select
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.db.models import Profile, User
 from app.policy.location import CITY_POINTS, distance_km, nearest_city
 from app.seed import read_json
-from tests.helpers import new_browser, set_up, sign_up
+from tests.helpers import new_browser, person, set_up, sign_up
 
 pytestmark = pytest.mark.usefixtures("seeded")
 
-RULES = {"diet": "veg", "no_allergies": False, "allergies": ["peanuts"], "budget": 400}
+RULES = {
+    "name": "Asha",
+    "diet": "veg",
+    "no_allergies": False,
+    "allergies": ["peanuts"],
+    "budget": 400,
+}
 PUNE = CITY_POINTS["Pune"]
 FIVE_KM_NORTH = 5 / 111.2  # in degrees of latitude
 NEAR_PUNE = {"point": "device", "lat": PUNE[0] + FIVE_KM_NORTH, "lng": PUNE[1]}
@@ -65,8 +73,9 @@ def test_nothing_is_assumed_before_the_setup(newcomer):
     assert profile(newcomer) is None
 
 
-def test_diet_and_city_are_enough(newcomer):
-    answer = newcomer.post("/api/profile/setup", json={"diet": "jain", "city": "Pune"})
+def test_name_diet_and_city_are_enough(newcomer):
+    body = {"name": "Asha", "diet": "jain", "city": "Pune"}
+    answer = newcomer.post("/api/profile/setup", json=body)
     assert answer.status_code == 201
     new = profile(newcomer)
     assert new == answer.json()
@@ -148,8 +157,10 @@ def test_the_nearest_city_needs_a_login_and_real_coordinates(newcomer):
     assert find_city(newcomer, {"lat": None, "lng": 77}).status_code == 422
 
 
-@pytest.mark.parametrize("body", [{"diet": "veg"}, {"city": "Pune"}])
-def test_diet_and_city_are_required(newcomer, body):
+@pytest.mark.parametrize("missing", ["name", "diet", "city"])
+def test_name_diet_and_city_are_required(newcomer, missing):
+    body = {"name": "Asha", "diet": "veg", "city": "Pune"}
+    body.pop(missing)
     assert newcomer.post("/api/profile/setup", json=body).status_code == 422
 
 
@@ -180,6 +191,59 @@ def test_an_old_account_without_a_diet_must_finish_the_setup(seeded, browser):
     assert profile(browser) is None
     assert set_up(browser, city="Pune").status_code == 201
     assert profile(browser)["city"] == "Pune"
+
+
+# The name
+
+
+def name_of(browser) -> str | None:
+    return browser.get("/api/me").json()["name"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "saved"),
+    [
+        ("A", "A"),
+        ("  Asha   Rao ", "Asha Rao"),
+        ("x" * 50, "x" * 50),
+        ("ആഷ", "ആഷ"),
+        ("ഹാന്\u200d", "ഹാന്\u200d"),  # this script needs the invisible joiner
+        ("<b>Asha</b>", "<b>Asha</b>"),  # plain text: kept as typed, and shown as typed
+    ],
+)
+def test_a_name_is_saved_as_plain_text(newcomer, typed, saved):
+    assert name_of(newcomer) is None
+    assert set_up(newcomer, name=typed).status_code == 201
+    assert name_of(newcomer) == saved
+
+
+@pytest.mark.parametrize(
+    "name", ["", "   ", "x" * 51, "bad\x00text", "abc\u202edef", "\u200d", None, 7]
+)
+def test_a_wrong_name_is_refused_everywhere(newcomer, browser, name):
+    assert set_up(newcomer, name=name).status_code == 422
+    assert profile(newcomer) is None
+    assert save_rules(browser, name=name).status_code == 422
+    assert browser.put("/api/profile/name", json={"name": name}).status_code == 422
+    assert name_of(browser) == "Asha"
+
+
+def test_a_new_name_does_not_change_the_food_rules(browser):
+    save_rules(browser)
+    before = profile(browser)
+    save_rules(browser, name="Asha Rao")
+    assert name_of(browser) == "Asha Rao"
+    assert profile(browser) == before  # the same version, so an open preview still works
+
+
+def test_an_older_account_without_a_name_can_add_it(seeded, browser):
+    email = browser.get("/api/me").json()["email"]
+    with Session(seeded) as db, db.begin():
+        db.scalar(select(User).where(User.email == email)).name = None
+    assert name_of(browser) is None and profile(browser)  # the website then asks for the name
+    assert browser.put("/api/profile/name", json={"name": "Asha"}).json() == {"name": "Asha"}
+    assert name_of(browser) == "Asha"
+    assert new_browser().put("/api/profile/name", json={"name": "Eve"}).status_code == 401
 
 
 # Food rules
@@ -446,5 +510,29 @@ def test_the_edge_of_the_area_is_20_km():
 def test_the_choices_come_from_the_server():
     choices = new_browser().get("/api/choices").json()
     assert choices["cities"] == list(CITY_POINTS)
-    assert [diet["value"] for diet in choices["diets"]] == ["veg", "eggetarian", "jain", "nonveg"]
-    assert len(choices["allergens"]) == 8
+    assert [diet["label"] for diet in choices["diets"]] == ["Vegetarian", "Non-vegetarian", "Jain"]
+    chips = ["Peanut", "Tree nuts", "Dairy", "Gluten", "Egg", "Soy", "Shellfish"]
+    assert [allergen["label"] for allergen in choices["allergens"]] == chips
+
+
+def test_a_fish_allergy_can_still_be_typed(browser):
+    save_rules(browser, allergies=["egg", "fish"])
+    assert profile(browser)["allergens"] == ["egg", "fish"]
+
+
+def test_website_eggetarians_became_vegetarian_and_test_users_did_not(db):
+    website = person(db, diet="eggetarian")
+    others = [person(db, diet=diet) for diet in ("nonveg", "jain", "veg")]
+    test_user = person(db, diet="eggetarian")
+    user = db.get_one(User, test_user)
+    user.email = user.password_hash = None
+    db.flush()
+
+    migration = ScriptDirectory.from_config(Config("alembic.ini")).get_revision("5a9a348d183f")
+    db.execute(text(migration.module.EGGETARIAN_TO_VEG))
+    db.expire_all()
+    changed = db.get_one(Profile, website)
+    assert (changed.diet, changed.version) == ("veg", 2)  # a new version cancels open previews
+    assert [db.get_one(Profile, one).diet for one in others] == ["nonveg", "jain", "veg"]
+    kept = db.get_one(Profile, test_user)
+    assert (kept.diet, kept.version) == ("eggetarian", 1)

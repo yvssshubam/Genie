@@ -27,12 +27,13 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Sign up, log in, profile setup, food rules and delivery place | working on a local computer; the live site has no database yet |
 | Safety rules: is this dish allowed for this person? | working; menus and search use them |
 | Restaurant list and menus, with blocked dishes and the reason | working on a local computer |
-| Search by dish, cuisine, price, time, spice and rating | working in code and tests; no page or tool uses it yet |
+| Search by dish, cuisine, price, time, spice and rating | working on a local computer, through the MCP tools |
 | Cart page: see the cart, preview the order, clear the cart, and remove allergies that were said in the chat | working on a local computer |
-| Adding, removing and swapping dishes, with safety checks | working in code and tests; no page or tool uses it yet |
-| Order preview, approval page, order page with status and Cancel | working on a local computer |
+| Adding, removing and swapping dishes, with safety checks | working on a local computer, through the MCP tools |
+| Order preview, approval page with "Order placed", order page with status and Cancel | working on a local computer |
 | Exactly one order per preview, and only after a person's yes | working in code and tests, also with 50 requests at once |
-| MCP server at `/mcp` | answers with one placeholder tool; the eight real tools are not built yet |
+| MCP server at `/mcp`: eight tools, and a token for each person | working on a local computer; the live site has no database yet |
+| Personal key page, for Claude, Cursor and other AI apps | working on a local computer |
 | Genie chat | not built yet |
 
 ## Setup
@@ -80,6 +81,36 @@ You need [uv](https://docs.astral.sh/uv/), Node 22.12 or newer, and Postgres 18.
    ```
 
    To see the website the way the live site serves it, run `npm run build` in `web`, start the app again, and open http://localhost:8000.
+
+## Use the MCP server
+
+The endpoint is `/mcp` (Streamable HTTP). Every request needs `Authorization: Bearer <token>`. Without a good token the answer is 401. The examples use a local server; on the live site, use its address instead.
+
+**Get a test token.** Each call makes a new user with this profile. The token works for 7 days, only on `/mcp`. `budget` can be left out.
+
+```
+curl -X POST http://localhost:8000/api/eval/token -H "Content-Type: application/json" -d '{"diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500}'
+```
+
+The answer is `{"token": "..."}`.
+
+**Use your own account.** Log in on the website, open "Order from there" on the first page (`/keys`) and make a personal key. The page shows what to paste into Claude Code or Cursor. A key works for 60 days, and you can cancel it at any time.
+
+**Who says yes to an order**
+
+| Token | Normal order | Above ₹2,000 or above the budget |
+| --- | --- | --- |
+| Personal key | the person approves it on the website | the same, with a warning |
+| Test token | the confirmation id from `preview_order` is enough | always refused, because there is no person to ask |
+
+No tool can approve an order, and no input can change this. The server decides it from the token.
+
+**The eight tools:** `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`. A failed call returns `isError: true` and `{"code", "message", "next_step"}`.
+
+**Tried with real clients**, on a local server on 24 December 2026:
+
+- MCP Inspector 2.20.0, with a test token: a blocked dish, add, preview, place and track.
+- Claude Code 2.1.357, with a personal key: search, add and preview. The order was placed when the person approved it on the website.
 
 ## Tests
 

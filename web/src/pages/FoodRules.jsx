@@ -1,23 +1,26 @@
 import { useState } from 'react'
 import { callServer } from '../api.js'
 import DeliveryPlace from '../DeliveryPlace.jsx'
+import NameField from '../NameField.jsx'
 import Problem from '../Problem.jsx'
 import { rulesFrom, rulesToSend } from '../rules.js'
 import RulesFields from '../RulesFields.jsx'
 import { placeToSend, usePlaceForm } from '../usePlaceForm.js'
 
-export default function FoodRules({ choices, profile, setProfile }) {
+export default function FoodRules({ choices, user, loadUser, setProfile }) {
   return (
     <>
       <h1>My food rules</h1>
-      <RulesForm choices={choices} profile={profile} setProfile={setProfile} />
-      <PlaceForm choices={choices} profile={profile} setProfile={setProfile} />
+      <RulesForm choices={choices} user={user} loadUser={loadUser} />
+      <PlaceForm choices={choices} profile={user.profile} setProfile={setProfile} />
     </>
   )
 }
 
-function RulesForm({ choices, profile, setProfile }) {
-  const [rules, setRules] = useState(rulesFrom(profile))
+function RulesForm({ choices, user, loadUser }) {
+  const { profile } = user
+  const [name, setName] = useState(user.name)
+  const [rules, setRules] = useState(rulesFrom(profile, choices))
   const [problem, setProblem] = useState(null)
   const [done, setDone] = useState(false)
 
@@ -26,9 +29,10 @@ function RulesForm({ choices, profile, setProfile }) {
     setProblem(null)
     setDone(false)
     try {
-      const answer = await callServer('PUT', '/api/profile/food-rules', rulesToSend(rules))
-      setProfile(answer)
-      setRules(rulesFrom(answer)) // what the server understood: "curd" becomes the tick at Dairy
+      await callServer('PUT', '/api/profile/food-rules', { name, ...rulesToSend(rules) })
+      const saved = await loadUser()
+      setName(saved.name)
+      setRules(rulesFrom(saved.profile, choices)) // "curd" becomes the tick at Dairy
       setDone(true)
     } catch (error) {
       setProblem(error)
@@ -37,6 +41,7 @@ function RulesForm({ choices, profile, setProfile }) {
 
   return (
     <form onSubmit={save}>
+      <NameField name={name} setName={setName} />
       <RulesFields
         choices={choices}
         rules={rules}

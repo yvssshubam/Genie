@@ -8,10 +8,15 @@ export default function RulesFields({ choices, rules, setRules, allergyNote }) {
 
   function toggle(name) {
     change({
+      noAllergies: false,
       allergens: allergens.includes(name)
         ? allergens.filter((item) => item !== name)
         : [...allergens, name],
     })
+  }
+
+  function toggleNoAllergies() {
+    change(noAllergies ? { noAllergies: false } : { noAllergies: true, allergens: [], others: '' })
   }
 
   return (
@@ -34,33 +39,24 @@ export default function RulesFields({ choices, rules, setRules, allergyNote }) {
       <fieldset>
         <legend>What are you allergic to?</legend>
         {allergyNote && <p>{allergyNote}</p>}
-        <label className="choice">
-          <input
-            type="checkbox"
-            checked={noAllergies}
-            onChange={() => change({ noAllergies: !noAllergies })}
-          />
-          I have no allergies
-        </label>
-        {choices.allergens.map(({ value, label }) => (
-          <label key={value} className="choice">
-            <input
-              type="checkbox"
-              disabled={noAllergies}
-              checked={!noAllergies && allergens.includes(value)}
+        <div className="chips">
+          {choices.allergens.map(({ value, label }) => (
+            <Chip
+              key={value}
+              label={label}
+              checked={allergens.includes(value)}
               onChange={() => toggle(value)}
             />
-            {label}
-          </label>
-        ))}
+          ))}
+          <Chip label="No allergies" checked={noAllergies} onChange={toggleNoAllergies} />
+        </div>
         <label>
           Anything else
           <input
             maxLength={100}
-            disabled={noAllergies}
             placeholder="For example: sesame, mustard"
-            value={noAllergies ? '' : others}
-            onChange={(event) => change({ others: event.target.value })}
+            value={others}
+            onChange={(event) => change({ others: event.target.value, noAllergies: false })}
           />
         </label>
       </fieldset>
@@ -75,5 +71,15 @@ export default function RulesFields({ choices, rules, setRules, allergyNote }) {
         />
       </label>
     </>
+  )
+}
+
+// A real checkbox under the chip's look, so Tab, Space and screen readers work by themselves.
+function Chip({ label, checked, onChange }) {
+  return (
+    <label className="chip">
+      <input type="checkbox" checked={checked} onChange={onChange} />
+      <span>{label}</span>
+    </label>
   )
 }

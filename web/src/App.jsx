@@ -4,9 +4,11 @@ import Header from './Header.jsx'
 import Link from './Link.jsx'
 import { goTo, usePath } from './navigation.js'
 import Approve from './pages/Approve.jsx'
+import AskName from './pages/AskName.jsx'
 import Cart from './pages/Cart.jsx'
 import FoodRules from './pages/FoodRules.jsx'
 import Home from './pages/Home.jsx'
+import Keys from './pages/Keys.jsx'
 import LogIn from './pages/LogIn.jsx'
 import Menu from './pages/Menu.jsx'
 import Order from './pages/Order.jsx'
@@ -59,6 +61,7 @@ export default function App() {
 
   function page() {
     if (!ready) return <p>Loading...</p>
+    if (user?.profile && !user.name) return <AskName loadUser={loadUser} />
     if (path === '/') return <Home user={user} />
     if (path === '/login') return <LogIn loadUser={loadUser} />
     if (path === '/signup') return <SignUp loadUser={loadUser} />
@@ -69,13 +72,14 @@ export default function App() {
       return (
         <Page
           choices={choices}
-          profile={user.profile}
+          user={user}
+          loadUser={loadUser}
           setProfile={(profile) => setUser({ ...user, profile })}
         />
       )
     }
     const [, section, id] = path.split('/')
-    if (['cart', 'restaurants', 'approve', 'orders'].includes(section)) {
+    if (['cart', 'keys', 'restaurants', 'approve', 'orders'].includes(section)) {
       if (!user) return <LogIn loadUser={loadUser} />
       if (!user.profile) {
         return (
@@ -85,6 +89,7 @@ export default function App() {
         )
       }
       if (path === '/cart') return <Cart />
+      if (path === '/keys') return <Keys />
       if (path === '/restaurants') return <Restaurants />
       // The key makes a new page for each id, so an old menu or order is never shown.
       if (section === 'restaurants' && id) return <Menu key={id} restaurantId={id} />

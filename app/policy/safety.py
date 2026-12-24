@@ -44,7 +44,7 @@ class Eater:
     """One person's food rules. The server loads them; they never come from a tool's input."""
 
     diet: str | None  # None: not chosen yet
-    allergens: list[str] | None  # None: not answered, blocks nothing. []: "I have no allergies"
+    allergens: list[str] | None  # None: not answered, blocks nothing. []: "No allergies"
     other_allergies: list[str]  # words that restaurants don't list, such as sesame
 
 

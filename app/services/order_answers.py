@@ -6,7 +6,7 @@ The full address is only in PreviewPage and OrderPage, for the person's own web 
 
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.policy.approval import REASON_IN_WORDS
 from app.services.answers import ReasonInfo
@@ -62,6 +62,8 @@ class OrderAnswer(BaseModel):
     eta_minutes: int  # counted from placed_at
     deliver_to: str
     placed_at: datetime
+    # Only the tools fill it in, for a person who can log in. When empty, it is left out.
+    order_url: str | None = Field(default=None, exclude_if=lambda url: url is None)
 
 
 class PlacedOrder(OrderAnswer):

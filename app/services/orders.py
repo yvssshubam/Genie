@@ -5,6 +5,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.config import site_url
 from app.db.models import Order, OrderItem, Preview
 from app.policy.approval import ApprovalMode
 from app.policy.order_status import can_cancel, status_after
@@ -139,6 +140,11 @@ def status_of(db: Session, order: Order) -> str:
     # The database's clock, for both times. Two servers may not agree on the time.
     since = db.scalar(select(func.now())) - order.placed_at
     return status_after(since.total_seconds() / 60, order.prep_minutes, order.eta_minutes)
+
+
+def order_url(order_id: str) -> str:
+    """The link alone gives no access: the page needs the login of the same person."""
+    return f"{site_url()}/orders/{order_id}"
 
 
 def order_values(db: Session, order: Order) -> dict:

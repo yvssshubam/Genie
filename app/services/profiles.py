@@ -88,6 +88,11 @@ def eater_of(profile: Profile) -> Eater:
     return Eater(profile.diet, profile.allergens, profile.other_allergies)
 
 
+def save_name(db: Session, user_id: UUID, name: str) -> None:
+    """The name belongs to the account, not to the food rules, so no preview is cancelled."""
+    db.get_one(User, user_id).name = name
+
+
 def lock_profile(db: Session, user_id: UUID) -> Profile:
     """Reads the profile and makes other changes to it wait until this one is saved."""
     profile = db.get(Profile, user_id, with_for_update=True)
@@ -97,9 +102,7 @@ def lock_profile(db: Session, user_id: UUID) -> Profile:
 
 
 def allergies_not_clear() -> AppError:
-    return AppError(
-        422, "ALLERGIES_NOT_CLEAR", 'Choose your allergies, or choose "I have no allergies".'
-    )
+    return AppError(422, "ALLERGIES_NOT_CLEAR", 'Choose your allergies, or choose "No allergies".')
 
 
 def read_allergies(no_allergies: bool, allergies: list[str]) -> tuple[list[str] | None, list[str]]:

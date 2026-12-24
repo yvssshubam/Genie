@@ -2,23 +2,21 @@
 
 import re
 
-DIETS = {
-    "veg": "Vegetarian",
-    "eggetarian": "Vegetarian, and I eat eggs",
-    "jain": "Jain",
-    "nonveg": "I eat everything",
-}
+DIETS = ["veg", "eggetarian", "jain", "nonveg"]
+# What our own website offers. Eggetarian is only for programs, such as /api/eval/token.
+WEBSITE_DIETS = {"veg": "Vegetarian", "nonveg": "Non-vegetarian", "jain": "Jain"}
 
 # The names are the dataset's own, and fish, which the dataset does not list.
-ALLERGENS = {
+ALLERGENS = ["peanut", "tree_nut", "dairy", "gluten", "egg", "soy", "shellfish", "fish"]
+# The chips on our own website. Fish has none, but typing "fish" there still works.
+WEBSITE_ALLERGENS = {
     "peanut": "Peanut",
-    "tree_nut": "Tree nuts, such as cashew and almond",
-    "dairy": "Dairy, such as milk, paneer and ghee",
-    "gluten": "Gluten, such as wheat, maida and sooji",
+    "tree_nut": "Tree nuts",
+    "dairy": "Dairy",
+    "gluten": "Gluten",
     "egg": "Egg",
     "soy": "Soy",
-    "shellfish": "Shellfish, such as prawn and crab",
-    "fish": "Fish",
+    "shellfish": "Shellfish",
 }
 
 OTHER_WORDS = {

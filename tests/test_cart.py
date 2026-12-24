@@ -509,7 +509,7 @@ def test_removing_a_tag_twice_is_fine(browser):
 
 
 def test_removing_a_tag_never_touches_the_profile(browser):
-    rules = {"diet": "veg", "allergies": ["peanut"]}
+    rules = {"name": "Asha", "diet": "veg", "allergies": ["peanut"]}
     assert browser.put("/api/profile/food-rules", json=rules).status_code == 200
     before = browser.get("/api/me").json()["profile"]
     say_allergies(browser, "peanut")

@@ -257,7 +257,8 @@ def check_approval(db: Session, preview: Preview, mode: ApprovalMode) -> None:
         approval_url=approval_url(str(preview.id)) if is_human else None,
         expires_at=preview.expires_at.isoformat(),
         next_step=(
-            "Ask the person to open approval_url and to approve the order there."
+            "Ask the person to open approval_url. Approving there places the order. When they say "
+            "it is done, call place_order again to get it. Don't ask for another yes."
             if is_human
             else "A test token can't finish this order. Make the order smaller."
         ),

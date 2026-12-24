@@ -61,11 +61,15 @@ class Dish(Base):
 
 
 class User(Base):
+    """A person with an email and a password, or a test user with neither, who can't log in."""
+
     __tablename__ = "users"
+    __table_args__ = (CheckConstraint("(email IS NULL) = (password_hash IS NULL)", name="login"),)
 
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
-    email: Mapped[str] = mapped_column(unique=True)  # saved in small letters
-    password_hash: Mapped[str]
+    email: Mapped[str | None] = mapped_column(unique=True)  # saved in small letters
+    password_hash: Mapped[str | None]
+    name: Mapped[str | None]  # plain text the person typed. Private: never for an AI or a log
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
@@ -84,7 +88,7 @@ class Profile(Base):
 
     # The row is made by "Set up your profile". Only accounts from before that page have no diet.
     diet: Mapped[str | None]
-    # NULL means the question was skipped. An empty list means "I have no allergies".
+    # NULL means the question was skipped. An empty list means "No allergies".
     allergens: Mapped[list[str] | None] = mapped_column(ARRAY(String))
     other_allergies: Mapped[list[str]] = mapped_column(ARRAY(String), server_default="{}")
     budget: Mapped[int | None]  # whole rupees for one order
@@ -212,6 +216,22 @@ class LoginSession(Base):
 
     token_hash: Mapped[str] = mapped_column(primary_key=True)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[datetime]
+
+
+class ApiToken(Base):
+    """A token for /mcp. It belongs to one person, and we keep only its hash."""
+
+    __tablename__ = "api_tokens"
+    __table_args__ = (CheckConstraint("kind IN ('eval', 'personal')", name="kind"),)
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
+    token_hash: Mapped[str] = mapped_column(unique=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    # Set when the token is made, and never changed. It decides if a person must approve orders.
+    kind: Mapped[str]
+    last_letters: Mapped[str]  # so a person can tell two keys apart
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     expires_at: Mapped[datetime]
 

@@ -18,6 +18,7 @@ SIGN_UPS_PER_MINUTE = 60  # from one IP address
 LOGINS_PER_MINUTE = 60  # from one IP address
 WRONG_PASSWORDS = 5  # for one email from one IP address
 WRONG_PASSWORDS_WINDOW = timedelta(minutes=15)
+MIN_PASSWORD_LENGTH = 8  # only for a new account: login never checks it
 
 password_hash = PasswordHash.recommended()  # Argon2
 
@@ -37,6 +38,12 @@ def check_sign_up_limit(ip: str) -> None:
 
 
 def create_user(db: Session, email: str, password: str) -> UUID:
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise AppError(
+            422,
+            "PASSWORD_TOO_SHORT",
+            f"Please choose a password with at least {MIN_PASSWORD_LENGTH} characters.",
+        )
     user = User(email=clean_email(email), password_hash=password_hash.hash(password))
     db.add(user)
     try:

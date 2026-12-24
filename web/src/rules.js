@@ -1,11 +1,14 @@
 // The food rules as the form holds them. Nothing is ticked for a new person: diet and
 // "no allergies" are never assumed. profile.allergens is null when the question was skipped.
-export function rulesFrom(profile) {
+// An allergen without a chip, such as fish, goes to the text box, so saving never loses it.
+export function rulesFrom(profile, choices) {
   const { diet = null, allergens = null, other_allergies = [], budget = null } = profile ?? {}
+  const hasChip = (name) => choices.allergens.some(({ value }) => value === name)
+  const known = allergens ?? []
   return {
     diet,
-    allergens: allergens ?? [],
-    others: other_allergies.join(', '),
+    allergens: known.filter(hasChip),
+    others: [...known.filter((name) => !hasChip(name)), ...other_allergies].join(', '),
     noAllergies: allergens !== null && allergens.length === 0 && other_allergies.length === 0,
     budget: budget ?? '',
   }
@@ -16,7 +19,7 @@ export function rulesToSend({ diet, allergens, others, noAllergies, budget }) {
   return {
     diet,
     no_allergies: noAllergies,
-    allergies: noAllergies ? [] : [...allergens, others],
+    allergies: [...allergens, others],
     budget: budget === '' ? null : Number(budget),
   }
 }

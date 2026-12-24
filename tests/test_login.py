@@ -7,6 +7,8 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.db.models import LoginSession, RateLimit, User
+from app.db.session import transaction
+from app.services.accounts import password_hash
 from app.services.rate_limits import hash_key
 from app.services.sessions import hash_token
 from tests.helpers import PASSWORD, new_browser, new_email, new_ip, set_up, sign_up
@@ -63,6 +65,24 @@ def test_a_wrong_email_is_refused(email):
     response = sign_up(new_browser(), email)
     assert response.status_code == 422
     assert response.json()["code"] == "INVALID_INPUT"
+
+
+def test_a_new_password_needs_8_characters():
+    browser, email = new_browser(), new_email()
+    refused = sign_up(browser, email, "1234567")
+    assert (refused.status_code, refused.json()["code"]) == (422, "PASSWORD_TOO_SHORT")
+    assert "at least 8 characters" in refused.json()["message"]
+    assert "1234567" not in refused.text
+    assert browser.get("/api/me").status_code == 401
+    assert sign_up(browser, email, "12345678").status_code == 201  # the email was not taken
+
+
+def test_an_older_account_with_a_short_password_can_still_log_in(seeded):
+    """The rule came later than the first accounts."""
+    email = new_email()
+    with transaction() as db:
+        db.add(User(email=email, password_hash=password_hash.hash("short")))
+    assert log_in(new_browser(), email, "short").status_code == 200
 
 
 def test_an_error_never_repeats_the_password():

@@ -83,3 +83,52 @@ ul.plain li {
   border-radius: 1rem;
   background: #f3f3f3;
 }
+
+pre.copy {
+  padding: 0.5rem;
+  background: #f3f3f3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.chip {
+  position: relative;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border: 1px solid #767676;
+  border-radius: 1.5rem;
+  cursor: pointer;
+}
+
+/* Invisible but still there, over the whole chip: it takes the click and the keyboard focus. */
+.chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.chip:has(input:checked) {
+  border-color: #14632b;
+  background: #e3f3e7;
+}
+
+/* A tick too, not only a colour. */
+.chip input:checked + span::before {
+  content: '✓ ';
+}
+
+.chip:has(input:focus-visible) {
+  outline: 3px solid #1a5fd0;
+  outline-offset: 2px;
+}

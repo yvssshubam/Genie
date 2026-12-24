@@ -23,6 +23,9 @@ export default function Home({ user }) {
           <p>
             Or look around yourself: <Link to="/restaurants">restaurants near you</Link>.
           </p>
+          <p>
+            Do you use Claude or Cursor? <Link to="/keys">Order from there</Link>.
+          </p>
         </>
       )}
     </>

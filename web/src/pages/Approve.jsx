@@ -30,7 +30,7 @@ export default function Approve({ previewId, loadUser }) {
   const approve = () =>
     run(async () => {
       const order = await callServer('POST', `${path}/approve`)
-      goTo(`/orders/${order.order_id}`)
+      setPreview({ ...preview, order_id: order.order_id }) // now it shows "Order placed"
     })
 
   const giveAddress = (address) =>
@@ -41,13 +41,7 @@ export default function Approve({ previewId, loadUser }) {
     })
 
   if (!preview) return problem ? <Problem problem={problem} /> : <p>Loading...</p>
-  if (preview.order_id) {
-    return (
-      <p>
-        This order is already placed. <Link to={`/orders/${preview.order_id}`}>See your order</Link>
-      </p>
-    )
-  }
+  if (preview.order_id) return <Placed preview={preview} />
   return (
     <>
       <h1>Check your order</h1>
@@ -63,6 +57,21 @@ export default function Approve({ previewId, loadUser }) {
       <p>
         <Link to="/cart">Back to my cart</Link>
       </p>
+    </>
+  )
+}
+
+// Also shown after a refresh: the server remembers which order this preview became.
+function Placed({ preview }) {
+  return (
+    <>
+      <h1 role="status">Order placed</h1>
+      <p>From {preview.restaurant_name}.</p>
+      <OrderLines items={preview.items} total={preview.total} />
+      <p>
+        <Link to={`/orders/${preview.order_id}`}>Track your order</Link>
+      </p>
+      <p>You can go back to Claude or Cursor now and say: I approved it.</p>
     </>
   )
 }

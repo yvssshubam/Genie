@@ -3,12 +3,19 @@
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from app.api.visitor import CurrentUserId, check_origin
 from app.db.models import Profile, User
 from app.db.session import transaction
-from app.policy.food_rules import ALLERGENS, DIETS
+from app.policy.food_rules import DIETS, WEBSITE_ALLERGENS, WEBSITE_DIETS
 from app.policy.location import CITY_POINTS
 from app.services import profiles
 
@@ -22,9 +29,30 @@ Address = Annotated[
 AllergyText = Annotated[str, StringConstraints(max_length=100, pattern=r"^[^\x00]*$")]
 
 
-class FoodRules(BaseModel):
+MAX_NAME_LENGTH = 50
+# These two join letters in some Indian scripts, so a name may hold them.
+JOINERS = "\u200c\u200d"
+
+
+def clean_name(text: str) -> str:
+    """One line of plain text. It is saved as typed, so "<b>" stays "<b>" and is never code."""
+    name = " ".join(text.split())
+    letters = "".join(letter for letter in name if letter not in JOINERS)
+    if not letters or len(name) > MAX_NAME_LENGTH or not letters.isprintable():
+        raise ValueError(f"must be 1 to {MAX_NAME_LENGTH} normal characters")
+    return name
+
+
+Name = Annotated[str, AfterValidator(clean_name)]
+
+
+class NewName(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    name: Name
+
+
+class FoodRules(NewName):
     diet: Literal[tuple(DIETS)]
     # Neither "no allergies" nor any allergy means that the question was skipped.
     no_allergies: bool = False
@@ -64,7 +92,7 @@ class ChangedPlace(NewPlace):
 
 
 class Setup(FoodRules, NewPlace):
-    """The page after sign-up. Only diet and city are required."""
+    """The page after sign-up. Only name, diet and city are required."""
 
     point: Literal["default", "device"] = "default"
 
@@ -100,8 +128,10 @@ def choices() -> dict:
     """What the forms offer. Anyone may see it."""
     return {
         "cities": list(CITY_POINTS),
-        "diets": [{"value": value, "label": label} for value, label in DIETS.items()],
-        "allergens": [{"value": value, "label": label} for value, label in ALLERGENS.items()],
+        "diets": [{"value": value, "label": label} for value, label in WEBSITE_DIETS.items()],
+        "allergens": [
+            {"value": value, "label": label} for value, label in WEBSITE_ALLERGENS.items()
+        ],
     }
 
 
@@ -111,7 +141,19 @@ def me(user_id: CurrentUserId) -> dict:
     with transaction() as db:
         user = db.get_one(User, user_id)
         profile = profiles.find_profile(db, user_id)
-        return {"email": user.email, "profile": show_profile(profile) if profile else None}
+        return {
+            "email": user.email,
+            "name": user.name,  # null: an account from before the name was asked
+            "profile": show_profile(profile) if profile else None,
+        }
+
+
+@router.put("/profile/name")
+def save_name(body: NewName, user_id: CurrentUserId) -> dict:
+    """For an older account that has no name yet."""
+    with transaction() as db:
+        profiles.save_name(db, user_id, body.name)
+    return {"name": body.name}
 
 
 @router.post("/profile/nearest-city")
@@ -122,17 +164,19 @@ def find_nearest_city(body: CurrentLocation, user_id: CurrentUserId) -> dict:
 
 @router.post("/profile/setup", status_code=201)
 def set_up_profile(body: Setup, user_id: CurrentUserId) -> dict:
-    values = body.model_dump(exclude={"point", "lat", "lng"})
+    values = body.model_dump(exclude={"name", "point", "lat", "lng"})
     new_point = body.checked_point()
     with transaction() as db:
         profile = profiles.set_up_profile(db, user_id, **values, point=new_point)
+        profiles.save_name(db, user_id, body.name)
     return show_profile(profile)
 
 
 @router.put("/profile/food-rules")
 def save_food_rules(body: FoodRules, user_id: CurrentUserId) -> dict:
     with transaction() as db:
-        profile = profiles.save_food_rules(db, user_id, **body.model_dump())
+        profile = profiles.save_food_rules(db, user_id, **body.model_dump(exclude={"name"}))
+        profiles.save_name(db, user_id, body.name)
     return show_profile(profile)
 
 

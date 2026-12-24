@@ -85,11 +85,16 @@ def search_restaurants(
     wishes: Wishes,
     city: str | None = None,
     restaurant_name: str | None = None,
+    veg_only: bool = False,
 ) -> SearchAnswer:
-    """Finds safe dishes that fit the wishes, in the person's own city unless `city` is given."""
+    """Finds safe dishes that fit the wishes, in the person's own city unless `city` is given.
+
+    With `veg_only`, other dishes are not even loaded, so they are never offered as "nearest".
+    """
     city = city or profile.city
     in_your_city = city == profile.city
-    in_city = load_options(db, profile, Restaurant.city == city)
+    conditions = [Dish.veg_type == "veg"] if veg_only else []
+    in_city = load_options(db, profile, Restaurant.city == city, *conditions)
 
     named, not_found, in_scope = None, None, in_city
     if restaurant_name and restaurant_name.strip():

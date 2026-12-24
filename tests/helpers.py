@@ -1,8 +1,10 @@
 """Small helpers shared by the tests."""
 
 import ipaddress
+import json
 import random
 import uuid
+from contextlib import contextmanager
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -42,7 +44,7 @@ def sign_up(browser, email=None, password=PASSWORD):
 
 def set_up(browser, **changes):
     """Fills in "Set up your profile", with allergies skipped unless `changes` says otherwise."""
-    body = {"diet": "veg", "city": "Bengaluru", "address_text": "12 MG Road"}
+    body = {"name": "Asha", "diet": "veg", "city": "Bengaluru", "address_text": "12 MG Road"}
     return browser.post("/api/profile/setup", json=body | changes)
 
 
@@ -77,3 +79,64 @@ def user_id_of(browser) -> uuid.UUID:
     email = browser.get("/api/me").json()["email"]
     with transaction() as db:
         return db.scalar(select(User.id).filter_by(email=email))
+
+
+@contextmanager
+def changed(model, row_id: str, **values):
+    """Changes a restaurant or a dish for everyone, as an admin would, and puts it back after."""
+    with transaction() as db:
+        row = db.get_one(model, row_id)
+        old_values = {name: getattr(row, name) for name in values}
+        for name, value in values.items():
+            setattr(row, name, value)
+    try:
+        yield
+    finally:
+        with transaction() as db:
+            row = db.get_one(model, row_id)
+            for name, value in old_values.items():
+                setattr(row, name, value)
+
+
+# Calling /mcp
+
+MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
+
+
+def eval_token(diet="nonveg", allergens=(), city="Bengaluru", budget=None) -> str:
+    body = {"diet": diet, "allergens": list(allergens), "city": city, "budget": budget}
+    return new_browser(origin=None).post("/api/eval/token", json=body).json()["token"]
+
+
+class Assistant:
+    """An AI app that calls our tools with one person's token."""
+
+    def __init__(self, server: TestClient, token: str) -> None:
+        self.server = server
+        self.headers = {**MCP_HEADERS, "Authorization": f"Bearer {token}"}
+
+    def send(self, method: str, **params):
+        body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+        return self.server.post("/mcp", json=body, headers=self.headers)
+
+    def result(self, tool: str, **arguments) -> dict:
+        return self.send("tools/call", name=tool, arguments=arguments).json()["result"]
+
+    def call(self, tool: str, **arguments) -> dict:
+        """The answer of a call that must work."""
+        result = self.result(tool, **arguments)
+        assert not result.get("isError"), result
+        assert json.loads(result["content"][0]["text"]) == result["structuredContent"]
+        return result["structuredContent"]
+
+    def refused(self, tool: str, **arguments) -> dict:
+        """The answer of a call that must fail: always a code, a message and a next step."""
+        result = self.result(tool, **arguments)
+        assert result.get("isError") is True, result
+        error = json.loads(result["content"][0]["text"])
+        assert all(error[name] for name in ("code", "message", "next_step"))
+        return error
+
+    def preview(self, dish_id: str, quantity: int = 1) -> dict:
+        self.call("add_to_cart", dish_id=dish_id, quantity=quantity)
+        return self.call("preview_order")

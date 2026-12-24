@@ -5,12 +5,14 @@ import os
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import make_url
 from sqlalchemy.orm import Session
 
 from app.config import database_url
 from app.db.guard import check_test_database
 from app.db.session import get_engine
+from app.main import app
 from app.seed import seed
 from tests.helpers import new_browser, set_up, sign_up
 
@@ -49,3 +51,10 @@ def browser(seeded):
     assert sign_up(browser).status_code == 201
     assert set_up(browser).status_code == 201
     return browser
+
+
+@pytest.fixture(scope="session")
+def server(seeded):
+    """The whole app with its MCP server running. The SDK can start it only once per test run."""
+    with TestClient(app, base_url="http://localhost:8000") as client:
+        yield client
