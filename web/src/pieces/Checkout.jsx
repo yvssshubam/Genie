@@ -52,7 +52,7 @@ export function OrderDishes({ order, more, onLess, onMore, onAdd }) {
           <div>
             {more.slice(0, 3).map((dish) => (
               <article key={dish.id}>
-                <img src={dishPicture(dish.name)} onError={hidePicture} alt="" />
+                <img loading="lazy" src={dishPicture(dish.name)} onError={hidePicture} alt="" />
                 <p className="more-name">{splitName(dish.name).name}</p>
                 <p className="small">₹{dish.price}</p>
                 <button className="add-quiet" onClick={() => onAdd(dish)} aria-label={`Add ${dish.name}`}>

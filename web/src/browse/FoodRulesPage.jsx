@@ -15,7 +15,7 @@ export default function FoodRulesPage({ choices, user, cart, loadUser, loadCart,
       <h1 className="plain-title">Your food rules</h1>
       <YouTabs current="Food rules" />
       <RulesForm choices={choices} user={user} loadUser={loadUser} loadCart={loadCart} />
-      <ThisChat cart={cart} choices={choices} loadCart={loadCart} />
+      <ThisChat cart={cart} choices={choices} loadCart={loadCart} savedBudget={user.profile.budget} />
       <section className="plain-form plain-section">
         <h2>Claude and Cursor</h2>
         <p className="small">Order from your own AI app. You approve every order here.</p>
@@ -47,8 +47,8 @@ function RulesForm({ choices, user, loadUser, loadCart }) {
 
   const save = async (clearCart = false) => {
     await callServer('PUT', '/api/profile/food-rules', { name, ...rulesOf(rules, choices) })
-    await savePlace(rules, user.profile, clearCart)
-    await loadUser()
+    await loadUser() // "Budget for this chat" below changes with it
+    if (await savePlace(rules, user.profile, clearCart)) await loadUser()
     await loadCart()
     setIsSaved(true)
   }
@@ -78,8 +78,9 @@ function RulesForm({ choices, user, loadUser, loadCart }) {
 // Only a changed place is sent: a new city measures the delivery time from its centre again.
 async function savePlace(rules, profile, clearCart) {
   const isSame = rules.city === profile.city && rules.address === (profile.address_text ?? '')
-  if (isSame && !rules.point) return
+  if (isSame && !rules.point) return false
   await callServer('PUT', '/api/profile/location', { ...placeOf(rules, 'keep'), clear_cart: clearCart })
+  return true
 }
 
 // A new city would leave food from the old one in the cart, so the server asks first.

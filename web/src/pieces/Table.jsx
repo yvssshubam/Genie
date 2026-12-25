@@ -6,8 +6,8 @@ export default function Table({ isSet = false, ref, children }) {
   return (
     <div className="table" ref={ref}>
       <picture className="table-picture">
-        <source media="(max-width: 819px)" srcSet={isSet ? '/table/table-set.webp' : '/table/table-phone.webp'} />
-        <img src="/table/table-wide.webp" alt="" />
+        <source media="(max-width: 819px)" srcSet={isSet ? '/table/table-set.webp' : '/table/table-phone-light.webp'} />
+        <img src="/table/table-wide-light.webp" alt="" />
       </picture>
       {children}
     </div>

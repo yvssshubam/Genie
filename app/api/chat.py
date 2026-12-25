@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from app.api.visitor import CurrentUserId, check_origin
 from app.db.models import Conversation
 from app.db.session import transaction
+from app.genie.ai_state import state_now
+from app.genie.waiter import opening_labels
 from app.policy.chat_words import MAX_BUDGET, MIN_BUDGET
 from app.policy.food_rules import ALLERGENS
 from app.policy.wish_tags import WishName
@@ -79,10 +81,6 @@ def clean(text: str) -> str:
 
 
 def show(db: Session, conversation: Conversation) -> ChatPage:
-    # The AI libraries are slow to load, and /mcp never needs them. So only the chat loads them.
-    from app.genie.stream import state_now
-    from app.genie.waiter import opening_labels
-
     page = chat.show_chat(db, conversation)
     page.ai_state = state_now()
     page.ai_available = page.ai_state == "ready"
@@ -106,6 +104,8 @@ def new_chat(user_id: CurrentUserId) -> ChatPage:
 
 @router.post("")
 def send_message(body: NewMessage, user_id: CurrentUserId) -> StreamingResponse:
+    # The AI libraries are slow to load, so only a message to Genie loads them. Not /mcp, and not
+    # the chat of the first page.
     from app.genie.stream import HEADERS, stream_reply
     from app.genie.turn import start_turn
 

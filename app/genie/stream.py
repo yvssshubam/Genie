@@ -1,6 +1,6 @@
 """Sends Genie's answer to the browser while it is being written.
 
-The format is the one that useChat, of Vercel's AI SDK, reads. Pydantic AI makes it, and this file
+The format is the one that Vercel's AI SDK reads in the browser. Pydantic AI makes it, and this file
 lets through only the text. Raw tool inputs and results, and errors, never reach the browser.
 """
 
@@ -33,9 +33,9 @@ from app.genie.agent import (
     make_tools,
     models_in_order,
     preview_step,
-    usable_choices,
 )
-from app.genie.limits import AiState, ai_state, run_limits
+from app.genie.ai_state import state_now
+from app.genie.limits import run_limits
 from app.genie.lines import working_line
 from app.genie.turn import Turn, closing_words, finish_turn, with_question
 
@@ -179,10 +179,6 @@ async def say(turn: Turn, words: str) -> AsyncIterator[BaseChunk]:
     yield TextStartChunk(id="twiggy")
     yield TextDeltaChunk(id="twiggy", delta=words)
     yield TextEndChunk(id="twiggy")
-
-
-def state_now() -> AiState:
-    return ai_state(usable_choices())
 
 
 def why_no_ai() -> str | None:

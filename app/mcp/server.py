@@ -25,6 +25,8 @@ logger = logging.getLogger("twiggy.mcp")
 INSTRUCTIONS = f"""Twiggy delivers food in six Indian cities. Prices are in rupees.
 Suggest at most three dishes, and add one only after the person chooses it.
 To order: add_to_cart, then preview_order, then show the preview.
+Pass on budget_note and every sentence in tell_the_customer to the customer. The budget, the total \
+and the city are never the reason why an order is approved on the website.
 If approval.required is true, give the person approval.url and ask for no other yes: approving \
 on that page places the order. When they say it is done, call place_order to get that order.
 If it is false, wait for a clear yes, then call place_order.

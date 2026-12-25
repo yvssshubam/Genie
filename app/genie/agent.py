@@ -21,8 +21,9 @@ from pydantic_ai.settings import ModelSettings
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import AbstractToolset
 
-from app.config import AiChoice, ai_key, ai_order, ai_tool_calls
+from app.config import AiChoice, ai_key, ai_tool_calls
 from app.db.session import transaction
+from app.genie.ai_state import usable_choices
 from app.genie.find import Find, is_given, without_empty_query
 from app.genie.limits import CountedModel, goes_to_the_next
 from app.genie.lines import (
@@ -115,11 +116,6 @@ genie = Agent(deps_type=Turn, instructions=PROMPT, model_settings=SETTINGS, retr
 
 
 # The AI models
-
-
-def usable_choices() -> list[AiChoice]:
-    """The models that have a key."""
-    return [choice for choice in ai_order() if ai_key(choice.provider)]
 
 
 def make_model(choice: AiChoice) -> Model:

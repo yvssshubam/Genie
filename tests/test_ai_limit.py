@@ -20,14 +20,8 @@ from sqlalchemy import update
 from app import config
 from app.db.models import RateLimit
 from app.db.session import transaction
-from app.genie.limits import (
-    CountedModel,
-    ai_state,
-    calls_today,
-    pause_key,
-    quota_day,
-    run_limits,
-)
+from app.genie.ai_state import ai_state, calls_today, pause_key, quota_day
+from app.genie.limits import CountedModel, run_limits
 from app.services.rate_limits import read_count
 
 

@@ -28,6 +28,11 @@ class Caller(NamedTuple):
     token_id: str
     is_genie: bool  # our own chat, and not Claude, Cursor or a test
 
+    @property
+    def is_assistant(self) -> bool:
+        """Claude, Cursor or another app with a person's own key."""
+        return self.mode == "human" and not self.is_genie
+
 
 class TwiggyTokens(TokenVerifier):
     """The SDK asks this about every request, with the text after "Authorization: Bearer"."""

@@ -9,7 +9,7 @@ export function RestaurantCard({ restaurant, onOpen }) {
     <button className={isOpen ? 'restaurant' : 'restaurant is-closed'} onClick={onOpen} disabled={!isOpen}>
       <span className="restaurant-pictures">
         {pictures.slice(0, 3).map((dish) => (
-          <img key={dish} src={dishPicture(dish)} onError={hidePicture} alt="" />
+          <img key={dish} loading="lazy" src={dishPicture(dish)} onError={hidePicture} alt="" />
         ))}
         {!isOpen && <span className="closed-label">Closed now</span>}
       </span>
@@ -36,7 +36,7 @@ export function MenuDish({ dish, quantity = 0, blockedText, onAdd, onLess, onMor
         <p className="price">₹{dish.price}</p>
       </div>
       <div className="menu-dish-side">
-        <img src={dishPicture(dish.name)} onError={hidePicture} alt="" />
+        <img loading="lazy" src={dishPicture(dish.name)} onError={hidePicture} alt="" />
         {blockedText && <span className="blocked-label">{blockedText}</span>}
         {!blockedText && quantity > 0 && <Stepper quantity={quantity} onLess={onLess} onMore={onMore} />}
         {!blockedText && quantity === 0 && (
@@ -55,7 +55,7 @@ export function Cuisines({ cuisines, current, onPick }) {
     <div className="cuisines" role="group" aria-label="Cuisine">
       {cuisines.map(({ name, dish }) => (
         <button key={name} aria-pressed={name === current} onClick={() => onPick(name)}>
-          <img src={dishPicture(dish)} onError={hidePicture} alt="" />
+          <img loading="lazy" src={dishPicture(dish)} onError={hidePicture} alt="" />
           {name}
         </button>
       ))}
@@ -69,7 +69,7 @@ export function RestaurantTop({ restaurant, allergyLine, onBack }) {
     <>
       <div className="restaurant-top">
         {pictures.map((dish) => (
-          <img key={dish} src={dishPicture(dish)} onError={hidePicture} alt="" />
+          <img key={dish} loading="lazy" src={dishPicture(dish)} onError={hidePicture} alt="" />
         ))}
         <button className="white-button is-square" onClick={onBack} aria-label="Back to restaurants">
           <Icon name="back" size={21} />

@@ -9,16 +9,82 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
     />
+    <script>
+      // Runs before the code of the site is here. It chooses what to show at once, and asks the
+      // server for everything the first page needs, all at the same time. api.js takes the answers.
+      ;(() => {
+        const [, section, id] = location.pathname.split('/')
+        const isFirstPage = ['', 'chat'].includes(section)
+        const isMenu = isFirstPage || ['cuisine', 'cart'].includes(section) || (section === 'orders' && id)
+        const isCover = ['login', 'signup', 'setup'].includes(section)
+        let wasLoggedIn, isOpened // a browser can refuse to remember things
+        try {
+          wasLoggedIn = localStorage.getItem('twiggy-in')
+          isOpened = sessionStorage.getItem('twiggy-opened')
+        } catch {}
+
+        // closed: the closed menu lands on the table. table: only the table. plain: nothing yet.
+        const isClosed = isCover || (isFirstPage && !(wasLoggedIn && isOpened))
+        document.documentElement.dataset.start = isClosed ? 'closed' : isMenu ? 'table' : 'plain'
+
+        const paths = ['/api/me', '/api/choices']
+        if (wasLoggedIn) paths.push('/api/cart', '/api/orders')
+        if (wasLoggedIn && isMenu) paths.push('/api/menu', '/api/chat')
+        window.early = {}
+        for (const path of paths) {
+          window.early[path] = fetch(path)
+          window.early[path].catch(() => {}) // the one who takes the answer sees the problem
+        }
+
+        // The code of the menu, together with the first file: vite.config.js fills in the names.
+        if (!wasLoggedIn || !isMenu) return
+        for (const file of [/* menu files */]) {
+          const link = document.createElement('link')
+          link.rel = 'modulepreload'
+          link.href = file
+          document.head.append(link)
+        }
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- media: the page doesn't wait for the font -->
     <link
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
+      media="print"
+      onload="this.media = 'all'"
     />
     <title>Twiggy</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- The same as <Table> with <ClosedMenu>. React puts its own ones here when it is ready, and the
+         menu goes on landing: see opening.js. -->
+    <div id="root">
+      <div class="table first-look">
+        <picture class="table-picture">
+          <source media="(max-width: 819px)" srcset="/table/table-phone-light.webp" />
+          <img src="/table/table-wide-light.webp" alt="" />
+        </picture>
+        <main class="cover">
+          <div class="cover-page">
+            <img class="cover-picture" src="/dishes/cover.webp" fetchpriority="low" alt="" />
+            <div class="cover-body">
+              <div>
+                <h1 class="cover-title">
+                  Twiggy
+                  <svg class="leaf" style="width: 2rem; height: 2.2rem" viewBox="0 0 40 44" aria-hidden="true">
+                    <path d="M20 43C19 32 20 22 23 10" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" />
+                    <path fill="currentColor" d="M23 13C19 8 20 3 25 0c3 5 3 9-2 13z M20.5 24C13 24 8 20 7 13c8 0 13 4 13.5 11z M21 22c1-7 6-11 14-11 0 8-5 12-14 11z M19.5 36C12 37 6 34 3 27c8-1 14 2 16.5 9z M20 35c1-7 7-11 15-10-1 8-7 12-15 10z" />
+                  </svg>
+                </h1>
+                <p class="cover-note">Here comes your menu.</p>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

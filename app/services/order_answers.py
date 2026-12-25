@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field
 from app.policy.approval import REASON_IN_WORDS
 from app.services.answers import ReasonInfo
 
+ASK_ADDRESS = "Where should we deliver?"
+
 
 class OrderLine(BaseModel):
     dish_id: str
@@ -33,6 +35,9 @@ class ApprovalInfo(BaseModel):
 
 
 class PreviewAnswer(BaseModel):
+    # Only for a person's assistant, such as Claude: see assistant_words.py. An AI reads from the
+    # top, so it comes first.
+    tell_the_customer: list[str] = Field(default=[], exclude_if=lambda words: not words)
     confirmation_id: str
     restaurant_id: str
     restaurant_name: str
@@ -40,7 +45,7 @@ class PreviewAnswer(BaseModel):
     items: list[OrderLine]
     total: int  # whole rupees
     eta_minutes: int
-    deliver_to: str  # such as "Home, Pune"
+    deliver_to: str  # a label such as "Home, Pune". The approval page shows it too
     notes: list[str]  # tell the person all of these
     question: str | None  # the person must answer this on the approval page first
     approval: ApprovalInfo

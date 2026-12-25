@@ -14,7 +14,7 @@ from app.policy.ranking import Option
 from app.policy.restaurant_text import clean_name
 from app.policy.safety import base_name
 from app.services.cart_rows import lock_cart
-from app.services.menu_pages import dishes_that_fit
+from app.services.menu_pages import dishes_that_fit, within_budget
 from app.services.orders import save_order
 
 LIKED = ("Masala Dosa", "Kadai Paneer")  # when they fit. Else the best rated dishes
@@ -23,7 +23,7 @@ NO_ADDRESS = "Sample address"
 
 
 def add_sample_orders(db: Session, profile: Profile) -> None:
-    dishes = pick_dishes(dishes_that_fit(db, profile))
+    dishes = pick_dishes(within_budget(profile, dishes_that_fit(db, profile)))
     if not dishes:
         return
     cart = lock_cart(db, profile.user_id)

@@ -71,8 +71,16 @@ def test_every_bookmark_has_a_dish_and_no_cuisine_is_missing(seeded, rules):
         assert page["best"]["restaurant"]["cuisine"] == cuisine
         assert page["best"]["dish_id"] in {one["dish_id"] for one in can_order}
         names = [dish["name"] for dish in page["dishes"]]
-        assert len(names) == len(set(names)) <= 4
+        assert len(names) == len(set(names))
         assert base_name(page["best"]["name"]) not in names
+        # All of them, each with its true lowest price.
+        everything = [one for one in can_order if one["cuisine"] == cuisine]
+        assert {*names, base_name(page["best"]["name"])} == {
+            base_name(one["name"]) for one in everything
+        }
+        for dish in page["dishes"]:
+            prices = [one["price"] for one in everything if base_name(one["name"]) == dish["name"]]
+            assert dish["from_price"] == min(prices)
 
 
 def test_the_best_dish_is_the_one_that_the_search_finds_first(seeded):
@@ -93,12 +101,20 @@ def test_an_allergy_said_in_the_chat_counts_too(seeded):
         assert "dairy" not in cuisine_page(browser, cuisine)["best"]["allergens"]
 
 
-def test_the_usual_budget_counts_like_in_the_chat(seeded):
-    browser = visitor(budget=150)
-    page = first_page(browser)
-    assert page["dishes"] and all(dish["from_price"] <= 150 for dish in page["dishes"])
-    for cuisine in page["cuisines"]:
-        assert cuisine_page(browser, cuisine)["best"]["price"] <= 150
+def test_the_first_page_keeps_to_the_usual_budget(seeded):
+    dishes = first_page(visitor(budget=150))["dishes"]
+    assert dishes and all(dish["from_price"] <= 150 for dish in dishes)
+
+
+@pytest.mark.parametrize("budget", [150, 1])
+def test_the_budget_never_hides_a_bookmark_or_a_dish_behind_it(seeded, budget):
+    small, none = visitor(budget=budget), visitor()
+    cuisines = first_page(none)["cuisines"]
+    assert first_page(small)["cuisines"] == cuisines
+    for cuisine in cuisines:
+        page = cuisine_page(small, cuisine)
+        assert page == cuisine_page(none, cuisine)
+        assert "budget" not in str(page).lower()
 
 
 def test_a_dish_that_nobody_can_order_now_is_never_shown(seeded):

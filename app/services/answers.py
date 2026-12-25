@@ -4,7 +4,7 @@ Every text from a restaurant is cleaned here, in one place. A description has no
 so it can't be returned by accident.
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.db.models import Restaurant
 from app.policy.food_rules import ALLERGENS
@@ -77,6 +77,8 @@ class NoMatch(BaseModel):
 
 
 class SearchAnswer(BaseModel):
+    # Only for a person's assistant, such as Claude, and only when a shown dish is above the budget.
+    budget_note: str | None = Field(default=None, exclude_if=lambda note: note is None)
     city: str
     in_your_city: bool
     city_note: str | None  # set when this is not the person's own city

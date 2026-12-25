@@ -1,3 +1,4 @@
+import { land } from '../opening.js'
 import Icon, { Leaf } from './Icon.jsx'
 
 // The closed menu. Sign up, log in, and food rules all sit on it: pass your form as `children`.
@@ -15,9 +16,9 @@ export default function Cover({ title, note, corner, onBrowse, children }) {
           </button>
         )}
       </header>
-      <main className="cover">
+      <main className="cover" ref={land}>
         <div className="cover-page">
-          <img className="cover-picture" src="/dishes/hero-tall.webp" alt="" />
+          <img className="cover-picture" src="/dishes/cover.webp" alt="" />
           <div className="cover-body">
             <div>
               <h1 className="cover-title">
@@ -30,5 +31,32 @@ export default function Cover({ title, note, corner, onBrowse, children }) {
         </div>
       </main>
     </>
+  )
+}
+
+// The menu before it opens: while the dishes are on their way, or when they didn't come. index.html
+// has the same one, for the time before this code is here: change both together.
+export function ClosedMenu({ problem, onRetry }) {
+  return (
+    <main className="cover" ref={land}>
+      <div className="cover-page">
+        <img className="cover-picture" src="/dishes/cover.webp" alt="" />
+        <div className="cover-body">
+          <div>
+            <h1 className="cover-title">
+              Twiggy <Leaf size={32} />
+            </h1>
+            <p className="cover-note" role="status">
+              {problem ? problem.message : 'Here comes your menu.'}
+            </p>
+          </div>
+          {problem && (
+            <button className="main-button" onClick={onRetry}>
+              Try again
+            </button>
+          )}
+        </div>
+      </div>
+    </main>
   )
 }

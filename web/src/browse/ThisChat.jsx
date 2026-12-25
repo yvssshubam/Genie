@@ -6,7 +6,8 @@ import ChatAllergies, { afterRemoving } from './ChatAllergies.jsx'
 import { Problem } from './PlainPage.jsx'
 
 // What counts only in the open chat: its budget, and allergies that were said in it.
-export default function ThisChat({ cart, choices, loadCart }) {
+// A new `savedBudget` counts for this chat too, so the chat is read again.
+export default function ThisChat({ cart, choices, loadCart, savedBudget }) {
   const [chat, setChat] = useState(null)
   const [budget, setBudget] = useState('')
   const [said, setSaid] = useState('')
@@ -14,11 +15,11 @@ export default function ThisChat({ cart, choices, loadCart }) {
 
   const show = (newChat) => {
     setChat(newChat)
-    setBudget(newChat.is_chat_budget ? String(newChat.budget) : '')
+    setBudget(String(newChat.budget ?? ''))
   }
   useEffect(() => {
     callServer('GET', '/api/chat').then(show).catch(() => {})
-  }, [])
+  }, [savedBudget])
 
   async function saveBudget(amount) {
     show(await callServer('POST', '/api/chat/budget', { conversation_id: chat.conversation_id, amount }))
@@ -51,7 +52,6 @@ export default function ThisChat({ cart, choices, loadCart }) {
           min="10"
           max="100000"
           required
-          placeholder={chat.budget ? String(chat.budget) : ''}
           value={budget}
           onChange={setBudget}
         />

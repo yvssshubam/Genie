@@ -10,6 +10,12 @@
 /* a question with a second sentence reads better in full lines */
 .talk-question h1 { text-wrap: pretty; }
 
+/* index.html, before the code is here: see the script there */
+[data-start='table'] .first-look .cover, [data-start='plain'] .first-look { display: none; }
+
+/* the colour of the picture, until it is here */
+.cover-picture { background: #35452f; }
+
 /* checkout: a form or a problem in the place of the total */
 .order-form { gap: 1rem; }
 .blocked-line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }

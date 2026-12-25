@@ -4,7 +4,8 @@ import { useForm } from '../cover/useForm.js'
 import { goTo } from '../navigation.js'
 import { Field } from '../pieces/FoodRules.jsx'
 import Icon, { Leaf } from '../pieces/Icon.jsx'
-import { OfflinePage, Problem } from './PlainPage.jsx'
+import { OfflinePage } from '../pieces/SmallPages.jsx'
+import { Problem } from './PlainPage.jsx'
 
 // For orders from Claude or Cursor. Opening this page approves nothing: only the button is a yes.
 export default function Approve({ previewId, loadUser, loadCart, loadOrders }) {
@@ -72,11 +73,14 @@ function Order({ preview }) {
           <span>₹{item.line_total}</span>
         </p>
       ))}
+      {/* The same label that Claude or Cursor says, and the address, which they never get. */}
       {preview.address_text && (
         <p className="fact">
           <Icon name="pin" size={21} />{' '}
           <span>
-            {preview.address_text}, {preview.city}
+            <b>{preview.deliver_to}</b>
+            <br />
+            {preview.address_text}
           </span>
         </p>
       )}

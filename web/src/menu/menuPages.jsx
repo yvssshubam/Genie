@@ -23,6 +23,16 @@ export function dishForThePage(dish, restaurant = dish.restaurant) {
   }
 }
 
+// Nothing within the budget, but there is more behind the bookmarks.
+function LookAround() {
+  return (
+    <div className="empty-order">
+      <h1 className="page-title">Take a look around</h1>
+      <p>Open a bookmark on the side, or tell me what you feel like.</p>
+    </div>
+  )
+}
+
 function NothingFits() {
   return (
     <div className="empty-order">
@@ -59,6 +69,8 @@ export function firstPages({ first, name, foodRules, address, onAdd, onAsk, onNe
           dishes={dishes}
           onAsk={onAsk}
         />
+      ) : first.cuisines.length > 0 ? (
+        <LookAround />
       ) : (
         <NothingFits />
       ),

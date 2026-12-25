@@ -9,6 +9,7 @@
 // How it works: 1. copy the page you see now. 2. let React show the new page. 3. put the copy on top and turn it away.
 import { flushSync } from 'react-dom'
 
+const OPENING_MS = 800 // the cover. The other pages have their own times
 const FOLD_SPACE = 40 // how far the page travels past the fold, so that it is really gone
 
 const isPhone = () => window.matchMedia('(max-width: 819px)').matches
@@ -22,7 +23,7 @@ export function turnPage(table, change, direction = 'next') {
   if (!old || !menu || wantsNoMotion()) return
   if (isPhone()) {
     const curl = startCurl(table, menu, old, direction)
-    curl.moveTo(curl.end, old.isCover ? 1050 : 820, easeInOut)
+    curl.moveTo(curl.end, old.isCover ? OPENING_MS : 820, easeInOut)
   } else {
     flipPage(table, menu, old)
   }
@@ -116,6 +117,7 @@ function addCopy(part, old, style = {}) {
   wrapper.className = `turning-copy ${old.className}`
   Object.assign(wrapper.style, { paddingBottom: old.paddingBottom }, style)
   const node = old.node.cloneNode(true)
+  for (const picture of node.querySelectorAll('img')) picture.loading = 'eager' // it is here already
   wrapper.append(node)
   part.append(wrapper)
   const scrollers = [node, ...node.querySelectorAll('.page')]
@@ -150,7 +152,7 @@ function coverTable(table, box) {
 function flipPage(table, menu, old) {
   const box = boxInside(table, menu.querySelector('.pages'))
   const layer = coverTable(table, box)
-  const timing = { duration: old.isCover ? 1250 : 900, easing: 'cubic-bezier(.45, .1, .35, 1)', fill: 'both' }
+  const timing = { duration: old.isCover ? OPENING_MS : 900, easing: 'cubic-bezier(.45, .1, .35, 1)', fill: 'both' }
 
   const sheet = addLayer(layer, 'turning-sheet')
   const front = addLayer(sheet, 'turning-part')
@@ -201,7 +203,7 @@ function startCurl(table, menu, old, direction) {
 
   if (old.isCover) {
     const pages = boxInside(table, menu.querySelector('.pages'))
-    menu.animate([{ transform: `translateX(${box.left - pages.left}px)` }, { transform: 'none' }], { duration: 900, easing: 'ease-in-out' })
+    menu.animate([{ transform: `translateX(${box.left - pages.left}px)` }, { transform: 'none' }], { duration: OPENING_MS, easing: 'ease-in-out' })
   }
 
   const start = isBack ? -FOLD_SPACE : width

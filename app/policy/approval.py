@@ -24,6 +24,12 @@ def approval_reasons(total: int, budget: int | None) -> list[str]:
     return reasons
 
 
+def above_saved_budget(total: int, budget: int | None) -> str | None:
+    if budget is None or total <= budget:
+        return None
+    return f"₹{total:,} is ₹{total - budget:,} above the saved budget of ₹{budget:,}."
+
+
 def needs_a_person(mode: ApprovalMode, reasons: list[str]) -> bool:
     """The only place that treats test tokens differently.
 

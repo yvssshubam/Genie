@@ -53,6 +53,7 @@ class ChatState(BaseModel):
     )
     budget_asked: bool = False  # "keep to your usual budget?" is asked once in a chat
     budget_open: bool = False  # our last message asked it, so "500" alone is an answer
+    budget_changes: int = 0  # how often a box on a page changed it: see save_state()
     choices: list[Choice] = []  # the buttons under the last message
     last_search: dict | None = None  # its inputs, for "not these" and "less spicy"
     picks_are: str = "dishes"  # what the last search showed: see app/policy/picks.py
@@ -77,12 +78,16 @@ class ChatState(BaseModel):
     genie_only: list[str] = []
 
 
+BUDGET_FIELDS = {"budget", "budget_is_wish", "budget_asked", "budget_open", "budget_changes"}
+
+
 def after_order(state: ChatState) -> ChatState:
     """What is left when an order is placed. The wishes were for that order. Allergies are not
     in here at all: they are saved on the cart, and stay."""
     return ChatState(
         budget=None if state.budget_is_wish else state.budget,
         budget_asked=state.budget_asked,
+        budget_changes=state.budget_changes,
         low_ratings_said=state.low_ratings_said,
         allergies_to_ask=state.allergies_to_ask,
         allergies_asked=state.allergies_asked,
@@ -96,9 +101,13 @@ def read_state(conversation: Conversation) -> ChatState:
 
 def save_state(db: Session, conversation: Conversation, state: ChatState) -> None:
     """`state` can be as old as the start of Genie's answer, and Claude can give an allergy
-    meanwhile. So `genie_only` stays as it is in the database."""
+    meanwhile. So `genie_only` stays as it is in the database. So does a budget that the person
+    changed on a page since then."""
     now = lock_state(db, conversation)
-    conversation.state = state.model_dump() | {"genie_only": now.genie_only}
+    keep = {"genie_only"}
+    if now.budget_changes > state.budget_changes:
+        keep |= BUDGET_FIELDS
+    conversation.state = state.model_dump() | now.model_dump(include=keep)
     db.flush()
 
 

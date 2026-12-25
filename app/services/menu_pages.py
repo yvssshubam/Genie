@@ -19,7 +19,6 @@ from app.services.search import allergy_note, load_options
 from app.services.usuals import Usuals, find_usuals
 
 DISHES_ON_THE_FIRST_PAGE = 6
-DISHES_UNDER_THE_BEST = 4
 
 
 class DishToAskFor(BaseModel):
@@ -31,7 +30,7 @@ class DishToAskFor(BaseModel):
 
 class FirstPage(BaseModel):
     dishes: list[DishToAskFor]
-    cuisines: list[str]  # only those with at least one dish for this person
+    cuisines: list[str]  # those with at least one dish for this person, whatever it costs
     open_restaurants: int
     usuals: Usuals | None  # None: no delivered order yet
 
@@ -44,20 +43,22 @@ class CuisinePage(BaseModel):
 
 def first_page(db: Session, profile: Profile) -> FirstPage:
     ranked = dishes_that_fit(db, profile)
+    has_a_dish = {option.restaurant.cuisine for option in ranked}
     by_cuisine: dict[str, list[Option]] = {}
-    for option in ranked:
+    for option in within_budget(profile, ranked):
         if option.restaurant.cuisine in CUISINES:
             by_cuisine.setdefault(option.restaurant.cuisine, []).append(option)
     is_open = select(func.count()).select_from(Restaurant).filter_by(is_open=True)
     return FirstPage(
         dishes=by_turns(list(by_cuisine.values()))[:DISHES_ON_THE_FIRST_PAGE],
-        cuisines=[name for name in CUISINES if name in by_cuisine],
+        cuisines=[name for name in CUISINES if name in has_a_dish],
         open_restaurants=db.scalar(is_open.filter_by(city=profile.city)),
         usuals=find_usuals(db, profile),
     )
 
 
 def cuisine_page(db: Session, profile: Profile, cuisine: str) -> CuisinePage:
+    """Everything of this cuisine that they can order. The budget hides nothing here."""
     ranked = dishes_that_fit(db, profile, Restaurant.cuisine == cuisine)
     if not ranked:
         return CuisinePage(best=None, dishes=[], note=None)
@@ -65,16 +66,20 @@ def cuisine_page(db: Session, profile: Profile, cuisine: str) -> CuisinePage:
     others = [option for option in ranked if base_name(option.dish.name) != best]
     return CuisinePage(
         best=show_dish_with_restaurant(ranked[0]),
-        dishes=names_with_prices(others)[:DISHES_UNDER_THE_BEST],
+        dishes=names_with_prices(others),
         note=allergy_note(ranked),
     )
 
 
 def dishes_that_fit(db: Session, profile: Profile, *conditions: object) -> list[Option]:
-    """The best first. Like a rough wish in the chat, they keep to the usual budget."""
+    """All dishes that they can order now, the best first."""
     options = load_options(db, profile, Restaurant.city == profile.city, *conditions)
-    orderable = [option for option in options if can_order(option)]
-    return rank(matching(orderable, Wishes(max_price=profile.budget)))
+    return rank([option for option in options if can_order(option)])
+
+
+def within_budget(profile: Profile, options: list[Option]) -> list[Option]:
+    """What we suggest ourselves keeps to the usual budget, like a rough wish in the chat."""
+    return matching(options, Wishes(max_price=profile.budget))
 
 
 def names_with_prices(ranked: list[Option]) -> list[DishToAskFor]:

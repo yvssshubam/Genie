@@ -26,7 +26,7 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Restaurants and dishes in the database | working, also on the live site |
 | Sign up, log in, profile setup, food rules and delivery place | working, also on the live site |
 | Safety rules: is this dish allowed for this person? | working; menus and search use them |
-| The open menu: first page, a bookmark for each cuisine, page turning, and an Add button on every dish that fits | working on a local computer |
+| The open menu: it opens like a book, with a first page within your budget, a bookmark for every cuisine that has a dish for you, and an Add button on every dish that fits | working on a local computer |
 | "Try the demo": a new sample guest for each visitor, with food rules you can change | working on a local computer |
 | "Your usual", from your own delivered orders. The demo's past orders are samples that we made | working on a local computer |
 | Speaking instead of typing, where the browser can do it. A spoken yes never places an order | working on a local computer, tested with a pretend microphone |

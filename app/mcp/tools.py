@@ -17,6 +17,7 @@ from app.policy.safety import not_covered
 from app.policy.wishes import Wishes
 from app.services import cart, orders, previews, search
 from app.services.answers import CartAnswer, MenuAnswer, SearchAnswer
+from app.services.assistant_words import for_an_assistant, search_budget_note
 from app.services.order_answers import OrderAnswer, PlacedOrder, PreviewAnswer
 from app.services.profiles import require_profile
 
@@ -91,6 +92,8 @@ def search_restaurants(
     person asks for everything. get_menu shows all dishes of one restaurant.
     When nothing was found, no_match says why: do what its next_step says.
     Say it once when a restaurant has low_rating true.
+    budget_note says that shown dishes cost more than the customer's saved budget: you must pass it
+    on to the customer when you show the dishes.
     """
     wishes = Wishes(
         query=query,
@@ -104,8 +107,12 @@ def search_restaurants(
         exclude_dish_ids=tuple(exclude_dish_ids),
     )
     with transaction() as db:
-        profile = require_profile(db, current_caller().user_id)
-        return search.search_restaurants(db, profile, wishes, city, restaurant_name, veg_only)
+        caller = current_caller()
+        profile = require_profile(db, caller.user_id)
+        answer = search.search_restaurants(db, profile, wishes, city, restaurant_name, veg_only)
+        if caller.is_assistant:
+            answer.budget_note = search_budget_note(answer, profile.budget)
+        return answer
 
 
 def get_menu(
@@ -185,14 +192,21 @@ def view_cart() -> CartAnswer:
 def preview_order() -> PreviewAnswer:
     """Shows exactly what would be ordered, and returns a confirmation_id. It orders nothing.
 
-    Show the person the items, total, time, place and every note. If approval.required is true,
-    give them approval.url. Approving there places the order, so don't ask for a second yes;
-    you can't approve for them. The id stops working after 10 minutes and after any change to
-    the cart.
+    You must pass on every sentence in tell_the_customer to the customer, in that order and each
+    on its own. When the total is above the saved budget, the budget note comes first. The budget,
+    the total and the city are never the reason why an order is approved on the website.
+    Then show the items, total, time, place and every note. deliver_to is a short name for the
+    place; the approval page shows it with the full address.
+    If approval.required is true, give them approval.url. Approving there places the order, so
+    don't ask for a second yes; you can't approve for them. The id stops working after 10 minutes
+    and after any change to the cart.
     """
     caller = current_caller()
     with transaction() as db:
-        return previews.preview_order(db, caller.user_id, caller.mode)
+        preview = previews.preview_order(db, caller.user_id, caller.mode)
+        if caller.is_assistant:
+            return for_an_assistant(preview, require_profile(db, caller.user_id).budget)
+        return preview
 
 
 def with_link[AnyOrder: OrderAnswer](order: AnyOrder, mode: ApprovalMode) -> AnyOrder:

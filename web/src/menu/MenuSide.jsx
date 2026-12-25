@@ -17,7 +17,7 @@ import { checkoutPages } from './CheckoutPages.jsx'
 import { cuisinePages, dishPages, emptyCartPages, firstPages } from './menuPages.jsx'
 import StatusPage from './StatusPage.jsx'
 import { useCheckout } from './useCheckout.js'
-import { useTwiggy } from './useTwiggy.js'
+import { loadTalk, useTwiggy } from './useTwiggy.js'
 import { changesOf, cuisinePath, SHORT_WISHES, WISHES } from './words.js'
 
 const NEW_ORDER = 'Start a new order'
@@ -359,6 +359,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
 
   function type(newWords) {
     if (voice.isListening) voice.cancel() // the person corrects what was heard
+    loadTalk().catch(() => {}) // it will be needed in a moment. say() sees a problem
     setWords(newWords)
     if (!newWords) setIsSpoken(false)
   }

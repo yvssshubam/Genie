@@ -379,7 +379,7 @@ def test_claude_does_not_use_the_budget_of_the_chat(server, play):
     chat.say("up to 500 is fine")
     key = chat.browser.post("/api/keys").json()["key"]
     preview = Assistant(server, key).preview(DOSA)
-    assert [reason["code"] for reason in preview["approval"]["reasons"]] == ["OVER_BUDGET"]
+    assert preview["tell_the_customer"][0] == "₹343 is ₹43 above the saved budget of ₹300."
 
 
 def test_the_usual_budget_is_kept_and_asked_about_once(server, play):

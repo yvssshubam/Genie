@@ -2,8 +2,9 @@ import Icon from './Icon.jsx'
 import { dishPicture, hidePicture } from './dishPicture.js'
 import { splitName } from './splitName.js'
 
-function Picture({ dish, className }) {
-  return <img className={className} src={dishPicture(dish.name)} onError={hidePicture} alt="" />
+// `isLater`: loaded when it comes into view, such as on a page that is not open yet.
+function Picture({ dish, className, isLater }) {
+  return <img className={className} loading={isLater ? 'lazy' : undefined} src={dishPicture(dish.name)} onError={hidePicture} alt="" />
 }
 
 export function Facts({ dish }) {
@@ -75,7 +76,7 @@ export function AskDishes({ dishes, onAsk }) {
     <div className="ask-dishes">
       {dishes.map((dish) => (
         <button key={dish.name} className="ask-dish" onClick={() => onAsk(dish.name)} aria-label={`Find ${dish.name}`}>
-          <Picture dish={dish} />
+          <Picture dish={dish} isLater />
           <span className="ask-dish-name">{dish.name}</span>
           <span className="small">from ₹{dish.fromPrice}</span>
         </button>

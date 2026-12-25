@@ -19,11 +19,13 @@ from app.policy.ranking import Option
 from app.policy.restaurant_text import clean_name
 from app.policy.safety import Status, plain
 from app.services.answers import ReasonInfo, show_blocked_dish
+from app.services.assistant_words import for_an_assistant
 from app.services.cart_rows import find_cart, load_quantities, lock_cart
 from app.services.chat_rows import move_preview
 from app.services.errors import AppError
 from app.services.no_match import can_order
 from app.services.order_answers import (
+    ASK_ADDRESS,
     ApprovalInfo,
     PreviewAnswer,
     PreviewLine,
@@ -35,7 +37,6 @@ from app.services.search import allergy_note, city_note, load_options, why_block
 
 PREVIEW_LIFETIME = timedelta(minutes=10)
 ApprovalMethod = Literal["page", "button", "typed"]
-ASK_ADDRESS = "Where should we deliver?"
 PREVIEW_AGAIN = "Make a new preview, show it to the person, and ask again."
 
 
@@ -251,21 +252,32 @@ def check_approval(db: Session, preview: Preview, mode: ApprovalMode) -> None:
         return
     if mode == "human" and db.get(Approval, preview.id):
         return
+    if mode == "human":
+        budget = require_profile(db, preview.user_id).budget
+        answer = for_an_assistant(show_preview(preview, mode), budget)
+        raise AppError(
+            403,
+            "APPROVAL_REQUIRED",
+            "This order isn't approved yet.",
+            tell_the_customer=answer.tell_the_customer,
+            reasons=[],
+            approval_url=answer.approval.url,
+            expires_at=preview.expires_at.isoformat(),
+            next_step=(
+                "Tell the customer every sentence in tell_the_customer, and ask them to open "
+                "approval_url. Approving there places the order. When they say it is done, call "
+                "place_order again to get it. Don't ask for another yes."
+            ),
+        )
     reasons = show_approval_reasons(preview.approval_reasons)
-    is_human = mode == "human"
     raise AppError(
         403,
         "APPROVAL_REQUIRED",
         " ".join(["A person must approve this order.", *(reason.message for reason in reasons)]),
         reasons=[reason.model_dump() for reason in reasons],
-        approval_url=approval_url(str(preview.id)) if is_human else None,
+        approval_url=None,
         expires_at=preview.expires_at.isoformat(),
-        next_step=(
-            "Ask the person to open approval_url. Approving there places the order. When they say "
-            "it is done, call place_order again to get it. Don't ask for another yes."
-            if is_human
-            else "A test token can't finish this order. Make the order smaller."
-        ),
+        next_step="A test token can't finish this order. Make the order smaller.",
     )
 
 

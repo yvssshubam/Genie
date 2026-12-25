@@ -17,7 +17,7 @@ from app.db.models import Profile, User
 from app.db.session import transaction
 from app.policy.food_rules import ALLERGENS, DIETS, WEBSITE_DIETS
 from app.policy.location import CITY_POINTS
-from app.services import profiles
+from app.services import chat, profiles
 from app.services.sample_orders import add_sample_orders
 
 router = APIRouter(prefix="/api", dependencies=[Depends(check_origin)])
@@ -176,7 +176,7 @@ def set_up_profile(body: Setup, user_id: CurrentUserId) -> dict:
 @router.put("/profile/food-rules")
 def save_food_rules(body: FoodRules, user_id: CurrentUserId) -> dict:
     with transaction() as db:
-        profile = profiles.save_food_rules(db, user_id, **body.model_dump(exclude={"name"}))
+        profile = chat.save_food_rules(db, user_id, **body.model_dump(exclude={"name"}))
         profiles.save_name(db, user_id, body.name)
     return show_profile(profile)
 

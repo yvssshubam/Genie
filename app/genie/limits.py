@@ -5,10 +5,9 @@ Every AI model is wrapped in CountedModel. There is no other way to an AI in thi
 """
 
 import logging
-from collections.abc import AsyncGenerator, Callable, Iterable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime, timedelta, timezone
-from typing import Literal
+from datetime import timedelta
 
 from anyio import to_thread
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, ModelRequestTimeout
@@ -16,28 +15,16 @@ from pydantic_ai.models import Model
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.usage import UsageLimits
 
-from app.config import AiChoice, ai_stop_percent, ai_tool_calls
+from app.config import AiChoice, ai_tool_calls
+from app.genie.ai_state import day_key, is_resting, pause_key, stop_at
 from app.services.errors import TooManyTries
 from app.services.rate_limits import (
     count_try,
-    hash_key,
-    is_in_window,
     raise_count,
-    read_count,
     start_window,
 )
 
 logger = logging.getLogger("twiggy.genie")
-
-# Google's day starts at midnight in California: 1:30 PM in India in winter. In summer it is one
-# hour earlier there, which only makes our new day start an hour late.
-CALIFORNIA = timezone(timedelta(hours=-8))
-
-# How long an AI rests after it was busy. It is saved in the database, for all copies of the app.
-PAUSE = timedelta(minutes=1)
-
-# "busy": at least one AI is only resting. "used_up": all have reached their daily stop.
-AiState = Literal["ready", "busy", "used_up", "no_key"]
 
 
 class QuotaUsedUp(ModelAPIError):
@@ -48,22 +35,6 @@ class AiIsResting(ModelAPIError):
     """It was busy less than a minute ago, so we don't ask it. The next model gets the call."""
 
 
-def quota_day(now: datetime) -> str:
-    return now.astimezone(CALIFORNIA).date().isoformat()
-
-
-def day_key(choice: AiChoice) -> str:
-    return hash_key("ai", choice.model, quota_day(datetime.now(UTC)))
-
-
-def pause_key(choice: AiChoice) -> str:
-    return hash_key("ai-pause", choice.model)
-
-
-def stop_at(choice: AiChoice) -> int:
-    return choice.daily_limit * ai_stop_percent() // 100
-
-
 def count_ai_call(choice: AiChoice) -> None:
     """The one gate in front of every AI call. It counts first, then lets the call go or not."""
     if is_resting(choice):
@@ -72,27 +43,6 @@ def count_ai_call(choice: AiChoice) -> None:
         count_try(day_key(choice), stop_at(choice), timedelta(days=2))
     except TooManyTries:
         raise QuotaUsedUp(choice.model, "our daily stop is reached") from None
-
-
-def calls_today(choice: AiChoice) -> int:
-    return read_count(day_key(choice))
-
-
-def is_resting(choice: AiChoice) -> bool:
-    return is_in_window(pause_key(choice), PAUSE)
-
-
-def ai_state(choices: Iterable[AiChoice]) -> AiState:
-    """Can any of these models answer now? `choices` are the ones that have a key."""
-    state = "no_key"
-    for choice in choices:
-        if calls_today(choice) >= stop_at(choice):
-            state = "busy" if state == "busy" else "used_up"
-        elif is_resting(choice):
-            state = "busy"
-        else:
-            return "ready"
-    return state
 
 
 def is_daily_limit(error: ModelHTTPError) -> bool:

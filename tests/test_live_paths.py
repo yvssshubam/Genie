@@ -1,12 +1,17 @@
 """The website, /healthz and /mcp must all work from one app."""
 
+import json
+import subprocess
+import sys
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 
 from app.db import session
 from app.main import add_website
-from tests.helpers import Assistant, eval_token
+from tests.helpers import Assistant, eval_token, new_email
 
 
 def test_healthz(server):
@@ -29,6 +34,35 @@ def test_readyz_says_when_the_database_is_away(server, monkeypatch):
     assert response.status_code == 503
     assert response.json() == {"status": "database not ready"}
     assert server.get("/healthz").status_code == 200
+
+
+FIRST_PAGE = """
+import json, sys
+from fastapi.testclient import TestClient
+from app.main import app
+
+browser = TestClient(app, base_url="https://localhost:8000")
+browser.headers["Origin"] = "http://localhost:5173"
+browser.post("/api/signup", json={"email": sys.argv[1], "password": "a long password 1"})
+rules = {"name": "Asha", "diet": "veg", "city": "Bengaluru"}
+browser.post("/api/profile/setup", json=rules)
+paths = ["/api/choices", "/api/me", "/api/menu", "/api/chat", "/api/cart", "/api/orders"]
+answers = [browser.get(path).status_code for path in paths]
+slow = [name for name in ("pydantic_ai", "google.genai", "groq") if name in sys.modules]
+print(json.dumps([answers, slow]))
+"""
+
+
+def test_the_first_page_loads_no_ai_library(seeded):
+    """They take more than a second. A new copy of the app loads them for the first message only."""
+    done = subprocess.run(
+        [sys.executable, "-c", FIRST_PAGE, new_email()],
+        cwd=Path(__file__).parent.parent,
+        capture_output=True,
+        text=True,
+    )
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == [[200] * 6, []]
 
 
 def test_connections_work_with_a_pooled_address(seeded):

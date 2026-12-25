@@ -45,12 +45,18 @@ from app.policy.food_rules import ALLERGENS
 from app.policy.wish_tags import WishName, wish_tags, without_wish
 from app.services import cart
 from app.services.answers import CartAnswer, CartLine
-from app.services.chat import above_budget, current_budget, require_chat, say_yes
+from app.services.chat import (
+    above_budget,
+    current_budget,
+    order_question,
+    require_chat,
+    say_yes,
+)
 from app.services.chat_rows import add_message, last_messages
 from app.services.chat_state import ChatState, Choice, read_state, save_state
 from app.services.errors import AppError
 from app.services.orders import status_of
-from app.services.previews import ASK_ADDRESS, preview_order
+from app.services.previews import preview_order
 from app.services.profiles import require_profile
 from app.services.tokens import create_token, end_token
 
@@ -422,11 +428,7 @@ def closing_words(turn: Turn) -> str:
         words = [] if question else ["Here is your order."]
         if turn.budget and total > turn.budget:
             words.append(above_budget(turn.budget))
-        # A missing address is asked here only. The card has just the box for it. An address typed
-        # in the chat would go to the AI, so we say where to type it.
-        if question == ASK_ADDRESS:
-            question += " Please type it in the box below."
-        words.append(question or f"Shall I place it for ₹{total}?")
+        words.append(order_question(question, total))
         return "\n".join([*turn.notes, *turn.swapped, " ".join(words)])
     words = list(turn.swapped)
     if finds := finds_to_show(turn):

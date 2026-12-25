@@ -1,36 +1,63 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { callServer } from './api.js'
-import Approve from './browse/Approve.jsx'
-import FoodRulesPage, { AddressPage } from './browse/FoodRulesPage.jsx'
-import Keys from './browse/Keys.jsx'
-import OrdersPage from './browse/OrdersPage.jsx'
-import PlainPage, { Message, OfflinePage } from './browse/PlainPage.jsx'
-import Restaurant from './browse/Restaurant.jsx'
-import Restaurants from './browse/Restaurants.jsx'
-import AskName from './cover/AskName.jsx'
-import LogIn from './cover/LogIn.jsx'
-import SetUp from './cover/SetUp.jsx'
-import SignUp from './cover/SignUp.jsx'
-import MenuSide from './menu/MenuSide.jsx'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { callServer, within } from './api.js'
 import { goTo, usePath } from './navigation.js'
+import { hasLanded, landAgain, rememberLogin, rememberOpened, startsClosed } from './opening.js'
 import { minutesLeft } from './orderStatus.js'
+import { ClosedMenu } from './pieces/Cover.jsx'
+import { dishPicture } from './pieces/dishPicture.js'
 import { turnPage } from './pieces/pageTurn.js'
+import { Message, OfflinePage } from './pieces/SmallPages.jsx'
 import Table from './pieces/Table.jsx'
+import { isWide } from './useIsWide.js'
 import { useLiveOrders } from './useOrders.js'
+
+// The code comes in four parts: this one, the menu with the chat, the covers and the plain pages.
+// The browser loads a part when its first page is opened.
+const loadMenu = () => import('./menu/MenuSide.jsx')
+const loadCovers = () => import('./cover/index.js')
+const loadPlain = () => import('./browse/index.js')
+const pageOf = (load, name) => lazy(async () => ({ default: (await load())[name] }))
+
+const [AskName, LogIn, SetUp, SignUp] = ['AskName', 'LogIn', 'SetUp', 'SignUp'].map((name) => pageOf(loadCovers, name))
+const [Approve, FoodRulesPage, AddressPage, Keys] = ['Approve', 'FoodRulesPage', 'AddressPage', 'Keys'].map(
+  (name) => pageOf(loadPlain, name),
+)
+const [OrdersPage, PlainPage, Restaurant, Restaurants] = ['OrdersPage', 'PlainPage', 'Restaurant', 'Restaurants'].map(
+  (name) => pageOf(loadPlain, name),
+)
+
+// The part that this visit starts with is loaded while the server still answers.
+if (window.early?.['/api/menu']) loadMenu().catch(() => {})
+else if (startsClosed) loadCovers().catch(() => {})
+
+const PATIENCE = 15_000 // milliseconds for the first answers. A server that slept needs some seconds
 
 async function fetchUser() {
   try {
-    return await callServer('GET', '/api/me')
+    const user = await callServer('GET', '/api/me')
+    rememberLogin(true)
+    return user
   } catch (error) {
-    if (error.code === 'NOT_LOGGED_IN') return null
-    throw error
+    if (error.code !== 'NOT_LOGGED_IN') throw error
+    rememberLogin(false)
+    return null
   }
 }
 
-// The first page and the saved chat. The menu opens only when both are there.
+// The pictures that are in view when the menu opens. It doesn't wait for them.
+function loadPictures(first) {
+  const [usual] = first.usuals?.dishes ?? []
+  const names = [usual, ...first.dishes].filter(Boolean).map((dish) => dish.name)
+  const inView = isWide() ? names : names.slice(0, 1)
+  for (const name of inView) new Image().src = dishPicture(name)
+  return first
+}
+
+// The first page, the saved chat and the code that shows them. The menu opens when all are there.
 async function fetchStart() {
-  const [first, chat] = await Promise.all([callServer('GET', '/api/menu'), callServer('GET', '/api/chat')])
-  return { first, chat }
+  const all = [callServer('GET', '/api/menu').then(loadPictures), callServer('GET', '/api/chat'), loadMenu()]
+  const [first, chat, code] = await within(PATIENCE, Promise.all(all))
+  return { first, chat, MenuSide: code.default }
 }
 
 // The Menu side lies on the table. All other pages after the login are plain white ones.
@@ -43,7 +70,9 @@ export default function App() {
   const [choices, setChoices] = useState(null) // what the forms offer
   const [user, setUser] = useState(null) // null: not logged in
   const [cart, setCart] = useState(null)
-  const [start, setStart] = useState(null) // { first, chat }
+  const [start, setStart] = useState(null) // { first, chat, MenuSide }
+  const [isClosed, setIsClosed] = useState(startsClosed) // the menu has not been opened in this visit
+  const [attempt, setAttempt] = useState(1) // one more after each "Try again"
   const [newName, setNewName] = useState('') // from the sign-up page, for the page after it
   const [ready, setReady] = useState(false)
   const [loadProblem, setLoadProblem] = useState(null)
@@ -67,10 +96,10 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    Promise.all([callServer('GET', '/api/choices').then(setChoices), loadUser()])
+    within(PATIENCE, Promise.all([callServer('GET', '/api/choices').then(setChoices), loadUser()]))
       .catch(setLoadProblem)
       .finally(() => setReady(true))
-  }, [loadUser])
+  }, [loadUser, attempt])
 
   // Again on each page: Claude or Cursor may have changed the cart. A problem here only means that
   // the cart button is old. The pages that need the cart say it themselves.
@@ -79,10 +108,30 @@ export default function App() {
   }, [hasProfile, path, loadCart])
 
   // The menu is read again each time the person comes back to it, so it always fits the food rules.
-  const needsStart = hasProfile && isMenuSide && !start
+  const needsStart = hasProfile && Boolean(user.name) && isMenuSide && !start
   useEffect(() => {
-    if (needsStart) fetchStart().then(setStart).catch(setLoadProblem)
-  }, [needsStart])
+    if (!needsStart) return
+    let isGone = false
+    async function load() {
+      try {
+        const newStart = await fetchStart()
+        if (isClosed) await hasLanded(table.current)
+        if (isGone) return
+        if (!isClosed) return setStart(newStart)
+        rememberOpened()
+        turnPage(table.current, () => {
+          setStart(newStart)
+          setIsClosed(false)
+        })
+      } catch (problem) {
+        if (!isGone) setLoadProblem(problem)
+      }
+    }
+    load()
+    return () => {
+      isGone = true
+    }
+  }, [needsStart, isClosed, attempt])
   useEffect(() => {
     if (!isMenuSide) setStart(null)
   }, [isMenuSide])
@@ -93,8 +142,16 @@ export default function App() {
     turnPage(table.current, () => {
       setUser(newUser)
       setStart(newStart)
+      setIsClosed(false)
       goTo('/')
     })
+    rememberOpened()
+  }
+
+  function tryAgain() {
+    setLoadProblem(null)
+    setReady(false)
+    setAttempt(attempt + 1)
   }
 
   async function logOut() {
@@ -102,6 +159,8 @@ export default function App() {
     setUser(null)
     setCart(null)
     setStart(null)
+    rememberLogin(false)
+    landAgain()
     goTo('/login')
   }
 
@@ -111,17 +170,23 @@ export default function App() {
     goTo('/setup')
   }
 
-  if (!ready) return <Table />
-  if (loadProblem) return <OfflinePage problem={loadProblem} />
-
   // ---------- the cover ----------
 
+  const isCover = ['login', 'signup'].includes(section)
   const onTheTable = (page) => (
     <Table ref={table} isSet={hasProfile && isStatus}>
-      {page}
+      <Suspense fallback={<ClosedMenu />}>{page}</Suspense>
     </Table>
   )
-  const knowsThePage = isMenuSide || PLAIN.includes(section) || ['login', 'signup'].includes(section)
+  if (loadProblem) {
+    if (!isMenuSide && !isCover) return <OfflinePage problem={loadProblem} />
+    return onTheTable(<ClosedMenu problem={loadProblem} onRetry={tryAgain} />)
+  }
+  if (!ready) {
+    if (isMenuSide || isCover || section === 'setup') return onTheTable(isClosed && <ClosedMenu />)
+    return <div className="plain" />
+  }
+  const knowsThePage = isMenuSide || PLAIN.includes(section) || isCover
   if (!knowsThePage) return <Message title="This page is not here" button="Back to the menu" to="/" />
   const covers = { loadUser, openTheMenu, onDemo: startDemo }
   if (section === 'signup' || (!user && path === '/')) {
@@ -139,8 +204,10 @@ export default function App() {
 
   if (isMenuSide) {
     return onTheTable(
-      start && (
-        <MenuSide
+      !start ? (
+        isClosed && <ClosedMenu />
+      ) : (
+        <start.MenuSide
           path={path}
           table={table}
           start={start}
@@ -157,12 +224,15 @@ export default function App() {
 
   // ---------- the plain pages ----------
 
+  const whenLoaded = (page) => <Suspense fallback={<div className="plain" />}>{page}</Suspense>
   if (section === 'approve') {
-    return <Approve key={id} previewId={id} loadUser={loadUser} loadCart={loadCart} loadOrders={loadOrders} />
+    return whenLoaded(
+      <Approve key={id} previewId={id} loadUser={loadUser} loadCart={loadCart} loadOrders={loadOrders} />,
+    )
   }
   const isBrowse = section === 'restaurants'
   const next = live[0]
-  const plain = (page, isNarrow = true) => (
+  const plain = (page, isNarrow = true) => whenLoaded(
     <PlainPage
       side={isBrowse ? 'browse' : ''}
       isNarrow={isNarrow}
@@ -171,7 +241,7 @@ export default function App() {
       onTrack={() => goTo(`/orders/${next.order_id}`)}
     >
       {page}
-    </PlainPage>
+    </PlainPage>,
   )
   const forCart = { cart, setCart }
   if (isBrowse) {

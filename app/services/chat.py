@@ -7,11 +7,13 @@ from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import ChatMessage, Conversation, Preview
+from app.db.models import ChatMessage, Conversation, Preview, Profile
 from app.policy.approval import REASON_IN_WORDS, approval_reasons
-from app.policy.wish_tags import WishTag, wish_tags
+from app.policy.wish_tags import WishTag, wish_tags, without_wish
+from app.services import profiles
 from app.services.answers import CartAnswer
 from app.services.cart import add_to_cart, view_cart
 from app.services.cart_rows import lock_cart, save_chat_allergies
@@ -19,7 +21,7 @@ from app.services.chat_rows import add_message, last_messages, newest_conversati
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
 from app.services.orders import approve_and_place, order_of
-from app.services.previews import ApprovalMethod, require_open_preview
+from app.services.previews import ASK_ADDRESS, ApprovalMethod, require_open_preview
 from app.services.profiles import require_profile
 
 SHOWN_MESSAGES = 100
@@ -170,10 +172,60 @@ def current_budget(db: Session, conversation: Conversation, state: ChatState) ->
 
 def set_chat_budget(db: Session, conversation: Conversation, amount: int | None) -> None:
     """From the box on the page. None goes back to the profile's budget, which never changes."""
-    state = read_state(conversation)
-    state.budget, state.budget_is_wish = amount, False
-    state.budget_asked = True
+    state = lock_state(db, conversation)
+    before = current_budget(db, conversation, state)
+    change_budget(state, amount)
     save_state(db, conversation, state)
+    now = current_budget(db, conversation, state)
+    if now != before:
+        ask_about_the_order_again(db, conversation, now)
+
+
+def change_budget(state: ChatState, amount: int | None) -> None:
+    state.budget, state.budget_is_wish = amount, False
+    state.budget_asked, state.budget_open = True, False
+    state.budget_changes += 1
+
+
+def save_food_rules(db: Session, user_id: UUID, **rules: object) -> Profile:
+    """The form on the page. A new budget there is the budget of the open chat too. An order that is
+    open needs no word from us: the profile's version goes up, so it must be checked again."""
+    before = profiles.lock_profile(db, user_id).budget
+    profile = profiles.save_food_rules(db, user_id, **rules)
+    conversation = newest_conversation(db, user_id)
+    if profile.budget != before and conversation:
+        state = lock_state(db, conversation)
+        if state.last_search and state.last_search.get("max_price") == state.budget:
+            state.last_search = without_wish(state.last_search, "max_price")  # it was the old one
+        change_budget(state, None)  # none of its own: the saved one counts
+        save_state(db, conversation, state)
+    return profile
+
+
+def ask_about_the_order_again(db: Session, conversation: Conversation, budget: int | None) -> None:
+    """The order on the screen was shown with the old budget, so a yes to that doesn't count."""
+    last = last_messages(db, conversation.id, 1)
+    preview = db.get(Preview, last[0].preview_id) if last and last[0].preview_id else None
+    if preview is None:
+        return
+    words = [
+        f"Your budget for this chat is ₹{budget} now."
+        if budget
+        else "This chat has no budget limit now."
+    ]
+    if "OVER_BUDGET" in approval_reasons(preview.total, budget):
+        words.append(above_budget(budget))
+    words.append(order_question(preview.question, preview.total))
+    add_message(db, conversation.id, "genie", " ".join(words), preview_id=preview.id)
+
+
+def order_question(question: str | None, total: int) -> str:
+    """The last words under an order: the yes, or first the address."""
+    # A missing address is asked here only. The card has just the box for it. An address typed
+    # in the chat would go to the AI, so we say where to type it.
+    if question == ASK_ADDRESS:
+        question += " Please type it in the box below."
+    return question or f"Shall I place it for ₹{total}?"
 
 
 def above_budget(budget: int | None) -> str:
@@ -198,10 +250,16 @@ def say_yes(db: Session, user_id: UUID, message: ChatMessage, method: ApprovalMe
     conversation = db.get_one(Conversation, message.conversation_id)
     budget = current_budget(db, conversation, read_state(conversation))
     reasons = approval_reasons(preview.total, budget)
-    if reasons and not message.asks_again:
+    if reasons and not (message.asks_again and is_newest_question(db, message)):
         ask_again(db, message, preview, reasons, budget)
         return
     approve_and_place(db, user_id, confirmation_id, method, reasons)
+
+
+def is_newest_question(db: Session, message: ChatMessage) -> bool:
+    """False when we asked about this order again, for example because the budget changed."""
+    later = select(ChatMessage.id).filter_by(preview_id=message.preview_id)
+    return db.scalar(later.where(ChatMessage.id > message.id).limit(1)) is None
 
 
 def ask_again(

@@ -1,10 +1,11 @@
-import { useChat } from '@ai-sdk/react'
-import { DefaultChatTransport } from 'ai'
 import { useEffect, useRef, useState } from 'react'
 import { callServer } from '../api.js'
 
+// The AI library, loaded with the first letter that someone types, or the first tap.
+export const loadTalk = () => import('./talk.js')
+
 // The chat with Twiggy. `page` is always the chat as the server saved it, so what is on the screen
-// is what the server knows. useChat only sends a message and tells us what happens meanwhile.
+// is what the server knows. talk.js only sends a message and tells us what happens meanwhile.
 //
 // onAnswer(newPage) is called when a new answer is saved. It shows the new page with setPage.
 export function useTwiggy({ firstPage, onAnswer }) {
@@ -20,24 +21,8 @@ export function useTwiggy({ firstPage, onAnswer }) {
     }
   }, [])
 
-  const [transport] = useState(
-    () =>
-      new DefaultChatTransport({
-        api: '/api/chat',
-        // Only the newest message is sent. The server has the others.
-        prepareSendMessagesRequest: ({ messages }) => {
-          const { parts, metadata } = messages.at(-1)
-          return { body: { conversation_id: id, text: parts[0].text, how: metadata.how } }
-        },
-      }),
-  )
-  const { messages, sendMessage, status } = useChat({
-    id,
-    transport,
-    onFinish: () => loadAnswer(),
-    onError: (error) => setProblem(readError(error)),
-  })
-  const isAnswering = status === 'submitted' || status === 'streaming'
+  const [isAnswering, setIsAnswering] = useState(false)
+  const [step, setStep] = useState(null)
 
   async function loadAnswer() {
     try {
@@ -49,10 +34,19 @@ export function useTwiggy({ firstPage, onAnswer }) {
   }
 
   // how: 'typed', 'tapped' (a shortcut, which needs no AI) or 'spoken' (never a yes to an order).
-  function say(text, how) {
+  async function say(text, how) {
     if (isAnswering || busy) return
     setProblem(null)
-    sendMessage({ text, metadata: { how } })
+    setStep(null)
+    setIsAnswering(true)
+    try {
+      const { talk } = await loadTalk()
+      await talk({ conversationId: id, text, how, onMessage: (message) => setStep(stepOf(message)) })
+      await loadAnswer()
+    } catch (error) {
+      setProblem(readError(error))
+    }
+    setIsAnswering(false)
   }
 
   // A button that calls our server directly: no AI is involved. The chat may be new after it.
@@ -78,7 +72,7 @@ export function useTwiggy({ firstPage, onAnswer }) {
     setProblem,
     busy,
     isAnswering,
-    step: stepOf(messages.at(-1)),
+    step,
     say,
     run,
     removeWish: (name) => runInChat('/api/chat/remove-wish', { name }),
@@ -90,7 +84,6 @@ export function useTwiggy({ firstPage, onAnswer }) {
 
 // What Twiggy is doing now, from the server, such as "Found 12 dishes".
 function stepOf(message) {
-  if (message?.role !== 'assistant') return null
   return message.parts.filter((part) => part.type === 'data-step').at(-1)?.data.line ?? null
 }
 

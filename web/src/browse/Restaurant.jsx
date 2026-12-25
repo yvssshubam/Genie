@@ -6,7 +6,8 @@ import { CUISINE_DISH } from '../pieces/dishPicture.js'
 import { MenuDish, RestaurantTop } from '../pieces/Restaurants.jsx'
 import { splitName } from '../pieces/splitName.js'
 import { openingTimes } from '../times.js'
-import { OfflinePage, PictureNote, Problem } from './PlainPage.jsx'
+import { OfflinePage } from '../pieces/SmallPages.jsx'
+import { PictureNote, Problem } from './PlainPage.jsx'
 import { useAdd } from './useAdd.jsx'
 
 // One restaurant with its whole menu. Dishes that don't fit are there too, with the reason.

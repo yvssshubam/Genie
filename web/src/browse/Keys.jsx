@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { callServer } from '../api.js'
 import { useForm } from '../cover/useForm.js'
-import { OfflinePage, Problem } from './PlainPage.jsx'
+import { OfflinePage } from '../pieces/SmallPages.jsx'
+import { Problem } from './PlainPage.jsx'
 
 export default function Keys() {
   const [list, setList] = useState(null) // { mcp_url, keys }
