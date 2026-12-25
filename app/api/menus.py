@@ -1,4 +1,4 @@
-"""The restaurant list, the menus and the search form, for people who look around themselves."""
+"""The open menu, the restaurants and the search form, for people who look around themselves."""
 
 from typing import Annotated, Literal
 
@@ -6,14 +6,29 @@ from fastapi import APIRouter, Query
 
 from app.api.visitor import CurrentUserId
 from app.db.session import transaction
+from app.policy.restaurant_text import CUISINES
 from app.policy.wishes import Wishes
-from app.services import search
+from app.services import menu_pages, search
 from app.services.answers import MenuAnswer, RestaurantList, SearchAnswer
+from app.services.menu_pages import CuisinePage, FirstPage
 from app.services.profiles import require_profile
 
 router = APIRouter(prefix="/api")
 
 SPICE = {"mild": (None, 2), "spicy": (4, None)}  # lowest and highest level
+
+
+@router.get("/menu")
+def first_page(user_id: CurrentUserId) -> FirstPage:
+    with transaction() as db:
+        return menu_pages.first_page(db, require_profile(db, user_id))
+
+
+@router.get("/menu/cuisine")
+def cuisine_page(user_id: CurrentUserId, name: Literal[tuple(CUISINES)]) -> CuisinePage:
+    """A bookmark of the menu."""
+    with transaction() as db:
+        return menu_pages.cuisine_page(db, require_profile(db, user_id), name)
 
 
 @router.get("/restaurants")

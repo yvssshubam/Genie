@@ -1,31 +1,24 @@
 import Link from './Link.jsx'
 
-export default function Header({ user, onLogOut }) {
+// The small bar of a page without tabs, such as "Set up your profile".
+export default function Header({ onLogOut }) {
   return (
-    <header>
-      <Link to="/">Twiggy</Link>
-      {user ? (
-        <>
-          <span>
-            Delivering to:{' '}
-            {user.profile ? (
-              <Link to="/food-rules">{user.profile.delivery_label}</Link>
-            ) : (
-              <Link to="/setup">not chosen yet</Link>
-            )}
-          </span>
-          <Link to="/chat">Genie</Link>
-          <Link to="/cart">Cart</Link>
-          <button type="button" onClick={onLogOut}>
-            Log out
-          </button>
-        </>
-      ) : (
-        <>
-          <span>Delivering to: not chosen yet</span>
-          <Link to="/login">Log in</Link>
-        </>
+    <header className="plain-bar">
+      <Logo />
+      {onLogOut && (
+        <button type="button" className="plain" onClick={onLogOut}>
+          Log out
+        </button>
       )}
     </header>
+  )
+}
+
+export function Logo({ onPhoto = false }) {
+  return (
+    <Link className="logo" to="/">
+      <img src={onPhoto ? '/twiggy-leaf-mango.svg' : '/twiggy-leaf.svg'} alt="" />
+      Twiggy
+    </Link>
   )
 }

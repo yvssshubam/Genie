@@ -23,22 +23,25 @@ export default function RulesFields({ choices, rules, setRules }) {
     <>
       <fieldset>
         <legend>What do you eat?</legend>
-        {choices.diets.map(({ value, label }) => (
-          <label key={value} className="choice">
-            <input
-              type="radio"
-              name="diet"
-              required
-              checked={diet === value}
-              onChange={() => change({ diet: value })}
-            />
-            {label}
-          </label>
-        ))}
+        <div className="diets">
+          {choices.diets.map(({ value, label }) => (
+            <label key={value} className="diet">
+              <input
+                type="radio"
+                name="diet"
+                required
+                checked={diet === value}
+                onChange={() => change({ diet: value })}
+              />
+              <span className={value === 'nonveg' ? 'veg-mark non-veg' : 'veg-mark'} />
+              {label}
+            </label>
+          ))}
+        </div>
       </fieldset>
       <fieldset>
         <legend>
-          Any allergies? <span className="hint">You can skip this.</span>
+          Any allergies? <span className="small">You can skip this.</span>
         </legend>
         <div className="chips">
           {choices.allergens.map(({ value, label }) => (
@@ -51,9 +54,9 @@ export default function RulesFields({ choices, rules, setRules }) {
           ))}
           <Chip label="No allergies" checked={noAllergies} onChange={toggleNoAllergies} />
         </div>
-        <p>We can only check these seven.</p>
+        <p className="small">We can only check these seven.</p>
       </fieldset>
-      <label>
+      <label className="field">
         Usual budget for one order, in ₹ (you can leave this empty)
         <input
           type="number"

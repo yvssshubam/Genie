@@ -11,9 +11,9 @@ export default function AskAddress({ question, city, busy, onAddress }) {
   }
 
   return (
-    <form onSubmit={send}>
+    <form className="address-form" onSubmit={send}>
       {question && <p>{question}</p>}
-      <label>
+      <label className="field">
         Delivery address in {city}
         <input
           required
@@ -22,7 +22,7 @@ export default function AskAddress({ question, city, busy, onAddress }) {
           onChange={(event) => setAddress(event.target.value)}
         />
       </label>
-      <button disabled={busy}>Yes, use this address</button>
+      <button className="btn" disabled={busy}>Yes, use this address</button>
     </form>
   )
 }

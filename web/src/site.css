@@ -1,0 +1,59 @@
+/*
+  Small additions to menu.css, for the parts that its design doesn't draw: the search fields, the
+  address on the checkout page, the approval page and the keys. Same colours, same sizes.
+*/
+
+.note-line { display: block; }
+.note-line + .note-line { margin-top: 0.375rem; }
+.log-messages p { white-space: pre-line; }
+
+/* a question with a second sentence reads better in full lines */
+.talk-question h1 { text-wrap: pretty; }
+
+/* checkout: a form or a problem in the place of the total */
+.order-form { gap: 1rem; }
+.blocked-line { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.blocked-line .add-quiet { flex: none; }
+
+/* a column of fields and buttons on a plain page */
+.plain-form { display: flex; flex-direction: column; gap: 1rem; }
+.plain-form > .brand { align-self: flex-start; }
+.plain-section { margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.plain h2 { font-size: 1.1875rem; font-weight: 600; letter-spacing: -0.02em; }
+.one-line-form { display: flex; align-items: flex-end; gap: 0.625rem; }
+.one-line-form .field { flex: 1; }
+.one-line-form .add-quiet { min-height: 2.875rem; }
+.restaurant-words ~ .warning { margin-top: 1rem; }
+.copy { overflow: auto; margin: 0.5rem 0; padding: 0.75rem; border-radius: 0.625rem; background: #f4f6f3; font-size: 0.8125rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* the fields under the search box in Browse */
+.search-more { display: flex; flex-direction: column; gap: 1rem; margin-top: 1rem; }
+.search-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; align-items: end; }
+.found-dishes .dish { margin: 0; border-top: 1px solid var(--line); }
+
+@media (max-width: 819px) {
+  .order-form { display: flex; flex-direction: column; padding: 1.125rem 1.125rem 1.25rem 1.25rem; border-top: 1px solid var(--line); }
+}
+@media (min-width: 820px) {
+  /* The total and its button are always in view, also with a long allergy note on a low screen. The
+     page on the left has the prices too, so a long order doesn't repeat them here. */
+  .order-total { position: sticky; bottom: 0; margin-bottom: -1.625rem; padding-bottom: 1.625rem; }
+  .order-total:has(.bill-line:nth-of-type(4)) .bill-line { display: none; }
+  .search-fields { grid-template-columns: repeat(3, minmax(0, 1fr)) 11rem 7rem; }
+  .search-fields .main-button { min-height: 2.875rem; }
+  .search-fields .second-button { min-height: 2.875rem; }
+  .found-dishes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3.5rem; }
+}
+
+/* A sideways swipe turns the page. Each scrolling part must say so itself, or the browser takes the
+   swipe and may go back to the page before. */
+html { overscroll-behavior-x: none; }
+@media (max-width: 819px) {
+  .pages, .pages * { touch-action: pan-y; }
+}
+
+/* allergies from the chat, on an empty order page */
+.empty-order .fact { width: 100%; margin-top: 1.25rem; text-align: left; }
+
+/* what was checked for "your usual" */
+.welcome-words > .usual-note { margin: 0; padding: 0.625rem 0; border-top: 1px solid var(--line); font-size: 0.8125rem; line-height: 1.4; }

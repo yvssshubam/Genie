@@ -12,7 +12,7 @@ from app.policy.order_status import can_cancel, status_after
 from app.services.cart_rows import lock_cart, save_quantities
 from app.services.chat_rows import add_order_message
 from app.services.errors import AppError
-from app.services.order_answers import OrderAnswer, OrderLine, OrderPage, PlacedOrder
+from app.services.order_answers import OrderAnswer, OrderLine, OrderList, OrderPage, PlacedOrder
 from app.services.previews import (
     ApprovalMethod,
     approve,
@@ -22,6 +22,8 @@ from app.services.previews import (
     lock_preview,
     order_of,
 )
+
+LISTED_ORDERS = 20
 
 
 def place_order(
@@ -111,6 +113,12 @@ def track_order(db: Session, user_id: UUID, order_id: str) -> OrderAnswer:
 def order_page(db: Session, user_id: UUID, order_id: str) -> OrderPage:
     order = require_order(db, user_id, order_id)
     return OrderPage(**order_values(db, order), address_text=order.address_text)
+
+
+def list_orders(db: Session, user_id: UUID) -> OrderList:
+    query = select(Order).filter_by(user_id=user_id).order_by(Order.placed_at.desc(), Order.id)
+    rows = db.scalars(query.limit(LISTED_ORDERS)).all()
+    return OrderList(orders=[OrderAnswer(**order_values(db, order)) for order in rows])
 
 
 def cancel_order(db: Session, user_id: UUID, order_id: str) -> OrderAnswer:

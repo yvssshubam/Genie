@@ -15,6 +15,9 @@ from app.genie.words import reason_for
 from app.policy.chat_words import lets_us_choose, means_anything, means_mildly_spicy, names_diet
 from app.services.chat import open_chat as open_saved_chat
 from app.services.chat_state import ChatState, read_state
+from app.services.no_match import available_cuisines
+from app.services.profiles import require_profile
+from app.services.search import load_options
 from tests.helpers import Assistant, FakeAI, eval_token, open_chat, user_id_of
 from tests.test_chat import add
 
@@ -777,3 +780,42 @@ def test_words_for_you_choose_and_for_a_diet():
     assert not lets_us_choose("can you choose something without nuts")
     assert names_diet("a light Jain lunch") and names_diet("non-veg please")
     assert not names_diet("some vegetables")
+
+
+# The pictures on an empty chat page. No fake AI is set up here, so an AI call would fail.
+
+
+@pytest.mark.parametrize(
+    "rules", [{"diet": "nonveg"}, {"diet": "veg", "allergies": ["shellfish", "dairy"]}]
+)
+def test_an_empty_chat_offers_only_what_this_person_can_order(server, rules):
+    chat = open_chat(server, **rules)
+    with transaction() as db:
+        profile = require_profile(db, user_id_of(chat.browser))
+        cuisines = available_cuisines(load_options(db, profile, Restaurant.city == "Bengaluru"))
+    kinds = ["Mild", "Spicy", *(["Sweet"] if "Desserts" in cuisines else []), "Anything is fine"]
+    assert cuisines and buttons(chat) == [*kinds, *cuisines]
+
+
+def test_no_pictures_when_nothing_fits_the_budget(server):
+    assert buttons(open_chat(server, budget=1)) == []
+
+
+@pytest.mark.parametrize(
+    ("label", "search"),
+    [
+        ("Mild", {"spice_max": 2}),
+        ("Spicy", {"spice_min": 4}),
+        ("Sweet", {"cuisine": "Desserts"}),
+        ("Anything is fine", {}),
+        ("South Indian", {"cuisine": "South Indian"}),
+    ],
+)
+def test_a_picture_works_like_a_button(server, label, search):
+    chat = open_chat(server, diet="veg", allergies=["peanut"])
+    chat.say(label)
+    assert len(shown(chat)) == 3 and "No listed peanut." in text_of(chat)
+    with transaction() as db:
+        state = read_state(open_saved_chat(db, user_id_of(chat.browser)))
+    assert state.last_search == search
+    assert "Mild" not in buttons(chat)  # the pictures are only for an empty chat

@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react'
 import { callServer } from '../api.js'
+import { dishPicture, hidePicture } from '../dishPicture.js'
+import Icon from '../Icon.jsx'
+import Link from '../Link.jsx'
+import Loading from '../Loading.jsx'
+import LoadProblem from '../LoadProblem.jsx'
 import OrderLines from '../OrderLines.jsx'
+import { isOver, STATUS_IN_WORDS, stepsOfOrder } from '../orderStatus.js'
+import PictureNote from '../PictureNote.jsx'
 import Problem from '../Problem.jsx'
-
-const STATUS_IN_WORDS = {
-  PLACED: 'Placed',
-  ACCEPTED: 'Accepted by the restaurant',
-  PREPARING: 'Being prepared',
-  OUT_FOR_DELIVERY: 'On its way',
-  DELIVERED: 'Delivered',
-  CANCELLED: 'Cancelled',
-}
 
 // The Cancel button calls our server directly. No AI is involved.
 export default function Order({ orderId }) {
@@ -39,30 +37,67 @@ export default function Order({ orderId }) {
     setBusy(false)
   }
 
-  if (!order) return problem ? <Problem problem={problem} /> : <p>Loading...</p>
+  if (!order) return problem ? <LoadProblem problem={problem} /> : <Loading />
+  const isCancelled = order.status === 'CANCELLED'
   return (
-    <>
-      <h1>Your order</h1>
-      <p role="status">
-        <strong>{STATUS_IN_WORDS[order.status]}</strong>
-      </p>
-      <p>
-        From {order.restaurant_name}, placed at {new Date(order.placed_at).toLocaleTimeString()}. About{' '}
-        {order.eta_minutes} minutes in total.
-      </p>
-      <OrderLines items={order.items} total={order.total} />
-      <p>
-        Deliver to: {order.address_text}, {order.city}
-      </p>
-      <Problem problem={problem} />
-      <button type="button" disabled={busy} onClick={() => update(false)}>
-        Check the status again
-      </button>{' '}
-      {order.can_cancel && (
-        <button type="button" disabled={busy} onClick={() => update(true)}>
-          Cancel order
-        </button>
-      )}
-    </>
+    <div className="track">
+      <img
+        className={isCancelled ? 'track-picture is-faded' : 'track-picture'}
+        src={dishPicture(order.items[0].name)}
+        alt=""
+        onError={hidePicture}
+      />
+      <div className="stack">
+        <div>
+          <p className="small">Your order</p>
+          <h1 className="page-title" role="status">
+            {STATUS_IN_WORDS[order.status]}
+          </h1>
+          <p className="small">
+            From {order.restaurant_name}, placed at{' '}
+            {new Date(order.placed_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.
+            {!isCancelled && ` About ${order.eta_minutes} minutes in total.`}
+          </p>
+        </div>
+        <ol className="steps">
+          {stepsOfOrder(order.status).map(({ words, step }) => (
+            <li key={words} data-step={step} aria-current={step === 'now' ? 'step' : undefined}>
+              {words}
+            </li>
+          ))}
+        </ol>
+        <div className="track-order">
+          <OrderLines items={order.items} />
+          <p className="fact">
+            <Icon name="pin" size={19} />
+            <span>
+              Deliver to: {order.address_text}, {order.city}
+            </span>
+          </p>
+          <p className="total">
+            <span>Total</span>
+            <b>₹{order.total}</b>
+          </p>
+        </div>
+        <Problem problem={problem} />
+        <div className="buttons">
+          {isOver(order.status) ? (
+            <Link className="btn" to="/">
+              Ask Genie again
+            </Link>
+          ) : (
+            <button type="button" className="btn" disabled={busy} onClick={() => update(false)}>
+              Check the status again
+            </button>
+          )}
+          {order.can_cancel && (
+            <button type="button" className="btn-second" disabled={busy} onClick={() => update(true)}>
+              Cancel order
+            </button>
+          )}
+        </div>
+        <PictureNote />
+      </div>
+    </div>
   )
 }

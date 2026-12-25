@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { callServer } from '../api.js'
+import DishFacts from '../DishFacts.jsx'
+import { dishPicture, hidePicture } from '../dishPicture.js'
+import Icon from '../Icon.jsx'
 import Link from '../Link.jsx'
 import Problem from '../Problem.jsx'
 
-// For when no AI can answer now. The server uses the saved diet and allergies by itself.
-export default function SearchForm({ onCart }) {
+// On the restaurants page, and in the chat when no AI can answer now. The server uses the saved diet
+// and allergies by itself.
+export default function SearchForm({ title, onCart }) {
   const [filters, setFilters] = useState({ query: '', spice: '', max_price: '', max_eta_minutes: '' })
   const [answer, setAnswer] = useState(null)
   const [problem, setProblem] = useState(null)
@@ -41,65 +45,85 @@ export default function SearchForm({ onCart }) {
   const dishes = [...(answer?.picks ?? []), ...(answer?.no_match?.alternatives ?? [])]
 
   return (
-    <section aria-label="Search without Genie">
-      <h2>Search yourself</h2>
-      <p>
+    <section className="search" aria-label="Search without Genie">
+      {title && <h2 className="section-title">{title}</h2>}
+      <p className="small">
         <Link to="/food-rules">Your diet and allergies</Link> are always used.
       </p>
-      <form onSubmit={search}>
-        <label>
-          Dish
-          <input name="query" maxLength={100} value={filters.query} onChange={change} />
-        </label>
-        <label>
-          Spice
-          <select name="spice" value={filters.spice} onChange={change}>
-            <option value="">Any</option>
-            <option value="mild">Mild</option>
-            <option value="spicy">Spicy</option>
-          </select>
-        </label>
-        <label>
-          Highest price (₹)
-          <input name="max_price" type="number" min="1" value={filters.max_price} onChange={change} />
-        </label>
-        <label>
-          Longest time (minutes)
+      <form className="search-form" onSubmit={search}>
+        <div className="ask">
+          <Icon name="search" size={20} />
           <input
-            name="max_eta_minutes"
-            type="number"
-            min="1"
-            max="1000"
-            value={filters.max_eta_minutes}
+            name="query"
+            aria-label="Dish"
+            placeholder="Search a dish"
+            maxLength={100}
+            value={filters.query}
             onChange={change}
           />
-        </label>
-        <button>Search</button>
+          <button className="send" aria-label="Search">
+            <Icon name="right" size={20} />
+          </button>
+        </div>
+        <div className="search-row">
+          <label className="field">
+            Spice
+            <select name="spice" value={filters.spice} onChange={change}>
+              <option value="">Any</option>
+              <option value="mild">Mild</option>
+              <option value="spicy">Spicy</option>
+            </select>
+          </label>
+          <label className="field">
+            Highest price (₹)
+            <input name="max_price" type="number" min="1" value={filters.max_price} onChange={change} />
+          </label>
+          <label className="field">
+            Longest time (minutes)
+            <input
+              name="max_eta_minutes"
+              type="number"
+              min="1"
+              max="1000"
+              value={filters.max_eta_minutes}
+              onChange={change}
+            />
+          </label>
+        </div>
       </form>
       <Problem problem={problem} />
       {problem?.code === 'CART_RESTAURANT_CONFLICT' && (
-        <button type="button" onClick={() => add(problem.dish, true)}>
+        <button type="button" className="btn-second" onClick={() => add(problem.dish, true)}>
           Clear it and add this dish
         </button>
       )}
       <p role="status">{added && `${added} is in your cart.`}</p>
-      {answer?.picks_note && <p>{answer.picks_note}</p>}
-      {answer?.no_match && <p>{answer.no_match.message}</p>}
-      <ul className="plain">
+      {answer?.picks_note && <p className="reply">{answer.picks_note}</p>}
+      {answer?.no_match && <p className="reply">{answer.no_match.message}</p>}
+      <div>
         {dishes.map((dish) => (
-          <li key={dish.dish_id}>
-            <strong>
-              {dish.name}, ₹{dish.price}
-            </strong>
-            <br />
-            {dish.restaurant.name}, Spice {dish.spice_level}, about {dish.eta_minutes} min.{' '}
-            <button type="button" onClick={() => add(dish, false)}>
-              Add to cart
-            </button>
-          </li>
+          <article key={dish.dish_id} className="dish">
+            <div className="dish-body">
+              <h3 className="dish-name">{dish.name}</h3>
+              <p className="small">{dish.restaurant.name}</p>
+              <DishFacts minutes={dish.eta_minutes} spice={dish.spice_level} />
+              <p className="price">₹{dish.price}</p>
+            </div>
+            <div className="dish-side">
+              <img src={dishPicture(dish.name)} alt="" onError={hidePicture} />
+              <button type="button" className="btn-add" onClick={() => add(dish, false)}>
+                Add to cart
+              </button>
+            </div>
+          </article>
         ))}
-      </ul>
-      {dishes.length > 0 && answer.allergy_note && <p>{answer.allergy_note}</p>}
+      </div>
+      {dishes.length > 0 && answer.allergy_note && (
+        <p className="allergy-line">
+          <Icon name="shield" size={19} />
+          <span>{answer.allergy_note}</span>
+        </p>
+      )}
     </section>
   )
 }

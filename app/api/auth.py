@@ -50,6 +50,16 @@ def sign_up(body: EmailAndPassword, response: Response, ip: VisitorIp) -> dict[s
     return {"status": "ok"}
 
 
+@router.post("/demo", status_code=201)
+def start_demo(response: Response, ip: VisitorIp) -> dict[str, str]:
+    """The "Try the demo" button."""
+    accounts.check_demo_limit(ip)
+    with transaction() as db:
+        token = sessions.start_session(db, accounts.create_demo_user(db))
+    set_cookie(response, token)
+    return {"status": "ok"}
+
+
 @router.post("/login")
 def log_in(body: EmailAndPassword, response: Response, ip: VisitorIp) -> dict[str, str]:
     user_id = accounts.check_login(body.email, body.password, ip)

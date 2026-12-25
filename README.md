@@ -4,7 +4,7 @@
 
 **Status: in progress.** This page is updated as each part starts working.
 
-Twiggy is for people who can't decide what to eat, or don't want to read a whole menu. Genie, its web chat, is like a good waiter: say what you feel like, and it suggests up to three dishes that fit your food rules, with a true reason for each. It orders only after you say yes.
+Twiggy is for people who can't decide what to eat, or don't want to read a whole menu. The website looks like an open menu on a table. Say what you feel like, and Genie, its waiter, suggests up to three dishes that fit your food rules. It orders only after you say yes.
 
 ## The three parts
 
@@ -26,18 +26,22 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Restaurants and dishes in the database | working, also on the live site |
 | Sign up, log in, profile setup, food rules and delivery place | working, also on the live site |
 | Safety rules: is this dish allowed for this person? | working; menus and search use them |
-| Restaurant list and menus, with blocked dishes and the reason | working on a local computer |
+| The open menu: first page, a bookmark for each cuisine, page turning, and an Add button on every dish that fits | working on a local computer |
+| "Try the demo": a new sample guest for each visitor, with food rules you can change | working on a local computer |
+| "Your usual", from your own delivered orders. The demo's past orders are samples that we made | working on a local computer |
+| Speaking instead of typing, where the browser can do it. A spoken yes never places an order | working on a local computer, tested with a pretend microphone |
+| Browse: restaurant list and menus, with blocked dishes and the reason | working on a local computer |
 | Search by dish, cuisine, price, time, spice and rating | working through the MCP tools, also on the live site |
 | Genie as the waiter: up to three dishes with a true reason, at most one question first, "not these", "show more", several versions of a dish, a restaurant that is not found | working on a local computer, also with a real AI |
 | Changes in the chat: "make it two", swapping a dish for something less spicy, cheaper or spicier, wishes that stay in a long chat, shown as tags with ✕, and an allergy that counts for the same message | working on a local computer, also with a real AI |
-| Cart page: see the cart, preview the order, clear the cart, and remove allergies that were said in the chat | working on a local computer |
+| Your order on one page: plus and minus, more from the same restaurant, delivery time, and one button with the exact price | working on a local computer |
 | Adding, removing and swapping dishes, with safety checks | working through the MCP tools, also on the live site |
 | Order preview, approval page with "Order placed", order page with status and Cancel | working, also on the live site |
 | Exactly one order per preview, and only after a person's yes | working in code and tests, also with 50 requests at once |
 | MCP server at `/mcp`: eight tools, and a token for each person | working, also on the live site |
 | Personal key page, for Claude, Cursor and other AI apps | working, also on the live site |
-| Genie chat: streaming answers, readable tool steps, a live cart, a preview card and an order after a clear yes | working on a local computer, also with real AIs |
-| Daily stop for AI calls, a switch to the next AI, and a search form without any AI | working on a local computer |
+| Genie chat: what it is doing now, three dishes, a check of the order, and an order after a clear yes | working on a local computer, also with real AIs |
+| Daily stop for AI calls, a switch to the next AI, and search, shortcuts and ordering without any AI | working on a local computer |
 
 ## Setup
 
@@ -59,7 +63,7 @@ You need [uv](https://docs.astral.sh/uv/), Node 22.12 or newer, and Postgres 18.
    createdb -h localhost -U postgres twiggy_test
    ```
 
-3. Copy `.env.example` to `.env` and put your Postgres password in it. For the chat, also add a free key: `GEMINI_API_KEY`, `GROQ_API_KEY`, or both. Without a key everything else works, and the chat page shows a search form.
+3. Copy `.env.example` to `.env` and put your Postgres password in it. For the chat, also add a free key: `GEMINI_API_KEY`, `GROQ_API_KEY`, or both. Without a key everything else works: the shortcuts, Browse and ordering.
 
 4. Get the dataset: download [twiggy_genie_v1.zip](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip), and copy `restaurants.json`, `dishes.json` and `intents.json` from it into a folder named `data` in this project.
 
@@ -110,9 +114,9 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 ## How Genie orders
 
 1. Genie uses the same `/mcp` as every other app, with a token of the logged-in person that works for 5 minutes and only for that message.
-2. The AI turns the person's words into search filters. Our own code decides if a question comes first, chooses and ranks the dishes, and writes the list with prices, ratings and reasons. A tap on a button below the message needs no AI.
+2. The AI turns the person's words into search filters. Our own code decides if a question comes first, chooses and ranks the dishes, and writes the list with prices, ratings and reasons. A tap on a button, such as "Something spicy" or "Cheaper", needs no AI.
 3. The AI may search, change the cart and make a preview. It has no tool to place an order. After the last change, our own code calls the same `preview_order` tool, which saves one AI call. It makes no preview when a dish was refused or not found, or when Genie has asked something.
-4. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. "Yes but make it two" is a change: our code sets the number and asks again with the new total.
+4. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. A spoken yes never counts, because a microphone can mishear: the person taps the button. "Yes but make it two" is a change: our code sets the number and asks again with the new total.
 5. "Swap the paneer for something less spicy" shows up to three dishes from the same restaurant. The cart changes only after the person picks one, and then a new preview is needed.
 6. The chat saves the person's wishes, such as "mild" or "under 300", in the database and not in the AI's memory. They end with the order. Allergies are kept apart from them.
 7. An allergy in a message, such as "a snack, no peanuts", is read by our own code before any AI, so the same search already leaves those dishes out. If it isn't in the food rules, Genie asks once if it should be saved. Only a tap on "Save to my food rules" or "Only this chat" answers that: no AI and no typed word can change the food rules. The end of a chat never removes an allergy that was also given through Claude or Cursor.
@@ -133,7 +137,7 @@ curl -X POST http://localhost:8000/api/eval/token -H "Content-Type: application/
 
 The answer is `{"token": "..."}`.
 
-**Use your own account.** Log in on the website, open "Order from there" on the first page (`/keys`) and make a personal key. The page shows what to paste into Claude Code or Cursor. A key works for 60 days, and you can cancel it at any time.
+**Use your own account.** Log in on the website, open your food rules, tap "Connect an app" (`/keys`) and make a personal key. The page shows what to paste into Claude Code or Cursor. A key works for 60 days, and you can cancel it at any time.
 
 **Who says yes to an order**
 

@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from app.db.models import ChatMessage, Conversation, Preview
 from app.policy.approval import REASON_IN_WORDS, approval_reasons
 from app.policy.wish_tags import WishTag, wish_tags
+from app.services.answers import CartAnswer
+from app.services.cart import add_to_cart, view_cart
 from app.services.cart_rows import lock_cart, save_chat_allergies
 from app.services.chat_rows import add_message, last_messages, newest_conversation
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
@@ -34,15 +36,24 @@ class MessageInfo(BaseModel):
     created_at: datetime
 
 
+class OfferedDish(BaseModel):
+    dish_id: str
+    name: str
+    price: int
+
+
 class ChatPage(BaseModel):
     conversation_id: str
     messages: list[MessageInfo]
     budget: int | None  # the limit that counts now
     is_chat_budget: bool  # named in this chat, and not the profile's
-    choices: list[str]  # the buttons under the last message
+    choices: list[str]  # the buttons under the last message, or the pictures on an empty page
     wishes: list[WishTag]  # what this chat remembers: the tags above the last dishes
     allergy_question: list[str]  # "Should I save it?": the allergens its two buttons are about
+    offered: list[OfferedDish]  # the last dishes in the chat, for their Add buttons
+    swaps: str | None  # they are offered in the place of this dish in the cart
     ai_available: bool = True
+    ai_state: str = "ready"  # or "busy", "used_up", "no_key"
 
 
 # The chat itself
@@ -114,12 +125,40 @@ def show_chat(db: Session, conversation: Conversation) -> ChatPage:
         choices=[choice.label for choice in state.choices],
         wishes=[] if beside_an_order else wish_tags(state.last_search or {}),
         allergy_question=[] if beside_an_order else state.allergy_question,
+        offered=[OfferedDish(**dish.model_dump()) for dish in state.results],
+        swaps=state.swap.dish_id if state.swap else None,
     )
 
 
 def is_plain_answer(messages: list[ChatMessage]) -> bool:
     """False beside an order: a tap on a tag or on another button would close its question."""
     return bool(messages) and messages[-1].role == "genie" and messages[-1].preview_id is None
+
+
+# The Add button
+
+
+def add_offered_dish(
+    db: Session, conversation: Conversation, dish_id: str, replace_cart: bool = False
+) -> CartAnswer:
+    """What was said before counts, as when Genie adds a dish: the number of "make it two", and
+    the dish that this one is offered for."""
+    user_id = conversation.user_id
+    lock_cart(db, user_id)
+    in_cart = [item.dish_id for item in view_cart(db, user_id).items]
+    state = lock_state(db, conversation)
+    offered = dish_id in [dish.dish_id for dish in state.results]
+    is_swap = state.swap and offered and state.swap.dish_id in in_cart
+    if is_swap:
+        now = add_to_cart(
+            db, user_id, dish_id, replaces_dish_id=state.swap.dish_id, replace_cart=replace_cart
+        )
+        state.swap = None
+    else:
+        now = add_to_cart(db, user_id, dish_id, state.pending_quantity, replace_cart=replace_cart)
+    state.pending_quantity, state.last_changed, state.order_waits = None, dish_id, False
+    save_state(db, conversation, state)
+    return now
 
 
 # The budget of this chat

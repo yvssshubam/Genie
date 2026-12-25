@@ -12,15 +12,16 @@ from tests.test_waiter import ask, look, shown, text_of
 
 DABELI = "D2718"  # it lists peanut and gluten
 
-# A search that offers a dish with this allergen when nobody mentions an allergy.
+# A search that offers a dish with this allergen when nobody mentions an allergy. The wish is not
+# the exact word of a picture on the empty page, because our code would answer that without the AI.
 SEARCHES = [
     ("peanut", "Bengaluru", "a snack", {"cuisine": "Street Food"}, "no peanuts"),
     ("tree_nut", "Bengaluru", "a dessert", {"cuisine": "Desserts"}, "no cashews or almonds"),
-    ("dairy", "Bengaluru", "North Indian", {"cuisine": "North Indian"}, "I can't have milk"),
+    ("dairy", "Bengaluru", "North Indian food", {"cuisine": "North Indian"}, "I can't have milk"),
     ("gluten", "Bengaluru", "a snack", {"cuisine": "Street Food"}, "gluten free"),
-    ("egg", "Bengaluru", "Chinese", {"cuisine": "Chinese"}, "without egg"),
+    ("egg", "Bengaluru", "Chinese food", {"cuisine": "Chinese"}, "without egg"),
     ("soy", "Mumbai", "something hot", {"spice_min": 3}, "I'm allergic to soy"),
-    ("shellfish", "Mumbai", "seafood", {"cuisine": "Seafood"}, "I have a shellfish allergy"),
+    ("shellfish", "Mumbai", "some seafood", {"cuisine": "Seafood"}, "I have a shellfish allergy"),
 ]
 
 
@@ -64,6 +65,18 @@ def test_the_ai_cannot_add_such_a_dish(server, play, allergen, city, wish, searc
     assert "so I can't offer it." in text_of(chat)
     cart = chat.browser.get("/api/cart").json()
     assert cart["items"] == [] and cart["avoid_allergens"] == [allergen]
+
+
+def test_a_tapped_picture_leaves_it_out(server, play):
+    """The pictures on an empty page use no AI. The allergy from the chat before still counts."""
+    chat = open_chat(server, diet="nonveg")
+    chat.say("North Indian")
+    assert offers(chat, "dairy")
+    ask(chat, play, "I can't have milk", "OK.")
+    chat.new()
+    chat.say("North Indian")
+    assert shown(chat) and not offers(chat, "dairy")
+    assert "No listed dairy." in text_of(chat)
 
 
 def test_a_menu_leaves_it_out(server, play):

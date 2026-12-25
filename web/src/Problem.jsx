@@ -16,12 +16,12 @@ export default function Problem({ problem, onAnswerCity, onAnswerClearCart }) {
 // Shown when a new city would leave food from the old one in the cart.
 function ClearCart({ problem, onAnswer }) {
   return (
-    <div role="alert">
-      <p>{problem.message}</p>
-      <button type="button" onClick={() => onAnswer(true)}>
+    <div className="problem stack-small" role="alert">
+      <span>{problem.message}</span>
+      <button type="button" className="btn-second" onClick={() => onAnswer(true)}>
         Clear it and switch
-      </button>{' '}
-      <button type="button" onClick={() => onAnswer(false)}>
+      </button>
+      <button type="button" className="btn-second" onClick={() => onAnswer(false)}>
         No, keep my cart
       </button>
     </div>

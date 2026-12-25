@@ -1,0 +1,453 @@
+import { useEffect, useRef, useState } from 'react'
+import { callServer } from '../api.js'
+import { NO_AI_WORDS, ONLY_THIS_CHAT, pageFromChat } from '../chat/pageFromChat.js'
+import { goTo } from '../navigation.js'
+import { minutesLeft } from '../orderStatus.js'
+import { CUISINE_DISH, dishPicture } from '../pieces/dishPicture.js'
+import OpenMenu from '../pieces/OpenMenu.jsx'
+import { followFinger, turnPage } from '../pieces/pageTurn.js'
+import { TopBar } from '../pieces/Table.jsx'
+import TalkBox, { ChatLog } from '../pieces/TalkBox.jsx'
+import { splitName } from '../pieces/splitName.js'
+import { rulesInWords } from '../rules.js'
+import ChatAllergies, { afterRemoving } from '../browse/ChatAllergies.jsx'
+import { useIsWide } from '../useIsWide.js'
+import { useVoice } from '../useVoice.js'
+import { checkoutPages } from './CheckoutPages.jsx'
+import { cuisinePages, dishPages, emptyCartPages, firstPages } from './menuPages.jsx'
+import StatusPage from './StatusPage.jsx'
+import { useCheckout } from './useCheckout.js'
+import { useTwiggy } from './useTwiggy.js'
+import { changesOf, cuisinePath, SHORT_WISHES, WISHES } from './words.js'
+
+const NEW_ORDER = 'Start a new order'
+const KEEP_ORDER = 'Keep my order'
+
+// Pages that Genie names in its answers. A button opens them.
+const PAGES_IN_WORDS = [
+  { label: 'My food rules', onClick: () => goTo('/food-rules') },
+  { label: 'cart page', onClick: () => goTo('/cart') },
+]
+
+// The Menu side: the open menu, the checkout and the order status, always with the talk box. It is
+// one component, so an answer goes on while the pages turn. The address in the browser chooses the
+// page: / and /chat, /cuisine/..., /cart, /orders/...
+//
+// `start` is { first, chat }: the first page and the saved chat. `table` is the element that turns.
+export default function MenuSide({ path, table, start, user, choices, cart, loadCart, loadUser, orders }) {
+  const [first, setFirst] = useState(start.first)
+  const [cuisines, setCuisines] = useState({}) // the pages behind the bookmarks, by name
+  const [turned, setTurned] = useState(null) // phones: the path whose second page is open
+  const [answerPath, setAnswerPath] = useState(null) // the page that also shows the last answer
+  const [closed, setClosed] = useState(null) // the message whose question or long text was closed
+  const [asking, setAsking] = useState(null) // our own question: { line, question, choices }
+  const [isLogOpen, setIsLogOpen] = useState(false)
+  const [lastOrder, setLastOrder] = useState(null) // the order on the status page
+  const isWide = useIsWide()
+
+  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer })
+  const [words, setWords] = useState('') // in the box, not sent yet
+  const [isSpoken, setIsSpoken] = useState(false) // at least a part of them came from the microphone
+  const voice = useVoice({
+    onWords: (heard) => {
+      setWords(heard)
+      setIsSpoken(true)
+    },
+    onProblem: twiggy.setProblem,
+  })
+  const checkout = useCheckout({ loadCart, loadUser })
+  const chat = twiggy.page
+  const answer = pageFromChat(chat)
+  const lastId = chat.messages.at(-1)?.id
+
+  const [, section, id] = path.split('/')
+  const cuisine = section === 'cuisine' ? first.cuisines.find((name) => cuisinePath(name) === path) : ''
+  const isCart = section === 'cart'
+  const isStatus = section === 'orders'
+  const shownOrder = lastOrder?.order_id === id ? lastOrder : null
+
+  // Shows another page, and turns the paper when the page looks different.
+  function move(newPath, change, { direction = 'next', looksTheSame = false } = {}) {
+    const all = () => {
+      change?.()
+      setAsking(null)
+      setTurned(null)
+      if (newPath !== window.location.pathname) goTo(newPath)
+    }
+    if (looksTheSame) all()
+    else turnPage(table.current, all, direction)
+  }
+
+  // After each answer: the page that belongs to it. A reload shows the same one.
+  async function showAnswer(newPage) {
+    const now = window.location.pathname
+    const next = pageFromChat(newPage)
+    const show = () => {
+      twiggy.setPage(newPage)
+      setClosed(null)
+    }
+    loadCart().catch(() => {})
+    if (next.show === 'status') {
+      orders.loadOrders().catch(() => {})
+      return move(`/orders/${next.orderId}`, show)
+    }
+    if (next.show === 'checkout') {
+      const order = await checkout.read(newPage)
+      return move('/cart', () => {
+        show()
+        checkout.set(order)
+        setAnswerPath('/cart')
+      }, { looksTheSame: now === '/cart' })
+    }
+    const staysHere = now === '/cart' && !next.isNewList
+    if (staysHere) setAnswerPath('/cart')
+    const looksTheSame = staysHere || (!next.isNewList && (now === '/chat' || (now === '/' && next.show === 'menu')))
+    move(staysHere ? now : '/chat', show, { looksTheSame })
+  }
+
+  // The pages that need an answer from the server first. It comes before the paper turns.
+  async function openCuisine(name, direction) {
+    if (!name) return move('/', null, { direction: 'back' })
+    await twiggy.run(async () => {
+      const page = cuisines[name] ?? (await callServer('GET', `/api/menu/cuisine?name=${encodeURIComponent(name)}`))
+      move(cuisinePath(name), () => setCuisines((old) => ({ ...old, [name]: page })), { direction })
+    })
+  }
+
+  const openCart = () =>
+    twiggy.run(async () => {
+      const order = await checkout.read(chat)
+      move('/cart', () => {
+        checkout.set(order)
+        setAnswerPath(null)
+      })
+    })
+
+  // The same dishes once more. Each one is checked again, and nothing is ordered before a yes.
+  const orderAgain = (order) =>
+    twiggy.run(async () => {
+      for (const item of order.items) {
+        await callServer('POST', '/api/cart/add', { dish_id: item.dish_id, quantity: item.quantity })
+      }
+      const newOrder = await checkout.read(chat)
+      move('/cart', () => {
+        checkout.set(newOrder)
+        setAnswerPath(null)
+      })
+    })
+
+  // Opened by its address, or with the Back button: nothing is loaded yet.
+  const needsCuisine = cuisine && !cuisines[cuisine]
+  const needsOrder = isCart && !checkout.order
+  useEffect(() => {
+    if (needsCuisine) {
+      callServer('GET', `/api/menu/cuisine?name=${encodeURIComponent(cuisine)}`)
+        .then((page) => setCuisines((old) => ({ ...old, [cuisine]: page })))
+        .catch(twiggy.setProblem)
+    }
+    if (needsOrder) checkout.read(chat).then(checkout.set).catch(twiggy.setProblem)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [needsCuisine, needsOrder, cuisine])
+
+  // An order that was checked before must not be shown again later: the cart may be another one.
+  const forgetOrder = checkout.set
+  useEffect(() => {
+    if (isCart) return () => forgetOrder(null)
+  }, [isCart, forgetOrder])
+
+  // While the person was away, on Browse or in another app, something may have changed.
+  useEffect(() => {
+    callServer('GET', '/api/menu').then(setFirst).catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    function onKey(event) {
+      if (event.key !== 'Escape') return
+      setIsLogOpen(false)
+      setAsking(null)
+      setClosed(lastId)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [lastId])
+
+  // The Add button. The server checks the dish again, exactly as when Twiggy adds it.
+  const add = (dish, replaceCart = false) =>
+    twiggy.run(async () => {
+      try {
+        const body = { conversation_id: chat.conversation_id, dish_id: dish.id, replace_cart: replaceCart }
+        await callServer('POST', '/api/chat/add', body)
+        setAsking(null)
+        await loadCart()
+        if (isCart) checkout.set(await checkout.read(chat))
+      } catch (error) {
+        if (error.code !== 'CART_RESTAURANT_CONFLICT') throw error
+        setAsking({
+          line: `Your order is from ${error.cart_restaurant}. One order comes from one restaurant.`,
+          question: `Start a new one with ${splitName(dish.name).name} from ${error.new_restaurant}?`,
+          choices: [
+            { label: NEW_ORDER, run: () => add(dish, true) },
+            { label: KEEP_ORDER, run: () => setAsking(null) },
+          ],
+        })
+      }
+    })
+
+  // ---------- the pages ----------
+
+  const dishesAreOpen = section === 'chat' && answer.show === 'dishes'
+  const isTurned = turned === path
+  const turn = (isNext) => () =>
+    turnPage(table.current, () => setTurned(isNext ? path : null), isNext ? 'next' : 'back')
+  const ask = (name) => twiggy.say(name, 'tapped')
+
+  // Genie's words say "on the cart page", so it must be possible here.
+  const removeAllergy = (allergy) =>
+    twiggy.run(async () => {
+      const newCart = await callServer('POST', '/api/cart/remove-allergy', { allergy })
+      checkout.set(await checkout.read(chat))
+      checkout.setNews(afterRemoving(newCart))
+    })
+  const allergies = <ChatAllergies names={cart?.avoid_allergens ?? []} choices={choices} onRemove={removeAllergy} />
+
+  let pages
+  if (isCart && checkout.order?.isEmpty) {
+    pages = emptyCartPages({ first, onAsk: ask, allergies })
+  } else if (isCart) {
+    pages = checkoutPages({
+      checkout,
+      twiggy,
+      user,
+      allergies,
+      onAdd: add,
+      onShowMore: turn(true),
+      onBack: turn(false),
+      onPlaced: async (orderId, newChat) => {
+        move(`/orders/${orderId}`, () => newChat && twiggy.setPage(newChat))
+        loadCart().catch(() => {})
+        orders.loadOrders().catch(() => {})
+      },
+      onAskedAgain: (newChat) => {
+        twiggy.setPage(newChat)
+        setAnswerPath('/cart')
+      },
+    })
+  } else if (cuisine) {
+    pages = cuisinePages({ name: cuisine, page: cuisines[cuisine], onAdd: add, onAsk: ask })
+  } else if (dishesAreOpen) {
+    pages = dishPages({ answer, onAdd: add })
+  } else {
+    pages = firstPages({
+      first,
+      name: user.name,
+      foodRules: rulesInWords(user.profile, choices),
+      address: placeInWords(user.profile),
+      onAdd: add,
+      onAsk: ask,
+      onNext: turn(true),
+      onChangeRules: () => goTo('/food-rules'),
+    })
+  }
+
+  // A finger turns the page on a phone. The listeners start once, and read what is true now.
+  const neighbour = useRef(null)
+  useEffect(() => {
+    const open = (newPath) => ({
+      go: () => {
+        setTurned(null)
+        goTo(newPath)
+      },
+      undo: () => goTo(path, { isInPlace: true }),
+    })
+    const flip = (isNext) => ({
+      go: () => setTurned(isNext ? path : null),
+      undo: () => setTurned(isNext ? null : path),
+    })
+    neighbour.current = (direction) => {
+      if (isStatus) return null
+      const hasSecond = Boolean(pages.phoneNext) || (!pages.isTogether && !isTurned)
+      if (direction === 'next') return !isTurned && hasSecond ? flip(true) : null
+      if (isTurned) return flip(false)
+      if (isCart && answer.show === 'dishes') return open('/chat')
+      return isCart || cuisine || dishesAreOpen ? open('/') : null
+    }
+  })
+  useEffect(() => followFinger(table.current, (direction) => neighbour.current(direction)), [table])
+
+  // ---------- the talk box ----------
+
+  const onTheTable = isStatus ? orders.live.find((order) => order.order_id !== id) : orders.live[0]
+  const cartButton = cart?.item_count > 0 && !isCart ? { count: cart.item_count, total: cart.total } : null
+  const talk = talkNow()
+
+  function talkNow() {
+    const wishes = isWide ? WISHES : SHORT_WISHES
+    const noAi = chat.ai_state === 'ready' ? null : chat.ai_state
+    const page = {
+      line: 'What do you feel like eating?',
+      placeholder: isWide ? 'Tell me in your own words' : 'Tell me in your words',
+      suggestions: wishes,
+      choices: [],
+      wishes: [],
+    }
+    if (noAi) {
+      page.line = NO_AI_WORDS[noAi]
+      page.placeholder = 'Tap a dish instead'
+      page.suggestions = [{ label: 'Browse restaurants', onClick: () => goTo('/restaurants') }, ...wishes.slice(0, 2)]
+    }
+    if (cuisine) page.line = noAi ? page.line : 'Pick a dish, or tell me more'
+    if (dishesAreOpen) {
+      page.line = noAi ? page.line : 'Pick one, or change anything'
+      page.placeholder = 'Change anything'
+      const others = chat.choices.find((label) => ['Not these', 'Show more'].includes(label))
+      page.suggestions = (answer.suggestions ?? []).length > 0
+        ? answer.suggestions.map((label) => ({ label }))
+        : changesOf(answer.dishes, others)
+      page.wishes = chat.wishes.map((wish) => ({
+        label: wish.label,
+        onRemove: () => twiggy.removeWish(wish.name),
+      }))
+    }
+    if (isCart && !checkout.order?.isEmpty) {
+      page.line = 'Anything else with that?'
+      page.placeholder = 'Add or change a dish'
+      page.suggestions = []
+    }
+    if (isStatus) {
+      page.placeholder = 'Tell me what you feel like'
+      page.line = cartButton ? `Need anything, ${user.name}?` : lineFor(shownOrder, user.name)
+      page.suggestions = cartButton
+        ? []
+        : [
+            { label: 'Something sweet' },
+            { label: isWide ? 'Something spicy' : 'Spicy', send: 'Something spicy' },
+            { label: 'Show the menu', onClick: () => goTo('/') },
+          ]
+    }
+
+    const quiet = { suggestions: [], choices: [], wishes: [], question: null }
+    if (twiggy.isAnswering) return { ...page, ...quiet, line: workingLine() }
+    if (asking) return { ...page, ...asking }
+    if (twiggy.problem) return { ...page, line: twiggy.problem.message, hasNews: true }
+    if (isCart && checkout.news) return { ...page, line: checkout.news, hasNews: true }
+
+    const showsAnswer = section === 'chat' || answerPath === path
+    if (!showsAnswer || closed === lastId || (isCart && answer.show !== 'checkout' && !answer.line)) return page
+    if (answer.line === null && !answer.question) return page
+    const links = PAGES_IN_WORDS.filter(({ label }) => answer.line?.includes(label))
+    return {
+      ...page,
+      suggestions: [...links, ...page.suggestions],
+      line: answer.line ?? '',
+      question: answer.question && `${answer.question} ${answer.tip}`.trim(),
+      said: answer.said,
+      hasNews: true,
+      choices: [
+        ...links,
+        ...answer.choices.map((label) => ({
+          label,
+          picture: CUISINE_DISH[label] && dishPicture(CUISINE_DISH[label]),
+        })),
+      ],
+    }
+  }
+
+  function workingLine() {
+    if (isCart) return 'Checking your order'
+    return twiggy.step ?? `Looking through ${first.open_restaurants} open restaurants`
+  }
+
+  function type(newWords) {
+    if (voice.isListening) voice.cancel() // the person corrects what was heard
+    setWords(newWords)
+    if (!newWords) setIsSpoken(false)
+  }
+
+  // Every button and every message comes here. A shortcut needs no AI. Words from the microphone
+  // are marked: the server never takes them as a yes to an order.
+  function send(text, isTap) {
+    const how = isTap ? 'tapped' : isSpoken ? 'spoken' : 'typed'
+    voice.cancel()
+    setWords('')
+    setIsSpoken(false)
+    const choice = isTap && asking?.choices.find((one) => one.label === text)
+    if (choice) return choice.run()
+    setAsking(null)
+    checkout.setNews(null)
+    if (isTap && answer.asksToSave && talk.question && answer.choices.includes(text)) {
+      return twiggy.answerAllergy(text === ONLY_THIS_CHAT ? 'this_chat' : 'save')
+    }
+    twiggy.say(text, how)
+  }
+
+  function close() {
+    if (asking) setAsking(null)
+    else setClosed(lastId)
+  }
+
+  const isGrown = Boolean(talk.question) || talk.line.length > 120
+  const isSlim = (isStatus || (isCart && !checkout.order?.isEmpty)) && !isGrown
+  return (
+    <>
+      <TopBar
+        side="menu"
+        onMenu={() => move('/', null, { direction: 'back', looksTheSame: path === '/' && !isTurned })}
+        onBrowse={() => goTo('/restaurants')}
+        onAccount={() => goTo('/food-rules')}
+        minutes={onTheTable && !isStatus ? minutesLeft(onTheTable, orders.now) : undefined}
+        onTrack={() => goTo(`/orders/${onTheTable.order_id}`)}
+      />
+      {isStatus ? (
+        <StatusPage
+          key={id}
+          orderId={id}
+          otherOrder={onTheTable}
+          now={orders.now}
+          onProblem={twiggy.setProblem}
+          onChange={orders.loadOrders}
+          order={shownOrder}
+          setOrder={setLastOrder}
+          onAgain={orderAgain}
+        />
+      ) : (
+        <OpenMenu
+          key={`${path}-${dishesAreOpen ? answer.dishes.map((dish) => dish.id).join() : ''}`}
+          bookmarks={first.cuisines}
+          current={cuisine}
+          onBookmark={openCuisine}
+          isTurned={isTurned}
+          {...pages}
+        />
+      )}
+      <TalkBox
+        {...talk}
+        isSlim={isSlim}
+        cart={isGrown ? null : cartButton}
+        onCart={openCart}
+        words={words}
+        onWords={type}
+        isListening={voice.isListening}
+        onMic={voice.toggle}
+        onSend={send}
+        onClose={close}
+        onShowLog={chat.messages.length > 0 ? () => setIsLogOpen(true) : undefined}
+      />
+      {isLogOpen && <ChatLog messages={logOf(chat)} onClose={() => setIsLogOpen(false)} />}
+    </>
+  )
+}
+
+function lineFor(order, name) {
+  if (order?.status === 'CANCELLED') return 'Shall I find you something else?'
+  if (order?.status === 'DELIVERED') return 'Enjoy your meal. Something sweet after?'
+  return `Want something else too, ${name}?`
+}
+
+function placeInWords({ address_text, city }) {
+  return address_text ? `${address_text}, ${city}` : city
+}
+
+function logOf({ messages }) {
+  const warning = { id: 'warning', text: 'Please don’t share personal details in the chat.' }
+  return [warning, ...messages.map(({ id, role, text }) => ({ id, isUser: role === 'user', text }))]
+}

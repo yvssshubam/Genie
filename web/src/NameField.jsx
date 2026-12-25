@@ -1,7 +1,7 @@
 // React shows the name as plain text, so typed code never runs.
 export default function NameField({ name, setName }) {
   return (
-    <label>
+    <label className="field">
       Your name
       <input
         required

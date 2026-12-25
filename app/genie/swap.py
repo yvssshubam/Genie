@@ -145,15 +145,18 @@ def compared(new: dict, than: list[str], price: int, spice: int) -> dict:
 def go_on(memory: ChatState, new: dict, than: list[str], cart: CartAnswer, is_more: bool) -> Find:
     """The same swap with other dishes, or with one more wish. "Cheaper" now means cheaper than
     the dishes on the screen."""
-    swap = memory.swap
     if is_more or not memory.results:
-        return find_instead(memory, swap, cart, is_more=True)
+        return find_instead(memory, memory.swap, cart, is_more=True)
+    return find_instead(memory, changed_swap(memory, new, than), cart)
+
+
+def changed_swap(memory: ChatState, new: dict, than: list[str]) -> Swap:
+    swap = memory.swap
     prices = sorted(dish.price for dish in memory.results)
     spice = max(dish.spice_level for dish in memory.results)
     more = compared(new, than, prices[len(prices) // 2], spice)
     all_than = list(dict.fromkeys([*swap.than, *than]))
-    swap = Swap(dish_id=swap.dish_id, search=combine(swap.search, more), than=all_than)
-    return find_instead(memory, swap, cart)
+    return Swap(dish_id=swap.dish_id, search=combine(swap.search, more), than=all_than)
 
 
 def find_instead(memory: ChatState, swap: Swap, cart: CartAnswer, is_more: bool = False) -> Find:

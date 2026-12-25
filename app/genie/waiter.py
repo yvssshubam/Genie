@@ -43,6 +43,7 @@ from app.policy.chat_words import (
     wants_more,
 )
 from app.policy.picks import DESSERTS, MILD
+from app.policy.restaurant_text import CUISINES
 from app.policy.wish_tags import WISH_FIELDS
 from app.policy.wishes import Wishes, read_cuisine, split_words
 from app.services.cart import view_cart
@@ -281,6 +282,20 @@ def by_kind(search: dict) -> list[Choice]:
     if not any(name in search for name in FOOD_CLUES):
         choices.append(Choice(label="Sweet", search={**search, "cuisine": "Desserts"}))
     return choices
+
+
+def opening_choices() -> list[Choice]:
+    """The pictures on an empty chat page. They work like all other buttons: no AI reads a tap."""
+    cuisines = [Choice(label=name, search={"cuisine": name}) for name in CUISINES]
+    return [*by_kind({}), Choice(label=ANYTHING, how="anything"), *cuisines]
+
+
+def opening_labels(db: Session, profile: Profile, budget: int | None) -> list[str]:
+    """Only the pictures that lead to at least one dish for this person."""
+    choices = opening_choices()
+    searches = [tool_inputs(Find(one.search), budget)[0] for one in choices]
+    found = which_can_be_found(db, profile, searches)
+    return [one.label for one, is_there in zip(choices, found, strict=True) if is_there]
 
 
 def instead_of_light(find: Find) -> list[Choice]:

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Dish, Profile, Restaurant
 from app.policy.location import CITY_POINTS
+from app.policy.safety import base_name
 from app.policy.wishes import Wishes
 from app.seed import read_json
 from app.services import search as search_service
@@ -728,3 +729,32 @@ def test_restaurant_list_route(seeded):
     assert "description" not in answer["restaurants"][0]
     is_open = [restaurant["is_open"] for restaurant in answer["restaurants"]]
     assert is_open == sorted(is_open, reverse=True)  # closed ones last
+
+
+def test_the_picture_of_a_restaurant_is_a_dish_that_fits(seeded):
+    browser = new_browser()
+    sign_up(browser)
+    set_up(browser, diet="veg", allergies=["dairy"])
+    for restaurant in browser.get("/api/restaurants").json()["restaurants"]:
+        menu = browser.get(f"/api/restaurants/{restaurant['restaurant_id']}/menu").json()
+        if restaurant["is_open"] and menu["dishes"]:
+            best = max(dish["rating"] for dish in menu["dishes"])
+            names = {dish["name"] for dish in menu["dishes"] if dish["rating"] == best}
+            assert restaurant["picture_dish"] in names
+
+
+def test_the_pictures_of_a_restaurant_are_dishes_that_fit(seeded):
+    browser = new_browser()
+    sign_up(browser)
+    set_up(browser, diet="veg", allergies=["peanut"])
+    restaurants = browser.get("/api/restaurants").json()["restaurants"]
+    assert any(len(one["pictures"]) == 3 for one in restaurants)
+    for restaurant in restaurants:
+        menu = browser.get(f"/api/restaurants/{restaurant['restaurant_id']}/menu").json()
+        names = {base_name(dish["name"]) for dish in menu["dishes"]}
+        pictures = restaurant["pictures"]
+        assert len(pictures) == len(set(pictures)) <= 3
+        if restaurant["is_open"]:
+            sold_out = {base_name(dish["name"]) for dish in menu["blocked_dishes"]}
+            assert set(pictures) <= names | sold_out
+            assert names == set() or pictures

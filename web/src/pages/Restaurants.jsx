@@ -1,31 +1,49 @@
 import { useEffect, useState } from 'react'
 import { callServer } from '../api.js'
-import Link from '../Link.jsx'
-import Problem from '../Problem.jsx'
+import SearchForm from '../chat/SearchForm.jsx'
+import Loading from '../Loading.jsx'
+import LoadProblem from '../LoadProblem.jsx'
+import PictureNote from '../PictureNote.jsx'
+import RestaurantCard from '../RestaurantCard.jsx'
 
-export default function Restaurants() {
+const ALL = 'All'
+
+export default function Restaurants({ setCart }) {
   const [answer, setAnswer] = useState(null)
   const [problem, setProblem] = useState(null)
+  const [cuisine, setCuisine] = useState(ALL)
 
   useEffect(() => {
     callServer('GET', '/api/restaurants').then(setAnswer).catch(setProblem)
   }, [])
 
-  if (problem) return <Problem problem={problem} />
-  if (!answer) return <p>Loading...</p>
+  if (problem) return <LoadProblem problem={problem} />
+  if (!answer) return <Loading />
+  const cuisines = [ALL, ...new Set(answer.restaurants.map((one) => one.cuisine))]
+  const shown = answer.restaurants.filter((one) => cuisine === ALL || one.cuisine === cuisine)
   return (
-    <>
-      <h1>Restaurants in {answer.city}</h1>
-      <ul className="plain">
-        {answer.restaurants.map((restaurant) => (
-          <li key={restaurant.restaurant_id} className={restaurant.is_open ? '' : 'blocked'}>
-            <Link to={`/restaurants/${restaurant.restaurant_id}`}>{restaurant.name}</Link>
-            <br />
-            {restaurant.cuisine}. Rated {restaurant.rating.toFixed(1)}.
-            {!restaurant.is_open && ' Closed right now.'}
-          </li>
+    <div className="stack">
+      <h1 className="page-title">Restaurants in {answer.city}</h1>
+      <SearchForm onCart={setCart} />
+      <div className="chips chips-slide" role="group" aria-label="Cuisines">
+        {cuisines.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className="chip"
+            aria-pressed={name === cuisine}
+            onClick={() => setCuisine(name)}
+          >
+            {name}
+          </button>
         ))}
-      </ul>
-    </>
+      </div>
+      <div className="restaurants">
+        {shown.map((restaurant) => (
+          <RestaurantCard key={restaurant.restaurant_id} restaurant={restaurant} />
+        ))}
+      </div>
+      <PictureNote />
+    </div>
   )
 }

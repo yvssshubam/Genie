@@ -38,12 +38,14 @@ export default function FirstPlace({ cities, place, setPlace }) {
 
   return (
     <>
-      <p>Where should we deliver?</p>
-      <button type="button" disabled={busy} onClick={findMe}>
+      <h2 className="section-title">Where should we deliver?</h2>
+      <button type="button" className="btn-second" disabled={busy} onClick={findMe}>
         Use my current location
       </button>
-      <p role="status">{note}</p>
-      <p>Or choose your city:</p>
+      <p className="small" role="status">
+        {note}
+      </p>
+      <p className="small">Or choose your city:</p>
       <PlaceFields cities={cities} place={place} setPlace={change} />
     </>
   )

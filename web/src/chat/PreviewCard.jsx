@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { callServer } from '../api.js'
 import AskAddress from '../AskAddress.jsx'
-import OrderLines from '../OrderLines.jsx'
+import OrderDetails from '../OrderDetails.jsx'
 import Problem from '../Problem.jsx'
 
 // Exactly what would be ordered, with the full address. It comes from our server, not from the AI.
@@ -16,20 +16,11 @@ export default function PreviewCard({ saved, busy, onConfirm, onAddress }) {
   }, [saved.preview_id, busy])
 
   if (problem) return <Problem problem={problem} />
-  if (!preview) return <p className="hint">Loading your order...</p>
+  if (!preview) return <p className="step">Loading your order...</p>
+  // An old order in the chat stays small. Only the one that waits for a yes has the big picture.
+  const isOpen = !preview.order_id && !preview.problem
   return (
-    <div className="card">
-      <strong>From {preview.restaurant_name}</strong>
-      <OrderLines items={preview.items} total={preview.total} withSpice />
-      <p>About {preview.eta_minutes} minutes.</p>
-      {preview.notes.map((note) => (
-        <p key={note}>{note}</p>
-      ))}
-      {preview.address_text && (
-        <p>
-          Deliver to: {preview.address_text}, {preview.city}
-        </p>
-      )}
+    <OrderDetails preview={preview} withPicture={isOpen}>
       <NextStep
         preview={preview}
         asksAgain={saved.asks_again}
@@ -37,19 +28,19 @@ export default function PreviewCard({ saved, busy, onConfirm, onAddress }) {
         onConfirm={onConfirm}
         onAddress={onAddress}
       />
-    </div>
+    </OrderDetails>
   )
 }
 
 function NextStep({ preview, asksAgain, busy, onConfirm, onAddress }) {
-  if (preview.order_id) return <p>This order was placed.</p>
-  if (preview.problem) return <p className="hint">Not valid any more. {preview.problem.message}</p>
+  if (preview.order_id) return <p className="small">This order was placed.</p>
+  if (preview.problem) return <p className="small">Not valid any more. {preview.problem.message}</p>
   // Genie has just asked the question in the chat, so here is only the box.
   if (preview.question) {
     return <AskAddress city={preview.city} busy={busy} onAddress={onAddress} />
   }
   return (
-    <button type="button" disabled={busy} onClick={onConfirm}>
+    <button type="button" className="btn" disabled={busy} onClick={onConfirm}>
       {asksAgain ? 'Yes, place it for exactly' : 'Confirm order:'} ₹{preview.total}
     </button>
   )

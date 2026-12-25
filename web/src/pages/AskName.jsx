@@ -24,11 +24,11 @@ export default function AskName({ loadUser }) {
   }
 
   return (
-    <form onSubmit={save}>
-      <h1>What is your name?</h1>
+    <form className="stack" onSubmit={save}>
+      <h1 className="page-title">What is your name?</h1>
       <NameField name={name} setName={setName} />
       <Problem problem={problem} />
-      <button disabled={busy}>Save</button>
+      <button className="btn" disabled={busy}>Save</button>
     </form>
   )
 }

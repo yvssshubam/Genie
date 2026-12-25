@@ -797,3 +797,20 @@ def test_a_move_and_an_order_at_once_never_block_each_other(browser):
         answers = [pool.submit(answer_question, number) for number in range(20)]
         for one in moves + answers:
             one.result(timeout=30)
+
+
+def test_the_list_of_orders_is_private_and_the_newest_is_first(browser):
+    assert browser.get("/api/orders").json() == {"orders": []}
+    placed = []
+    for _ in range(2):
+        preview = new_preview(browser)
+        path = f"/api/previews/{preview['confirmation_id']}/approve"
+        placed.append(browser.post(path).json()["order_id"])
+    orders = browser.get("/api/orders").json()["orders"]
+    assert [order["order_id"] for order in orders] == placed[::-1]
+    assert "12 MG Road" not in str(orders)
+
+    other = new_browser()
+    assert other.get("/api/orders").status_code == 401
+    sign_up(other)
+    assert other.get("/api/orders").json() == {"orders": []}

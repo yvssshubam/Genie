@@ -21,6 +21,15 @@ export function stepsOf(message) {
   return message.parts.filter((part) => part.type === 'data-step').map((part) => part.data.line)
 }
 
+// True while Genie probably looks for dishes and no words have come yet: the page then shows grey
+// boxes in their place. After an order card, the message is usually a yes or a change.
+export function waitsForDishes(messages) {
+  const newest = messages.at(-1)
+  const isUser = newest?.role === 'user'
+  if (messages.at(isUser ? -2 : -3)?.metadata?.preview_id) return false
+  return isUser || (Boolean(newest) && !newest.metadata && !textOf(newest))
+}
+
 // What the page says while Genie works, from the first moment on, so it never looks frozen.
 // null when something is moving already: a step that is running, or the words of the answer.
 export function statusLine(messages) {

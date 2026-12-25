@@ -20,10 +20,12 @@ export default function DeliveryPlace({ cities, place, setPlace }) {
   return (
     <>
       <PlaceFields cities={cities} place={place} setPlace={setPlace} />
-      <button type="button" onClick={findMe}>
+      <button type="button" className="btn-second" onClick={findMe}>
         Use my current location
       </button>
-      <p role="status">{note}</p>
+      <p className="small" role="status">
+        {note}
+      </p>
     </>
   )
 }
@@ -31,12 +33,12 @@ export default function DeliveryPlace({ cities, place, setPlace }) {
 // Shown when the current location is in another city than the one that was picked.
 export function WhichCity({ problem, onAnswer }) {
   return (
-    <div role="alert">
-      <p>{problem.message}</p>
-      <button type="button" onClick={() => onAnswer(problem.location_city, true)}>
+    <div className="problem stack-small" role="alert">
+      <span>{problem.message}</span>
+      <button type="button" className="btn-second" onClick={() => onAnswer(problem.location_city, true)}>
         {problem.location_city}, where I am now
-      </button>{' '}
-      <button type="button" onClick={() => onAnswer(problem.picked_city, false)}>
+      </button>
+      <button type="button" className="btn-second" onClick={() => onAnswer(problem.picked_city, false)}>
         {problem.picked_city}
       </button>
     </div>

@@ -1,18 +1,16 @@
-// The dishes and the total. withSpice: before the yes, each dish also shows its spice level.
-export default function OrderLines({ items, total, withSpice = false }) {
-  return (
-    <>
-      <ul className="plain">
-        {items.map((item) => (
-          <li key={item.dish_id}>
-            {item.quantity} x {item.name}
-            {withSpice && item.spice_level !== null && `, Spice ${item.spice_level}`}, ₹{item.line_total}
-          </li>
-        ))}
-      </ul>
-      <p>
-        <strong>Total: ₹{total}</strong>
-      </p>
-    </>
-  )
+// The dishes of an order, one line each. withSpice: before the yes, each also shows its spice level.
+export default function OrderLines({ items, withSpice = false }) {
+  return items.map((item) => (
+    <div key={item.dish_id} className="order-line">
+      <div>
+        <h2 className="dish-name">
+          {item.quantity} × {item.name}
+        </h2>
+        {withSpice && item.spice_level !== null && (
+          <p className="small">Spice {item.spice_level}</p>
+        )}
+      </div>
+      <span>₹{item.line_total}</span>
+    </div>
+  ))
 }

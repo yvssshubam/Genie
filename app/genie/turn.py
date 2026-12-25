@@ -6,6 +6,7 @@ and collects what the AI may know. finish_turn() saves the answer.
 
 import json
 from dataclasses import dataclass, field
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import select
@@ -17,8 +18,10 @@ from app.genie.allergy_question import TAP_A_BUTTON, ask_to_save, note_new_ones
 from app.genie.cart_changes import above_named_price, ask_what, ask_which, dish_to_change
 from app.genie.find import Find
 from app.genie.lines import done_line
+from app.genie.shortcuts import read_shortcut
 from app.genie.waiter import (
     add_choices,
+    opening_choices,
     run_choice,
     search_again,
     words_for_question,
@@ -52,6 +55,10 @@ from app.services.profiles import require_profile
 from app.services.tokens import create_token, end_token
 
 MESSAGES_FOR_THE_AI = 10
+
+# How a message was made. "tapped": a shortcut on the page. "spoken": with the microphone.
+How = Literal["typed", "tapped", "spoken"]
+TAP_TO_ORDER = "To place the order, please tap the button. I don't take a spoken yes for that."
 
 
 @dataclass
@@ -104,7 +111,7 @@ class Turn:
         return self.preview is not None or self.asks_now
 
 
-def start_turn(user_id: UUID, conversation_id: UUID, text: str) -> Turn:
+def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "typed") -> Turn:
     with transaction() as db:
         conversation = require_chat(db, user_id, conversation_id)
         before = last_messages(db, conversation_id, MESSAGES_FOR_THE_AI - 1)
@@ -117,7 +124,13 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str) -> Turn:
             state.budget, state.budget_is_wish = amount, False
         quantity = None if amount else read_quantity(text)
         state.budget_open = False
+        if not before:
+            state.choices = opening_choices()
         choice = read_choice(state, text)
+        if choice is None and how == "tapped":
+            choice = read_shortcut(db, state, text)
+            if choice and amount:  # "Under ₹300" is a wish for this food, and goes with it
+                state.budget_is_wish = True
         turn = Turn(user_id, conversation_id, text, state)
         turn.named_price = None if was_asked else amount
         turn.last_changed, turn.quantity = state.last_changed, state.pending_quantity
@@ -131,6 +144,9 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str) -> Turn:
     # The preview on the screen is the one in the last message. Anything said after it closes it.
     on_screen = before[-1] if before and before[-1].preview_id else None
     if on_screen and is_clear_yes(text):
+        if how == "spoken":  # a microphone can mishear, or hear someone else
+            ask_for_a_tap(turn, on_screen)
+            return turn
         answer_yes(turn, on_screen)
         return turn
     if old_question and answers_the_save_question(text):  # typed: only a tap can answer it
@@ -331,6 +347,20 @@ def answer_yes(turn: Turn, on_screen: ChatMessage) -> None:
                 words,
                 preview_id=on_screen.preview_id if needs_address else None,
             )
+
+
+def ask_for_a_tap(turn: Turn, on_screen: ChatMessage) -> None:
+    """A spoken yes places nothing. The same order and the same question stay open."""
+    turn.answered = True
+    with transaction() as db:
+        add_message(
+            db,
+            turn.conversation_id,
+            "genie",
+            TAP_TO_ORDER,
+            preview_id=on_screen.preview_id,
+            asks_again=on_screen.asks_again,
+        )
 
 
 def latest_order(db: Session, user_id: UUID) -> tuple[Order, str] | None:

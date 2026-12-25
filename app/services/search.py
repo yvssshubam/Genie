@@ -11,12 +11,12 @@ from app.policy.lookup import did_you_mean, find_by_name
 from app.policy.picks import choose_picks
 from app.policy.ranking import Option, pick_dishes, rank
 from app.policy.restaurant_text import clean_name
-from app.policy.safety import ALLERGEN_NOTE, Reason, Status, check_dish
+from app.policy.safety import ALLERGEN_NOTE, Reason, Status, base_name, check_dish
 from app.policy.wishes import Wishes, matching, read_cuisine, without_refused
 from app.services.answers import (
+    ListedRestaurant,
     MenuAnswer,
     NoMatch,
-    RestaurantInfo,
     RestaurantList,
     RestaurantMatch,
     RestaurantNotFound,
@@ -39,6 +39,7 @@ from app.services.profiles import eater_of
 
 MAX_RESTAURANTS = 5
 DISHES_PER_RESTAURANT = 3
+PICTURES_OF_A_RESTAURANT = 3
 
 # The description is untrusted, so it is not even loaded. Reading it would raise an error.
 NO_DESCRIPTION = defer(Restaurant.description, raiseload=True)
@@ -244,7 +245,24 @@ def list_restaurants(db: Session, profile: Profile) -> RestaurantList:
         .order_by(Restaurant.is_open.desc(), Restaurant.rating.desc(), Restaurant.id)
         .options(NO_DESCRIPTION)
     )
-    restaurants: list[RestaurantInfo] = [show_restaurant(row) for row in rows]
+    options = load_options(db, profile, Restaurant.city == profile.city)
+    best: dict[str, str] = {}
+    pictures: dict[str, list[str]] = {}
+    for option in sorted(options, key=lambda one: (-one.dish.rating, one.dish.id)):
+        if option.verdict.status == Status.SAFE:
+            best.setdefault(option.restaurant.id, clean_name(option.dish.name))
+            names = pictures.setdefault(option.restaurant.id, [])
+            name = clean_name(base_name(option.dish.name))
+            if name not in names and len(names) < PICTURES_OF_A_RESTAURANT:
+                names.append(name)
+    restaurants = [
+        ListedRestaurant(
+            **show_restaurant(row).model_dump(),
+            picture_dish=best.get(row.id),
+            pictures=pictures.get(row.id, []),
+        )
+        for row in rows
+    ]
     return RestaurantList(city=profile.city, restaurants=restaurants)
 
 

@@ -1,36 +1,52 @@
+import { useState } from 'react'
+import { callServer } from '../api.js'
+import { Logo } from '../Header.jsx'
 import Link from '../Link.jsx'
+import { goTo } from '../navigation.js'
+import Problem from '../Problem.jsx'
 
-export default function Home({ user }) {
+// The first page for somebody who is not logged in.
+export default function Home({ loadUser }) {
+  const [problem, setProblem] = useState(null)
+  const [busy, setBusy] = useState(false)
+
+  // Makes a new person, and then opens the normal setup page: see SetUpProfile.jsx.
+  async function tryDemo() {
+    setBusy(true)
+    setProblem(null)
+    try {
+      await callServer('POST', '/api/demo')
+      await loadUser()
+      goTo('/setup')
+    } catch (error) {
+      setProblem(error)
+      setBusy(false)
+    }
+  }
+
   return (
-    <>
-      <h1>Twiggy</h1>
-      <p>Tell Genie what you feel like eating.</p>
-      {!user && (
-        <p>
-          <Link to="/signup">Sign up</Link> or <Link to="/login">log in</Link> to start.
-        </p>
-      )}
-      {user && !user.profile && (
-        <p>
-          Next: <Link to="/setup">set up your profile</Link>.
-        </p>
-      )}
-      {user?.profile && (
-        <>
-          <p>
-            <Link to="/chat">Chat with Genie</Link>
-          </p>
-          <p>
-            Your food rules are saved. <Link to="/food-rules">Change them</Link>.
-          </p>
-          <p>
-            Or look around yourself: <Link to="/restaurants">restaurants near you</Link>.
-          </p>
-          <p>
-            Do you use Claude or Cursor? <Link to="/keys">Order from there</Link>.
-          </p>
-        </>
-      )}
-    </>
+    <main className="welcome on-photo">
+      <picture>
+        <source media="(min-width: 820px) and (min-aspect-ratio: 4/3)" srcSet="/dishes/hero-wide.webp" />
+        <img src="/dishes/hero-tall.webp" alt="" />
+      </picture>
+      <Logo onPhoto />
+      <div className="welcome-words">
+        <h1 className="hero-title">Can&apos;t decide what to eat?</h1>
+        <p>Say what you feel like. Genie finds dishes you can eat.</p>
+      </div>
+      <div className="welcome-buttons">
+        <Problem problem={problem} />
+        <button type="button" className="btn btn-demo" disabled={busy} onClick={tryDemo}>
+          Try the demo
+        </button>
+        <Link className="btn-second" to="/signup">
+          Sign up
+        </Link>
+        <Link className="btn-second btn-dark" to="/login">
+          Log in
+        </Link>
+      </div>
+    </main>
   )
 }

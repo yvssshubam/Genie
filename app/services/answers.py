@@ -128,9 +128,15 @@ class CartAfterRemoval(CartAnswer):
     still_in_food_rules: bool  # the profile has it too, so it still blocks dishes
 
 
+class ListedRestaurant(RestaurantInfo):
+    # Its best rated dish that fits the food rules, only to choose a picture. None: no such dish
+    picture_dish: str | None
+    pictures: list[str]  # up to three such dishes, each name once and without its size
+
+
 class RestaurantList(BaseModel):
     city: str
-    restaurants: list[RestaurantInfo]
+    restaurants: list[ListedRestaurant]
 
 
 def show_restaurant(restaurant: Restaurant) -> RestaurantInfo:

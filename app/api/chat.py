@@ -16,8 +16,10 @@ from app.policy.chat_words import MAX_BUDGET, MIN_BUDGET
 from app.policy.food_rules import ALLERGENS
 from app.policy.wish_tags import WishName
 from app.services import chat
+from app.services.answers import CartAnswer
 from app.services.chat import ChatPage
 from app.services.errors import AppError
+from app.services.profiles import require_profile
 
 router = APIRouter(prefix="/api/chat", dependencies=[Depends(check_origin)])
 
@@ -31,6 +33,7 @@ class NewMessage(BaseModel):
 
     conversation_id: UUID
     text: str = Field(min_length=1, max_length=LONGEST_MESSAGE)
+    how: Literal["typed", "tapped", "spoken"] = "typed"
 
 
 class Confirm(BaseModel):
@@ -44,6 +47,14 @@ class ChatBudget(BaseModel):
 
     conversation_id: UUID
     amount: Annotated[int, Field(ge=MIN_BUDGET, le=MAX_BUDGET)] | None
+
+
+class DishFromChat(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    conversation_id: UUID
+    dish_id: str = Field(max_length=64)
+    replace_cart: bool = False  # the person's yes to clearing another restaurant's food
 
 
 class OneWish(BaseModel):
@@ -70,9 +81,14 @@ def clean(text: str) -> str:
 def show(db: Session, conversation: Conversation) -> ChatPage:
     # The AI libraries are slow to load, and /mcp never needs them. So only the chat loads them.
     from app.genie.stream import state_now
+    from app.genie.waiter import opening_labels
 
     page = chat.show_chat(db, conversation)
-    page.ai_available = state_now() == "ready"
+    page.ai_state = state_now()
+    page.ai_available = page.ai_state == "ready"
+    if not page.messages:
+        profile = require_profile(db, conversation.user_id)
+        page.choices = opening_labels(db, profile, page.budget)
     return page
 
 
@@ -96,7 +112,7 @@ def send_message(body: NewMessage, user_id: CurrentUserId) -> StreamingResponse:
     text = clean(body.text)
     if not text:
         raise AppError(422, "INVALID_INPUT", "Please type a message.")
-    turn = start_turn(user_id, body.conversation_id, text)
+    turn = start_turn(user_id, body.conversation_id, text, body.how)
     return StreamingResponse(stream_reply(turn), media_type="text/event-stream", headers=HEADERS)
 
 
@@ -125,6 +141,14 @@ def answer_allergy(body: AllergyAnswer, user_id: CurrentUserId) -> ChatPage:
     with transaction() as db:
         answer_by_tap(db, user_id, body.conversation_id, body.allergens, body.answer)
         return show(db, chat.require_chat(db, user_id, body.conversation_id))
+
+
+@router.post("/add")
+def add_dish(body: DishFromChat, user_id: CurrentUserId) -> CartAnswer:
+    """The Add button on a dish that the chat offered. The same checks as in the tool."""
+    with transaction() as db:
+        conversation = chat.require_chat(db, user_id, body.conversation_id)
+        return chat.add_offered_dish(db, conversation, body.dish_id, body.replace_cart)
 
 
 @router.post("/remove-wish")

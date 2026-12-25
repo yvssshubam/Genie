@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react'
 import { callServer } from '../api.js'
 import AskAddress from '../AskAddress.jsx'
+import { Logo } from '../Header.jsx'
 import Link from '../Link.jsx'
+import Loading from '../Loading.jsx'
+import LoadProblem from '../LoadProblem.jsx'
 import { goTo } from '../navigation.js'
-import OrderLines from '../OrderLines.jsx'
+import OrderDetails from '../OrderDetails.jsx'
+import PictureNote from '../PictureNote.jsx'
 import Problem from '../Problem.jsx'
 
 // Opening this page approves nothing. Only the button sends the yes.
-export default function Approve({ previewId, loadUser }) {
+export default function Approve({ previewId, loadUser, loadCart }) {
   const path = `/api/previews/${encodeURIComponent(previewId)}`
   const [preview, setPreview] = useState(null)
   const [problem, setProblem] = useState(null)
@@ -32,6 +36,7 @@ export default function Approve({ previewId, loadUser }) {
     run(async () => {
       const order = await callServer('POST', `${path}/approve`)
       setPreview({ ...preview, order_id: order.order_id }) // now it shows "Order placed"
+      loadCart().catch(() => {}) // it is empty now
     })
 
   const giveAddress = (address) =>
@@ -41,38 +46,41 @@ export default function Approve({ previewId, loadUser }) {
       goTo(`/approve/${next.confirmation_id}`)
     })
 
-  if (!preview) return problem ? <Problem problem={problem} /> : <p>Loading...</p>
-  if (preview.order_id) return <Placed preview={preview} />
+  if (!preview) return problem ? <LoadProblem problem={problem} /> : <Loading />
+  const isPlaced = Boolean(preview.order_id)
   return (
-    <>
-      <h1>Check your order</h1>
-      <p>From {preview.restaurant_name}.</p>
-      <OrderLines items={preview.items} total={preview.total} withSpice />
-      <p>About {preview.eta_minutes} minutes.</p>
-      {preview.notes.map((note) => (
-        <p key={note}>{note}</p>
-      ))}
-      {preview.address_text && <p>Deliver to: {preview.address_text}, {preview.city}</p>}
-      <Problem problem={problem} />
-      <NextStep preview={preview} busy={busy} onApprove={approve} onAddress={giveAddress} />
-      <p>
-        <Link to="/cart">Back to my cart</Link>
-      </p>
-    </>
+    <main className="approve">
+      <Logo />
+      <OrderDetails
+        preview={preview}
+        withPicture
+        title={<span role="status">{isPlaced ? 'Order placed' : 'Check your order'}</span>}
+      >
+        <Problem problem={problem} />
+        {isPlaced ? (
+          <Placed orderId={preview.order_id} />
+        ) : (
+          <>
+            <NextStep preview={preview} busy={busy} onApprove={approve} onAddress={giveAddress} />
+            <Link className="btn-second" to="/cart">
+              Back to my cart
+            </Link>
+          </>
+        )}
+      </OrderDetails>
+      <PictureNote />
+    </main>
   )
 }
 
 // Also shown after a refresh: the server remembers which order this preview became.
-function Placed({ preview }) {
+function Placed({ orderId }) {
   return (
     <>
-      <h1 role="status">Order placed</h1>
-      <p>From {preview.restaurant_name}.</p>
-      <OrderLines items={preview.items} total={preview.total} withSpice />
-      <p>
-        <Link to={`/orders/${preview.order_id}`}>Track your order</Link>
-      </p>
-      <p>You can go back to Claude or Cursor now and say: I approved it.</p>
+      <Link className="btn" to={`/orders/${orderId}`}>
+        Track your order
+      </Link>
+      <p className="small">You can go back to Claude or Cursor now and say: I approved it.</p>
     </>
   )
 }
@@ -98,7 +106,7 @@ function NextStep({ preview, busy, onApprove, onAddress }) {
           {reason.message}
         </p>
       ))}
-      <button type="button" disabled={busy} onClick={onApprove}>
+      <button type="button" className="btn" disabled={busy} onClick={onApprove}>
         Approve and place order: ₹{preview.total}
       </button>
     </>

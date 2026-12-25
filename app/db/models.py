@@ -71,7 +71,7 @@ class Dish(Base):
 
 
 class User(Base):
-    """A person with an email and a password, or a test user with neither, who can't log in."""
+    """A person with an email and a password, or a test or demo user with neither."""
 
     __tablename__ = "users"
     __table_args__ = (CheckConstraint("(email IS NULL) = (password_hash IS NULL)", name="login"),)

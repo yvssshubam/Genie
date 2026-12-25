@@ -1,4 +1,7 @@
+import Icon from '../Icon.jsx'
 import Link from '../Link.jsx'
+import { blocksOf, titleOf } from './answerLines.js'
+import DishCards from './DishCards.jsx'
 import { stepsOf, textOf } from './messages.js'
 import PreviewCard from './PreviewCard.jsx'
 
@@ -19,36 +22,36 @@ function withLinks(text) {
 }
 
 // All text is shown as plain text: React never treats it as HTML.
-// `wishes` are the tags above the last dishes. A tap on ✕ searches again without that wish.
-export default function Message({ message, wishes = [], busy, onConfirm, onAddress, onRemoveWish }) {
+// `asksToSave`: this message ends with "Should I save it?", and its buttons come below it.
+export default function Message({ message, asksToSave, busy, onConfirm, onAddress }) {
   const saved = message.metadata
-  const isUser = message.role === 'user'
-  return (
-    <div className={isUser ? 'message mine' : 'message'}>
-      <span className="who">{isUser ? 'You' : 'Genie'}</span>
-      {stepsOf(message).map((line, index) => (
-        <span key={index} className="step">
-          {line}
-        </span>
-      ))}
-      {wishes.map((wish) => (
-        <button
-          key={wish.name}
-          type="button"
-          className="tag"
-          disabled={busy}
-          aria-label={`Remove: ${wish.label}`}
-          onClick={() => onRemoveWish(wish.name)}
-        >
-          {wish.label} ✕
-        </button>
-      ))}
-      {textOf(message) && <p>{isUser ? textOf(message) : withLinks(textOf(message))}</p>}
-      {saved?.order_id && (
-        <p>
+  if (message.role === 'user') {
+    return (
+      <p className="said" data-message>
+        <span className="sr-only">You: </span>
+        {textOf(message)}
+      </p>
+    )
+  }
+  if (saved?.order_id) {
+    return (
+      <div className="note" data-message>
+        <Icon name="check" size={24} />
+        <div>
+          <b>{textOf(message)}</b>
+          <br />
           <Link to={`/orders/${saved.order_id}`}>Track your order</Link>
-        </p>
-      )}
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="message" data-message>
+      <span className="sr-only">Genie: </span>
+      {stepsOf(message).map((line, index) => (
+        <Step key={index} line={line} />
+      ))}
+      <Answer text={textOf(message)} asksAtEnd={asksToSave || Boolean(saved?.preview_id)} />
       {saved?.preview_id && (
         <PreviewCard
           key={saved.preview_id}
@@ -59,5 +62,39 @@ export default function Message({ message, wishes = [], busy, onConfirm, onAddre
         />
       )}
     </div>
+  )
+}
+
+function Answer({ text, asksAtEnd }) {
+  const blocks = blocksOf(text)
+  const title = titleOf(blocks, asksAtEnd)
+  return blocks.map((block, index) => {
+    if (block.kind === 'dishes') return <DishCards key={index} dishes={block.dishes} />
+    if (block.kind === 'done') return <Step key={index} line={block.text} />
+    if (block.kind === 'allergy') {
+      return (
+        <p key={index} className="allergy-line">
+          <Icon name="shield" size={19} />
+          <span>{block.text}</span>
+        </p>
+      )
+    }
+    return (
+      <p key={index} className={block === title ? 'genie' : 'reply'}>
+        {withLinks(block.text)}
+      </p>
+    )
+  })
+}
+
+// The tick is only for what was really done, never for "That didn't work".
+const DONE = /^(Searched|Checked|Changed|Looked|Cancelled|Removed)\b/
+
+function Step({ line }) {
+  return (
+    <p className="step">
+      {DONE.test(line) && <Icon name="check" size={16} />}
+      {line}
+    </p>
   )
 }

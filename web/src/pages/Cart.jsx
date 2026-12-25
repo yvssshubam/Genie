@@ -1,18 +1,23 @@
 import { useEffect, useState } from 'react'
 import { callServer } from '../api.js'
+import CartLine from '../CartLine.jsx'
+import Empty from '../Empty.jsx'
+import Icon from '../Icon.jsx'
 import Link from '../Link.jsx'
+import Loading from '../Loading.jsx'
+import LoadProblem from '../LoadProblem.jsx'
 import { goTo } from '../navigation.js'
+import PictureNote from '../PictureNote.jsx'
 import Problem from '../Problem.jsx'
 
-export default function Cart() {
-  const [cart, setCart] = useState(null)
+export default function Cart({ user, cart, setCart }) {
   const [problem, setProblem] = useState(null)
   const [busy, setBusy] = useState(false)
   const [removed, setRemoved] = useState(null) // the chat allergy that was just removed
 
   useEffect(() => {
     callServer('GET', '/api/cart').then(setCart).catch(setProblem)
-  }, [])
+  }, [setCart])
 
   // Every change answers with the whole new cart.
   async function change(path, body) {
@@ -44,10 +49,10 @@ export default function Cart() {
     }
   }
 
-  if (!cart) return problem ? <Problem problem={problem} /> : <p>Loading...</p>
+  if (!cart) return problem ? <LoadProblem problem={problem} /> : <Loading />
   return (
-    <>
-      <h1>Your cart</h1>
+    <div className="stack narrow">
+      <h1 className="page-title">Your cart</h1>
       <Problem problem={problem} />
       <ChatAllergies
         allergies={cart.avoid_allergens}
@@ -56,40 +61,57 @@ export default function Cart() {
       />
       <div role="status">{removed && <AfterRemoval {...removed} />}</div>
       {cart.items.length === 0 ? (
-        <p>
-          Your cart is empty. <Link to="/restaurants">Restaurants near you</Link>
-        </p>
+        <Empty icon="cart" title="Your cart is empty.">
+          <Link className="btn" to="/">
+            Ask Genie
+          </Link>
+          <p className="small">
+            <Link to="/restaurants">Restaurants near you</Link>
+          </p>
+        </Empty>
       ) : (
         <>
-          <p>From {cart.restaurant.name}.</p>
+          <p className="small">From {cart.restaurant.name}.</p>
           {cart.city_note && <p className="problem">{cart.city_note}</p>}
-          {cart.allergy_note && <p>{cart.allergy_note}</p>}
-          <ul className="plain">
-            {cart.items.map((item) => (
-              <li key={item.dish_id} className={item.reasons.length ? 'blocked' : ''}>
-                <strong>
-                  {item.quantity} x {item.name}, ₹{item.line_total}
-                </strong>
-                {item.reasons.map((reason) => (
-                  <span key={reason.code + reason.message} className="reason">
-                    {reason.message}
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
-          <p>
-            <strong>Total: ₹{cart.total}</strong>
+          {cart.items.map((item) => (
+            <CartLine key={item.dish_id} item={item} />
+          ))}
+          {cart.allergy_note && (
+            <p className="allergy-line">
+              <Icon name="shield" size={19} />
+              <span>{cart.allergy_note}</span>
+            </p>
+          )}
+          <p className="total">
+            <span>Total</span>
+            <b>₹{cart.total}</b>
           </p>
-          <button type="button" disabled={busy || !cart.can_order} onClick={previewOrder}>
-            Preview order
-          </button>{' '}
-          <button type="button" disabled={busy} onClick={() => change('/api/cart/clear')}>
-            Clear cart
-          </button>
+          <div className="buttons">
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || !cart.can_order}
+              onClick={previewOrder}
+            >
+              Preview order
+            </button>
+            <button
+              type="button"
+              className="btn-second"
+              disabled={busy}
+              onClick={() => change('/api/cart/clear')}
+            >
+              Clear cart
+            </button>
+          </div>
+          <p className="small">
+            Budget: {user.profile.budget ? `₹${user.profile.budget}` : 'not set'}.{' '}
+            <Link to="/food-rules">Change</Link>
+          </p>
+          <PictureNote />
         </>
       )}
-    </>
+    </div>
   )
 }
 
@@ -112,24 +134,27 @@ function AfterRemoval({ allergy, stillBlocked }) {
 function ChatAllergies({ allergies, busy, onRemove }) {
   if (allergies.length === 0) return null
   return (
-    <section>
-      <p>You said this in chat. You can remove it here:</p>
-      {allergies.map((allergy) => {
-        const name = inWords(allergy)
-        return (
-          <button
-            key={allergy}
-            type="button"
-            className="tag"
-            disabled={busy}
-            aria-label={`Remove: no ${name}`}
-            onClick={() => onRemove(allergy)}
-          >
-            No {name} ✕
-          </button>
-        )
-      })}
-      <p>The allergies in your food rules do not change.</p>
+    <section className="stack-small">
+      <p className="small">You said this in chat. You can remove it here:</p>
+      <div className="chips">
+        {allergies.map((allergy) => {
+          const name = inWords(allergy)
+          return (
+            <button
+              key={allergy}
+              type="button"
+              className="wish"
+              disabled={busy}
+              aria-label={`Remove: no ${name}`}
+              onClick={() => onRemove(allergy)}
+            >
+              No {name}
+              <Icon name="close" size={14} />
+            </button>
+          )
+        })}
+      </div>
+      <p className="small">The allergies in your food rules do not change.</p>
     </section>
   )
 }

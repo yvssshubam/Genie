@@ -2,7 +2,7 @@
 export default function PlaceFields({ cities, place, setPlace }) {
   return (
     <>
-      <label>
+      <label className="field">
         City
         <select
           required
@@ -15,7 +15,7 @@ export default function PlaceFields({ cities, place, setPlace }) {
           ))}
         </select>
       </label>
-      <label>
+      <label className="field">
         Address (you can leave this empty until your first order)
         <input
           maxLength={300}

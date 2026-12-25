@@ -265,3 +265,44 @@ def test_elsewhere_a_made_up_header_is_ignored(monkeypatch, user):
         browser.headers["x-vercel-forwarded-for"] = new_ip()
         log_in(browser, user, "wrong")
     assert log_in(new_browser(ip), user).status_code == 429
+
+
+# "Try the demo"
+
+
+def test_each_demo_is_a_new_person_who_can_set_up_and_order():
+    for _ in range(2):
+        browser = new_browser()
+        assert browser.post("/api/demo").status_code == 201
+        me = browser.get("/api/me").json()
+        assert (me["email"], me["name"], me["profile"]) == (None, "Guest", None)
+        assert set_up(browser, allergies=["peanut"]).status_code == 201
+        assert browser.post("/api/cart/add", json={"dish_id": "D0008"}).status_code == 200
+        assert browser.get("/api/cart").json()["item_count"] == 1  # nobody else's dish
+
+
+def test_two_demo_visitors_never_share_a_cart(seeded):
+    """Both get the same example person, and still they are two people."""
+    visitors = [new_browser(), new_browser()]
+    for browser in visitors:
+        assert browser.post("/api/demo").status_code == 201
+        set_up(browser, name="Priya", diet="veg", allergies=["peanut"], budget=500)
+    first, second = visitors
+    first.post("/api/cart/add", json={"dish_id": "D0001"})
+    assert first.get("/api/cart").json()["item_count"] == 1
+    assert second.get("/api/cart").json()["item_count"] == 0
+    assert first.get("/api/me").json()["name"] == second.get("/api/me").json()["name"] == "Priya"
+    chats = [browser.get("/api/chat").json()["conversation_id"] for browser in visitors]
+    assert chats[0] != chats[1]
+
+
+def test_five_demos_a_day_from_one_address():
+    ip = new_ip()
+    codes = [new_browser(ip).post("/api/demo").status_code for _ in range(6)]
+    assert codes == [201] * 5 + [429]
+    assert "sign up" in new_browser(ip).post("/api/demo").json()["message"]
+    assert new_browser().post("/api/demo").status_code == 201
+
+
+def test_another_website_cannot_start_a_demo():
+    assert new_browser(origin="https://evil.example").post("/api/demo").status_code == 403

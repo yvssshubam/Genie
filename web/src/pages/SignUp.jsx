@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { callServer } from '../api.js'
+import AuthPage from '../AuthPage.jsx'
 import Link from '../Link.jsx'
 import { goTo } from '../navigation.js'
 import Problem from '../Problem.jsx'
@@ -25,9 +26,8 @@ export default function SignUp({ loadUser }) {
   }
 
   return (
-    <form onSubmit={signUp}>
-      <h1>Sign up</h1>
-      <label>
+    <AuthPage title="Sign up" onSubmit={signUp}>
+      <label className="field">
         Email
         <input
           type="email"
@@ -37,7 +37,7 @@ export default function SignUp({ loadUser }) {
           onChange={(event) => setEmail(event.target.value)}
         />
       </label>
-      <label>
+      <label className="field">
         Password (at least 8 characters)
         <input
           type="password"
@@ -50,10 +50,10 @@ export default function SignUp({ loadUser }) {
         />
       </label>
       <Problem problem={problem} />
-      <button disabled={busy}>Sign up</button>
-      <p>
+      <button className="btn" disabled={busy}>Sign up</button>
+      <p className="small">
         Already have an account? <Link to="/login">Log in</Link>
       </p>
-    </form>
+    </AuthPage>
   )
 }

@@ -21,7 +21,15 @@ class NewDish(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     dish_id: str = Field(max_length=64)
+    quantity: int = Field(default=1, ge=1, le=cart.MAX_PER_DISH)
     replace_cart: bool = False  # the person's yes to clearing another restaurant's food
+
+
+class Quantity(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dish_id: str = Field(max_length=64)
+    quantity: int = Field(ge=0, le=cart.MAX_PER_DISH)  # 0 takes the dish out
 
 
 @router.get("")
@@ -32,9 +40,18 @@ def show(user_id: CurrentUserId) -> CartAnswer:
 
 @router.post("/add")
 def add(body: NewDish, user_id: CurrentUserId) -> CartAnswer:
-    """One more of this dish. The same checks as in the tool."""
+    """The same checks as in the tool."""
     with transaction() as db:
-        return cart.add_to_cart(db, user_id, body.dish_id, replace_cart=body.replace_cart)
+        return cart.add_to_cart(
+            db, user_id, body.dish_id, body.quantity, replace_cart=body.replace_cart
+        )
+
+
+@router.post("/quantity")
+def set_quantity(body: Quantity, user_id: CurrentUserId) -> CartAnswer:
+    """Plus and minus. The page sends the new number, so a double tap can't count twice."""
+    with transaction() as db:
+        return cart.add_to_cart(db, user_id, body.dish_id, body.quantity, "set")
 
 
 @router.post("/clear")

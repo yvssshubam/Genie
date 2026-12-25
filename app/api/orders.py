@@ -7,7 +7,7 @@ from app.api.profile import Address
 from app.api.visitor import CurrentUserId, check_origin
 from app.db.session import transaction
 from app.services import orders, previews
-from app.services.order_answers import OrderAnswer, OrderPage, PlacedOrder, PreviewPage
+from app.services.order_answers import OrderAnswer, OrderList, OrderPage, PlacedOrder, PreviewPage
 
 router = APIRouter(prefix="/api", dependencies=[Depends(check_origin)])
 
@@ -44,6 +44,12 @@ def approve(preview_id: str, user_id: CurrentUserId) -> PlacedOrder:
     """The "Approve and place order" button. It is a website route on purpose: no AI can call it."""
     with transaction() as db:
         return orders.approve_and_place(db, user_id, preview_id)
+
+
+@router.get("/orders")
+def show_orders(user_id: CurrentUserId) -> OrderList:
+    with transaction() as db:
+        return orders.list_orders(db, user_id)
 
 
 @router.get("/orders/{order_id}")

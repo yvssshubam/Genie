@@ -73,6 +73,12 @@ class OrderAnswer(BaseModel):
     order_url: str | None = Field(default=None, exclude_if=lambda url: url is None)
 
 
+class OrderList(BaseModel):
+    """Only for the page "Your orders" of the logged-in person."""
+
+    orders: list[OrderAnswer]  # the newest first
+
+
 class PlacedOrder(OrderAnswer):
     already_placed: bool  # the same confirmation id was sent again
 

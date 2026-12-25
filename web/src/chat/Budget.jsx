@@ -33,8 +33,8 @@ export default function Budget({ budget, isChatBudget, busy, onSave }) {
   }
 
   return (
-    <form className="card" onSubmit={send}>
-      <label>
+    <form className="budget-form" onSubmit={send}>
+      <label className="field">
         Budget for an order, in this chat (₹)
         <input
           type="number"
@@ -47,15 +47,19 @@ export default function Budget({ budget, isChatBudget, busy, onSave }) {
           onChange={(event) => setAmount(event.target.value)}
         />
       </label>
-      <button disabled={busy}>Set</button>{' '}
-      {isChatBudget && (
-        <button type="button" disabled={busy} onClick={() => save(null)}>
-          Use my usual one
+      <div className="chips">
+        <button className="chip" aria-pressed="true" disabled={busy}>
+          Set
         </button>
-      )}{' '}
-      <button type="button" onClick={() => setIsOpen(false)}>
-        Cancel
-      </button>
+        {isChatBudget && (
+          <button type="button" className="chip" disabled={busy} onClick={() => save(null)}>
+            Use my usual one
+          </button>
+        )}
+        <button type="button" className="chip" onClick={() => setIsOpen(false)}>
+          Cancel
+        </button>
+      </div>
     </form>
   )
 }

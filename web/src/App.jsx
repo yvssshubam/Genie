@@ -1,22 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { callServer } from './api.js'
-import Header from './Header.jsx'
-import Link from './Link.jsx'
+import Approve from './browse/Approve.jsx'
+import FoodRulesPage, { AddressPage } from './browse/FoodRulesPage.jsx'
+import Keys from './browse/Keys.jsx'
+import OrdersPage from './browse/OrdersPage.jsx'
+import PlainPage, { Message, OfflinePage } from './browse/PlainPage.jsx'
+import Restaurant from './browse/Restaurant.jsx'
+import Restaurants from './browse/Restaurants.jsx'
+import AskName from './cover/AskName.jsx'
+import LogIn from './cover/LogIn.jsx'
+import SetUp from './cover/SetUp.jsx'
+import SignUp from './cover/SignUp.jsx'
+import MenuSide from './menu/MenuSide.jsx'
 import { goTo, usePath } from './navigation.js'
-import Approve from './pages/Approve.jsx'
-import AskName from './pages/AskName.jsx'
-import Cart from './pages/Cart.jsx'
-import Chat from './pages/Chat.jsx'
-import FoodRules from './pages/FoodRules.jsx'
-import Home from './pages/Home.jsx'
-import Keys from './pages/Keys.jsx'
-import LogIn from './pages/LogIn.jsx'
-import Menu from './pages/Menu.jsx'
-import Order from './pages/Order.jsx'
-import Restaurants from './pages/Restaurants.jsx'
-import SetUpProfile from './pages/SetUpProfile.jsx'
-import SignUp from './pages/SignUp.jsx'
-import Problem from './Problem.jsx'
+import { minutesLeft } from './orderStatus.js'
+import { turnPage } from './pieces/pageTurn.js'
+import Table from './pieces/Table.jsx'
+import { useLiveOrders } from './useOrders.js'
 
 async function fetchUser() {
   try {
@@ -27,91 +27,159 @@ async function fetchUser() {
   }
 }
 
+// The first page and the saved chat. The menu opens only when both are there.
+async function fetchStart() {
+  const [first, chat] = await Promise.all([callServer('GET', '/api/menu'), callServer('GET', '/api/chat')])
+  return { first, chat }
+}
+
+// The Menu side lies on the table. All other pages after the login are plain white ones.
+const ON_THE_TABLE = ['', 'chat', 'cuisine', 'cart']
+const PLAIN = ['restaurants', 'orders', 'food-rules', 'setup', 'address', 'keys', 'approve']
+
 export default function App() {
   const path = usePath()
+  const table = useRef(null)
   const [choices, setChoices] = useState(null) // what the forms offer
   const [user, setUser] = useState(null) // null: not logged in
+  const [cart, setCart] = useState(null)
+  const [start, setStart] = useState(null) // { first, chat }
+  const [newName, setNewName] = useState('') // from the sign-up page, for the page after it
   const [ready, setReady] = useState(false)
-  const [problem, setProblem] = useState(null)
+  const [loadProblem, setLoadProblem] = useState(null)
 
-  async function loadUser() {
+  const [, section, id] = path.split('/')
+  const hasProfile = Boolean(user?.profile)
+  const isStatus = section === 'orders' && Boolean(id)
+  const isMenuSide = isStatus || ON_THE_TABLE.includes(section)
+  const { live, now, loadOrders } = useLiveOrders(hasProfile)
+
+  const loadUser = useCallback(async () => {
     const newUser = await fetchUser()
     setUser(newUser)
     return newUser
-  }
-
-  useEffect(() => {
-    Promise.all([
-      callServer('GET', '/api/choices').then(setChoices),
-      fetchUser().then(setUser),
-    ])
-      .catch(setProblem)
-      .finally(() => setReady(true))
   }, [])
 
-  async function logOut() {
-    try {
-      await callServer('POST', '/api/logout')
-      setUser(null)
-      setProblem(null)
+  const loadCart = useCallback(async () => {
+    const newCart = await callServer('GET', '/api/cart')
+    setCart(newCart)
+    return newCart
+  }, [])
+
+  useEffect(() => {
+    Promise.all([callServer('GET', '/api/choices').then(setChoices), loadUser()])
+      .catch(setLoadProblem)
+      .finally(() => setReady(true))
+  }, [loadUser])
+
+  // Again on each page: Claude or Cursor may have changed the cart. A problem here only means that
+  // the cart button is old. The pages that need the cart say it themselves.
+  useEffect(() => {
+    if (hasProfile) loadCart().catch(() => {})
+  }, [hasProfile, path, loadCart])
+
+  // The menu is read again each time the person comes back to it, so it always fits the food rules.
+  const needsStart = hasProfile && isMenuSide && !start
+  useEffect(() => {
+    if (needsStart) fetchStart().then(setStart).catch(setLoadProblem)
+  }, [needsStart])
+  useEffect(() => {
+    if (!isMenuSide) setStart(null)
+  }, [isMenuSide])
+
+  // After the login or the food rules: the cover turns, and the menu lies open.
+  async function openTheMenu() {
+    const [newUser, newStart] = await Promise.all([fetchUser(), fetchStart()])
+    turnPage(table.current, () => {
+      setUser(newUser)
+      setStart(newStart)
       goTo('/')
-    } catch (error) {
-      setProblem(error)
-    }
+    })
   }
 
-  function page() {
-    if (!ready) return <p>Loading...</p>
-    if (user?.profile && !user.name) return <AskName loadUser={loadUser} />
-    if (path === '/') return <Home user={user} />
-    if (path === '/login') return <LogIn loadUser={loadUser} />
-    if (path === '/signup') return <SignUp loadUser={loadUser} />
-    if ((path === '/setup' || path === '/food-rules') && choices) {
-      if (!user) return <LogIn loadUser={loadUser} />
-      // Both addresses open the page that fits: setup first, food rules after that.
-      const Page = user.profile ? FoodRules : SetUpProfile
-      return (
-        <Page
-          choices={choices}
+  async function logOut() {
+    await callServer('POST', '/api/logout')
+    setUser(null)
+    setCart(null)
+    setStart(null)
+    goTo('/login')
+  }
+
+  async function startDemo() {
+    await callServer('POST', '/api/demo')
+    await loadUser()
+    goTo('/setup')
+  }
+
+  if (!ready) return <Table />
+  if (loadProblem) return <OfflinePage problem={loadProblem} />
+
+  // ---------- the cover ----------
+
+  const onTheTable = (page) => (
+    <Table ref={table} isSet={hasProfile && isStatus}>
+      {page}
+    </Table>
+  )
+  const knowsThePage = isMenuSide || PLAIN.includes(section) || ['login', 'signup'].includes(section)
+  if (!knowsThePage) return <Message title="This page is not here" button="Back to the menu" to="/" />
+  const covers = { loadUser, openTheMenu, onDemo: startDemo }
+  if (section === 'signup' || (!user && path === '/')) {
+    return onTheTable(<SignUp {...covers} onName={setNewName} />)
+  }
+  if (section === 'login' || !user) return onTheTable(<LogIn {...covers} />)
+  if (!hasProfile) {
+    return onTheTable(
+      <SetUp choices={choices} user={user} newName={newName} openTheMenu={openTheMenu} onLogOut={logOut} />,
+    )
+  }
+  if (!user.name) return onTheTable(<AskName loadUser={loadUser} />)
+
+  // ---------- the menu ----------
+
+  if (isMenuSide) {
+    return onTheTable(
+      start && (
+        <MenuSide
+          path={path}
+          table={table}
+          start={start}
           user={user}
+          choices={choices}
+          cart={cart}
+          loadCart={loadCart}
           loadUser={loadUser}
-          setProfile={(profile) => setUser({ ...user, profile })}
+          orders={{ live, now, loadOrders }}
         />
-      )
-    }
-    const [, section, id] = path.split('/')
-    if (['chat', 'cart', 'keys', 'restaurants', 'approve', 'orders'].includes(section)) {
-      if (!user) return <LogIn loadUser={loadUser} />
-      if (!user.profile) {
-        return (
-          <p>
-            Please <Link to="/setup">set up your profile</Link> first.
-          </p>
-        )
-      }
-      if (path === '/chat') return <Chat loadUser={loadUser} />
-      if (path === '/cart') return <Cart />
-      if (path === '/keys') return <Keys />
-      if (path === '/restaurants') return <Restaurants />
-      // The key makes a new page for each id, so an old menu or order is never shown.
-      if (section === 'restaurants' && id) return <Menu key={id} restaurantId={id} />
-      if (section === 'approve' && id) return <Approve key={id} previewId={id} loadUser={loadUser} />
-      if (section === 'orders' && id) return <Order key={id} orderId={id} />
-    }
-    return (
-      <p>
-        This page is not here. <Link to="/">Go to the first page</Link>
-      </p>
+      ),
     )
   }
 
-  return (
-    <>
-      <Header user={user} onLogOut={logOut} />
-      <main className={path === '/chat' ? 'wide' : ''}>
-        <Problem problem={problem} />
-        {page()}
-      </main>
-    </>
+  // ---------- the plain pages ----------
+
+  if (section === 'approve') {
+    return <Approve key={id} previewId={id} loadUser={loadUser} loadCart={loadCart} loadOrders={loadOrders} />
+  }
+  const isBrowse = section === 'restaurants'
+  const next = live[0]
+  const plain = (page, isNarrow = true) => (
+    <PlainPage
+      side={isBrowse ? 'browse' : ''}
+      isNarrow={isNarrow}
+      cart={isBrowse && cart?.item_count > 0 ? { count: cart.item_count, total: cart.total } : null}
+      minutes={next && minutesLeft(next, now)}
+      onTrack={() => goTo(`/orders/${next.order_id}`)}
+    >
+      {page}
+    </PlainPage>
   )
+  const forCart = { cart, setCart }
+  if (isBrowse) {
+    return plain(id ? <Restaurant key={id} restaurantId={id} {...forCart} /> : <Restaurants {...forCart} />, false)
+  }
+  if (section === 'orders') return plain(<OrdersPage now={now} />)
+  if (section === 'keys') return plain(<Keys />)
+  const forRules = { choices, user, loadUser, loadCart }
+  if (section === 'address') return plain(<AddressPage {...forRules} />)
+  return plain(<FoodRulesPage {...forRules} cart={cart} onLogOut={logOut} />)
 }

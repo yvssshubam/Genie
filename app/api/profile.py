@@ -18,6 +18,7 @@ from app.db.session import transaction
 from app.policy.food_rules import ALLERGENS, DIETS, WEBSITE_DIETS
 from app.policy.location import CITY_POINTS
 from app.services import profiles
+from app.services.sample_orders import add_sample_orders
 
 router = APIRouter(prefix="/api", dependencies=[Depends(check_origin)])
 
@@ -140,7 +141,7 @@ def me(user_id: CurrentUserId) -> dict:
         user = db.get_one(User, user_id)
         profile = profiles.find_profile(db, user_id)
         return {
-            "email": user.email,
+            "email": user.email,  # null: someone who tries the demo
             "name": user.name,  # null: an account from before the name was asked
             "profile": show_profile(profile) if profile else None,
         }
@@ -167,6 +168,8 @@ def set_up_profile(body: Setup, user_id: CurrentUserId) -> dict:
     with transaction() as db:
         profile = profiles.set_up_profile(db, user_id, **values, point=new_point)
         profiles.save_name(db, user_id, body.name)
+        if db.get_one(User, user_id).email is None:  # someone who tries the demo
+            add_sample_orders(db, profile)
     return show_profile(profile)
 
 
