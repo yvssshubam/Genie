@@ -1,7 +1,7 @@
 """The chat page: read the chat, send a message, tap the confirm button, name a budget."""
 
 import unicodedata
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -13,6 +13,8 @@ from app.api.visitor import CurrentUserId, check_origin
 from app.db.models import Conversation
 from app.db.session import transaction
 from app.policy.chat_words import MAX_BUDGET, MIN_BUDGET
+from app.policy.food_rules import ALLERGENS
+from app.policy.wish_tags import WishName
 from app.services import chat
 from app.services.chat import ChatPage
 from app.services.errors import AppError
@@ -42,6 +44,21 @@ class ChatBudget(BaseModel):
 
     conversation_id: UUID
     amount: Annotated[int, Field(ge=MIN_BUDGET, le=MAX_BUDGET)] | None
+
+
+class OneWish(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    conversation_id: UUID
+    name: WishName
+
+
+class AllergyAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    conversation_id: UUID
+    allergens: list[Literal[tuple(ALLERGENS)]] = Field(min_length=1, max_length=len(ALLERGENS))
+    answer: Literal["save", "this_chat"]
 
 
 def clean(text: str) -> str:
@@ -97,3 +114,24 @@ def set_budget(body: ChatBudget, user_id: CurrentUserId) -> ChatPage:
         conversation = chat.require_chat(db, user_id, body.conversation_id)
         chat.set_chat_budget(db, conversation, body.amount)
         return show(db, conversation)
+
+
+@router.post("/allergy")
+def answer_allergy(body: AllergyAnswer, user_id: CurrentUserId) -> ChatPage:
+    """The two buttons of "Should I save it?". It is a website route on purpose: no AI and no typed
+    message can change the food rules."""
+    from app.genie.allergy_question import answer_by_tap
+
+    with transaction() as db:
+        answer_by_tap(db, user_id, body.conversation_id, body.allergens, body.answer)
+        return show(db, chat.require_chat(db, user_id, body.conversation_id))
+
+
+@router.post("/remove-wish")
+def remove_wish(body: OneWish, user_id: CurrentUserId) -> ChatPage:
+    """The ✕ on a tag, such as "Under ₹300". No AI is involved."""
+    from app.genie import turn
+
+    turn.remove_wish(user_id, body.conversation_id, body.name)
+    with transaction() as db:
+        return show(db, chat.require_chat(db, user_id, body.conversation_id))

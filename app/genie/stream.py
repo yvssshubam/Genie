@@ -37,7 +37,7 @@ from app.genie.agent import (
 )
 from app.genie.limits import AiState, ai_state, run_limits
 from app.genie.lines import working_line
-from app.genie.turn import Turn, closing_words, finish_turn
+from app.genie.turn import Turn, closing_words, finish_turn, with_question
 
 logger = logging.getLogger("twiggy.genie")
 
@@ -97,6 +97,7 @@ async def ask_genie(turn: Turn) -> AsyncIterator[BaseChunk]:
         words = await to_thread.run_sync(words_for, errors[0])
     else:
         words = closing_words(turn) or ("" if turn.reply else FAILED)
+        words = with_question(turn, words)
     if words:
         async for chunk in say(turn, words):
             yield chunk

@@ -7,6 +7,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
 from pydantic_ai import models
 from pydantic_ai.models.function import FunctionModel
 from sqlalchemy import make_url
@@ -18,6 +20,7 @@ from app.db.session import get_engine
 from app.genie import agent
 from app.main import app
 from app.seed import seed
+from app.services import accounts
 from tests.helpers import FakeAI, new_browser, set_up, sign_up
 
 try:
@@ -34,6 +37,17 @@ os.environ["DATABASE_URL"] = TEST_URL.render_as_string(hide_password=False)
 models.ALLOW_MODEL_REQUESTS = False
 for name in ("GEMINI_API_KEY", "GROQ_API_KEY", "AI_PROVIDER_ORDER"):
     os.environ[name] = ""
+
+
+# The real password hash is slow on purpose, and most tests sign somebody up.
+QUICK_HASH = PasswordHash((Argon2Hasher(time_cost=1, memory_cost=8, parallelism=1),))
+
+
+@pytest.fixture(autouse=True)
+def quick_passwords(request, monkeypatch):
+    """The tests of the login itself keep the real one."""
+    if request.module.__name__ != "tests.test_login":
+        monkeypatch.setattr(accounts, "password_hash", QUICK_HASH)
 
 
 @pytest.fixture(scope="session")

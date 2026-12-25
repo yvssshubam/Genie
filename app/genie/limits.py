@@ -4,13 +4,14 @@ short rest of an AI that is busy.
 Every AI model is wrapped in CountedModel. There is no other way to an AI in this app.
 """
 
+import logging
 from collections.abc import AsyncGenerator, Callable, Iterable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta, timezone
 from typing import Literal
 
 from anyio import to_thread
-from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
+from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, ModelRequestTimeout
 from pydantic_ai.models import Model
 from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.usage import UsageLimits
@@ -25,6 +26,8 @@ from app.services.rate_limits import (
     read_count,
     start_window,
 )
+
+logger = logging.getLogger("twiggy.genie")
 
 # Google's day starts at midnight in California: 1:30 PM in India in winter. In summer it is one
 # hour earlier there, which only makes our new day start an hour late.
@@ -103,6 +106,22 @@ def is_busy(error: ModelHTTPError) -> bool:
     return error.status_code == 429 or error.status_code >= 500
 
 
+def log_failed_call(model: str, error: ModelAPIError) -> None:
+    """Which AI failed, and the number of the error or else its kind. Never the text of the error:
+    it can hold a part of the chat or of the key."""
+    logger.warning(
+        "AI call failed: %s, %s", model, getattr(error, "status_code", type(error).__name__)
+    )
+
+
+def goes_to_the_next(error: Exception) -> bool:
+    """For FallbackModel: the next AI gets the call after every error of this one. An AI that said
+    nothing for 10 seconds is only seen here: CountedModel is just cancelled then."""
+    if isinstance(error, ModelRequestTimeout):
+        log_failed_call(error.model_name, error)
+    return isinstance(error, ModelAPIError)
+
+
 def run_limits() -> UsageLimits:
     """For one message: a last request may follow the last tool call, to write the answer."""
     tool_calls = ai_tool_calls()
@@ -146,7 +165,10 @@ class CountedModel(WrapperModel):
         self.on_send()
         try:
             yield
-        except ModelHTTPError as error:
+        except ModelAPIError as error:
+            log_failed_call(self.choice.model, error)
+            if not isinstance(error, ModelHTTPError):
+                raise
             if is_daily_limit(error):  # don't ask this one again today
                 await to_thread.run_sync(raise_count, day_key(self.choice), stop_at(self.choice))
             elif is_busy(error):

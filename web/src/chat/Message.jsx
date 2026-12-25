@@ -2,24 +2,25 @@ import Link from '../Link.jsx'
 import { stepsOf, textOf } from './messages.js'
 import PreviewCard from './PreviewCard.jsx'
 
-const FOOD_RULES = 'My food rules'
+const LINKS = { 'My food rules': '/food-rules', 'cart page': '/cart' }
+const LINK_WORDS = new RegExp(`(${Object.keys(LINKS).join('|')})`)
 
-// Genie's text with these words as a link. The rest stays plain text.
-function withLink(text) {
-  return text.split(FOOD_RULES).flatMap((part, index) =>
-    index === 0
-      ? [part]
-      : [
-          <Link key={index} to="/food-rules">
-            {FOOD_RULES}
-          </Link>,
-          part,
-        ],
+// Genie's text with these words as links. The rest stays plain text.
+function withLinks(text) {
+  return text.split(LINK_WORDS).map((part, index) =>
+    LINKS[part] ? (
+      <Link key={index} to={LINKS[part]}>
+        {part}
+      </Link>
+    ) : (
+      part
+    ),
   )
 }
 
 // All text is shown as plain text: React never treats it as HTML.
-export default function Message({ message, busy, onConfirm, onAddress }) {
+// `wishes` are the tags above the last dishes. A tap on ✕ searches again without that wish.
+export default function Message({ message, wishes = [], busy, onConfirm, onAddress, onRemoveWish }) {
   const saved = message.metadata
   const isUser = message.role === 'user'
   return (
@@ -30,7 +31,19 @@ export default function Message({ message, busy, onConfirm, onAddress }) {
           {line}
         </span>
       ))}
-      {textOf(message) && <p>{isUser ? textOf(message) : withLink(textOf(message))}</p>}
+      {wishes.map((wish) => (
+        <button
+          key={wish.name}
+          type="button"
+          className="tag"
+          disabled={busy}
+          aria-label={`Remove: ${wish.label}`}
+          onClick={() => onRemoveWish(wish.name)}
+        >
+          {wish.label} ✕
+        </button>
+      ))}
+      {textOf(message) && <p>{isUser ? textOf(message) : withLinks(textOf(message))}</p>}
       {saved?.order_id && (
         <p>
           <Link to={`/orders/${saved.order_id}`}>Track your order</Link>

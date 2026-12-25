@@ -1,0 +1,109 @@
+"""What one chat with Genie remembers. Our code writes it, never the AI and never the browser."""
+
+from typing import Literal
+
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+
+from app.db.models import Conversation
+
+
+class ShownDish(BaseModel):
+    """A dish that Genie offered, so that "the second one" has a meaning later."""
+
+    dish_id: str
+    name: str
+    price: int
+    restaurant_id: str
+    restaurant_name: str
+    spice_level: int = 0
+
+
+Comparison = Literal["less_spicy", "spicier", "cheaper"]
+
+
+class Swap(BaseModel):
+    """They want another dish in the place of this one. The cart changes only when they pick."""
+
+    dish_id: str  # in the cart
+    search: dict = {}  # what the new dish must be
+    than: list[Comparison] = []  # compared with the old dish: only for our words
+
+
+class Choice(BaseModel):
+    """A button under Genie's last message. A tap, or the same words typed, needs no AI."""
+
+    label: str
+    # search: does `search`. anything: the same, with each pick from another cuisine.
+    # more: the last search again, without the dishes shown so far. ask: asks what they like.
+    # quantity: `quantity` of `dish_id`, which is in the cart. swap: dishes for `swap`.
+    # keep: the cart stays as it is.
+    how: Literal["search", "anything", "more", "ask", "quantity", "swap", "keep"] = "search"
+    search: dict = {}  # inputs of search_restaurants
+    dish_id: str = ""
+    quantity: int = 0  # with "search": of the dish they pick after it
+    swap: Swap | None = None
+
+
+class ChatState(BaseModel):
+    results: list[ShownDish] = []  # the last dishes offered, in the order they were shown
+    budget: int | None = None  # named in this chat. None: the profile's budget counts
+    budget_is_wish: bool = (
+        False  # it came with a wish, such as "spicy, under 300", and goes with it
+    )
+    budget_asked: bool = False  # "keep to your usual budget?" is asked once in a chat
+    budget_open: bool = False  # our last message asked it, so "500" alone is an answer
+    choices: list[Choice] = []  # the buttons under the last message
+    last_search: dict | None = None  # its inputs, for "not these" and "less spicy"
+    picks_are: str = "dishes"  # what the last search showed: see app/policy/picks.py
+    seen: list[str] = []  # ids of all dishes shown for that search
+    refusals: int = 0  # how often they said "not these" to it
+    asked: dict | None = None  # we asked what they like: the limits they had given already
+    asked_about: str | None = None  # the word we asked about, such as "light"
+    low_ratings_said: list[str] = []  # restaurants whose low rating was said in this chat
+    last_changed: str | None = None  # the one dish that Genie's last message put in the cart
+    pending_quantity: int | None = None  # "make it two" with an empty cart: for the next dish
+    swap: Swap | None = None  # `results` are offered in the place of this dish
+    asked_to_clear: bool = False  # our last message asked to clear another restaurant's food
+    order_waits: bool = False  # an order was shown, and nothing has replaced it yet
+    # "Should I save it?" The allergies themselves are on the cart, not here. These are only
+    # about the question: see app/genie/allergy_question.py.
+    allergies_to_ask: list[str] = []  # named in this chat, and the question comes later
+    allergies_asked: list[str] = []  # each one is asked once in a chat
+    allergy_question: list[str] = []  # the two buttons under the last message are about these
+    only_this_chat: list[str] = []  # they tapped "Only this chat"
+    # On the cart because of Genie's chat alone: Claude or Cursor never gave them. Only these may
+    # end with a chat. Written by note_genie_only() alone, and handed on to the next chat.
+    genie_only: list[str] = []
+
+
+def after_order(state: ChatState) -> ChatState:
+    """What is left when an order is placed. The wishes were for that order. Allergies are not
+    in here at all: they are saved on the cart, and stay."""
+    return ChatState(
+        budget=None if state.budget_is_wish else state.budget,
+        budget_asked=state.budget_asked,
+        low_ratings_said=state.low_ratings_said,
+        allergies_to_ask=state.allergies_to_ask,
+        allergies_asked=state.allergies_asked,
+        only_this_chat=state.only_this_chat,
+    )
+
+
+def read_state(conversation: Conversation) -> ChatState:
+    return ChatState.model_validate(conversation.state)
+
+
+def save_state(db: Session, conversation: Conversation, state: ChatState) -> None:
+    """`state` can be as old as the start of Genie's answer, and Claude can give an allergy
+    meanwhile. So `genie_only` stays as it is in the database."""
+    now = lock_state(db, conversation)
+    conversation.state = state.model_dump() | {"genie_only": now.genie_only}
+    db.flush()
+
+
+def lock_state(db: Session, conversation: Conversation) -> ChatState:
+    """The newest state. Other writers of it wait until this transaction ends. Lock the cart
+    before it, never after it."""
+    db.refresh(conversation, with_for_update={"key_share": True})  # new messages needn't wait
+    return read_state(conversation)

@@ -1,5 +1,6 @@
 """Reads and writes the chat's rows. What a message means is in chat.py."""
 
+from collections.abc import Iterable
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -7,11 +8,25 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db.models import ChatMessage, Conversation, Order, Preview
+from app.services.chat_state import after_order, lock_state, read_state, save_state
 
 
 def newest_conversation(db: Session, user_id: UUID) -> Conversation | None:
     query = select(Conversation).filter_by(user_id=user_id)
     return db.scalar(query.order_by(Conversation.created_at.desc()).limit(1))
+
+
+def note_genie_only(
+    db: Session, user_id: UUID, add: Iterable[str] = (), remove: Iterable[str] = ()
+) -> None:
+    """Keeps the list of allergies that are on the cart because of Genie's chat alone. It is in
+    the newest chat. Call it while the cart is locked, so the two always fit together."""
+    if conversation := newest_conversation(db, user_id):
+        state = lock_state(db, conversation)
+        names = dict.fromkeys([*state.genie_only, *add])
+        state.genie_only = [name for name in names if name not in remove]
+        conversation.state = state.model_dump()
+        db.flush()
 
 
 def last_messages(db: Session, conversation_id: UUID, count: int) -> list[ChatMessage]:
@@ -28,7 +43,8 @@ def add_message(db: Session, conversation_id: UUID, role: str, text: str, **more
 
 
 def add_order_message(db: Session, preview: Preview, order: Order) -> None:
-    """Writes "Order placed" in the chat that showed this preview, if it came from a chat.
+    """Writes "Order placed" in the chat that showed this preview, if it came from a chat. The
+    wishes of that chat end here, or those of the newest chat for an order from another page.
 
     It is part of the same transaction as the order: both are saved, or nothing. So it also
     appears after a yes on the approval page, and never for an order that failed.
@@ -36,6 +52,12 @@ def add_order_message(db: Session, preview: Preview, order: Order) -> None:
     conversation_id = db.scalar(
         select(ChatMessage.conversation_id).filter_by(preview_id=preview.id).limit(1)
     )
+    if conversation_id:
+        conversation = db.get_one(Conversation, conversation_id)
+    else:
+        conversation = newest_conversation(db, preview.user_id)
+    if conversation:
+        save_state(db, conversation, after_order(read_state(conversation)))
     if conversation_id is None:
         return  # this preview was made by the cart page, or by Claude or Cursor
     dishes = ", ".join(f"{item['quantity']} {item['name']}" for item in preview.items)

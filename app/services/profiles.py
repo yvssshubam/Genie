@@ -174,6 +174,12 @@ def save_food_rules(
     return profile
 
 
+def add_allergens(db: Session, user_id: UUID, allergens: list[str]) -> None:
+    """Only for a tap on "Save to my food rules" in the chat. It adds, and changes nothing else."""
+    profile = lock_profile(db, user_id)
+    change_profile(profile, allergens=sorted({*(profile.allergens or []), *allergens}))
+
+
 def save_location(
     db: Session,
     user_id: UUID,

@@ -6,6 +6,8 @@ not clear, the answer is "no" or None, and the person is asked again.
 
 import re
 
+from app.policy.food_rules import allergens_in
+
 # Is it a clear yes?
 
 YES = (
@@ -102,6 +104,38 @@ def chosen_number(text: str, shown: int) -> int | None:
     return number if 1 <= number <= shown else None
 
 
+# "Make it two"
+
+NUMBERS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+MOST_OF_ONE_DISH = 50
+MAKE_IT = re.compile(
+    r"(?:(?:yes|yeah|ok|okay|no|but|and|actually|please|then|genie) )*"
+    rf"make (?:it|that|them) (?P<number>\d{{1,2}}|{'|'.join(NUMBERS)})"
+    r"(?: (?:please|now|then|instead|thanks|genie))*"
+)
+ONLY_ONE = re.compile(r"\b(?:just|only) (?:one|1|a single)\b|\b(?:one|1) (?:only|is enough)\b")
+
+
+def read_quantity(text: str) -> int | None:
+    """ "Make it two" is 2. Only when the whole message says this: "make the dosa two" names a
+    dish, so it goes to the AI, which knows the cart."""
+    match = MAKE_IT.fullmatch(plain_words(text))
+    if match is None:
+        return None
+    word = match["number"]
+    number = int(word) if word.isdecimal() else NUMBERS.index(word) + 1
+    return number if 1 <= number <= MOST_OF_ONE_DISH else None
+
+
+def number_in_words(number: int) -> str:
+    return NUMBERS[number - 1] if number <= len(NUMBERS) else str(number)
+
+
+def wants_only_one(text: str) -> bool:
+    """ "Just one". An AI also sends 1 when the person named no number at all."""
+    return bool(ONLY_ONE.search(plain_words(text)))
+
+
 # How does the person want to choose?
 
 ANYTHING = re.compile(
@@ -133,6 +167,18 @@ NARROWS = re.compile(
     r"|make (?:it|them)|(?:of|from) (?:these|those|them|there)"
     r"|kam (?=teekh|tikh|spic|mirch)|sasta|saste|sasti|wala|wale|wali)"
 )
+SWAP = re.compile(
+    r"\b(?:swap|replace|exchange|switch|substitute|instead of|in place of|badal"
+    r"|ki jagah|ke badle"
+    r"|change (?:the|my|that|this|it))\b"
+)
+COMPARES = {
+    "less_spicy": r"\b(?:less spicy|milder|not (?:so|as|that|too) spicy|kam (?:teekh|tikh|mirch))",
+    "spicier": r"\b(?:spicier|more spicy|hotter|(?:zyada|jyada) (?:teekh|tikh|mirch))",
+    "cheaper": r"\b(?:cheaper|less expensive|sasta|saste|sasti)\b",
+}
+VAGUE = re.compile(r"\b(?:something|anything|some other|another|kuch|koi)\b")
+CLEARS = re.compile(r"\b(?:clear|empty|replace) (?:my |the )?cart\b|\bstart over\b")
 SWEET = re.compile(r"(?<!not )\b(?:sweets?|desserts?|meeth[aei]|mithai)\b")
 SPICE = re.compile(r"\b(?:spic|mild|teekh|tikh|mirch)")
 
@@ -156,6 +202,11 @@ def means_mildly_spicy(text: str) -> bool:
     return bool(MILDLY_SPICY.search(plain_words(text)))
 
 
+def means_mild(text: str) -> bool:
+    """ "Mild" has no lower end. An AI may send spice 2 to 2 for it."""
+    return bool(re.search(r"(?<!not )\bmild\b(?! spicy)", plain_words(text)))
+
+
 def wants_more(text: str) -> bool:
     """ "Not these" and "show more": the same wish, with other dishes."""
     return bool(MORE.search(plain_words(text)))
@@ -164,6 +215,26 @@ def wants_more(text: str) -> bool:
 def narrows(text: str) -> bool:
     """ "Cheaper", "less spicy", "South Indian ones": a change of the last search."""
     return bool(NARROWS.search(plain_words(text)))
+
+
+def names_swap(text: str) -> bool:
+    return bool(SWAP.search(plain_words(text)))
+
+
+def compares(text: str) -> list[str]:
+    """ "Less spicy", "spicier" and "cheaper": what the new dish must be, next to the old one."""
+    words = plain_words(text)
+    return [name for name, pattern in COMPARES.items() if re.search(pattern, words)]
+
+
+def leaves_it_open(text: str) -> bool:
+    """ "Something less spicy" names no dish, so the person still has to pick one."""
+    return bool(compares(text) or VAGUE.search(plain_words(text)))
+
+
+def clears_the_cart(text: str) -> bool:
+    """They said themselves that the food in the cart can go."""
+    return bool(CLEARS.search(plain_words(text)))
 
 
 def names_sweet(text: str) -> bool:
@@ -177,6 +248,43 @@ def names_spice(text: str) -> bool:
 def names_diet(text: str) -> bool:
     """ "A light Jain lunch" says enough to search. The saved diet is what really counts."""
     return bool(DIET.search(text.casefold()))
+
+
+# "I can eat peanuts now"
+
+SAFE_AGAIN = (
+    r"^(?:(?:genie|hey|ok|okay|actually|but|yes|no) )*(?:i|we) can (?:now )?(?:eat|have) (.+)",
+    r"\b(?:not|no longer|never|n't) (?:really )?allergic to (.+)",
+    r"\b(?:don't|dont|do not|no longer) have (?:a |an |any |the |my )*(.+?) allerg",
+    r"\b(?:remove|delete|drop|forget|clear|ignore|cancel) (?:about )?(?:the |my |that )*(.+?)"
+    r" allerg",
+    r"\b(?:remove|delete|drop|take) (.+?) (?:from|off) (?:my |the )*allerg",
+    r"(\S+(?: \S+)?) (?:is|are) (?:ok|okay|fine|alright|allowed) (?:now|again)\b",
+)
+
+
+def allergies_taken_back(text: str) -> list[str]:
+    """The allergens that the person says are fine again. This removes nothing: it only decides
+    that our code answers. Empty when another allergen is named too: that may be a new one."""
+    words = plain_words(text)
+    matches = [match for pattern in SAFE_AGAIN if (match := re.search(pattern, words))]
+    named = {one for match in matches for one in allergens_in(match.group(1))}
+    if " but " in words or allergens_in(words) != named:
+        return []
+    return sorted(named)
+
+
+# An answer to "Should I save it?", typed and not tapped. Only when nothing else is in the message.
+SAVE_WORDS = re.compile(
+    r"(?:(?:yes|no|ok|okay|please|pls|save|it|them|this|that|to|in|my|the|food|rules|profile|only|just"
+    r"|for|chat)(?: |$))+"
+)
+
+
+def answers_the_save_question(text: str) -> bool:
+    words = plain_words(text)
+    is_about_it = re.search(r"\b(?:save|chat)\b", words)
+    return is_clear_yes(text) or bool(is_about_it and SAVE_WORDS.fullmatch(words))
 
 
 # "Jain" in a message. The words between "not" and "Jain" may only be small ones, so that "not

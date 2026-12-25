@@ -9,11 +9,12 @@ import pytest
 
 from app.db.models import Dish, Restaurant
 from app.db.session import transaction
-from app.genie.waiter import combine, plan
+from app.genie.find import combine
+from app.genie.waiter import plan
 from app.genie.words import reason_for
 from app.policy.chat_words import lets_us_choose, means_anything, means_mildly_spicy, names_diet
-from app.services.chat import ChatState, read_state
 from app.services.chat import open_chat as open_saved_chat
+from app.services.chat_state import ChatState, read_state
 from tests.helpers import Assistant, FakeAI, eval_token, open_chat, user_id_of
 from tests.test_chat import add
 
@@ -130,7 +131,9 @@ def test_jain_without_a_jain_profile(server, play, diet, text):
     ask(chat, play, "something spicy", look(spice_min=4))
     assert shown(chat) and buttons(chat)
     ask(chat, play, text)  # no AI reads it
-    assert text_of(chat) == SET_JAIN
+    # "Gluten free" counts too, and gets its own question.
+    assert text_of(chat).split("\n\n")[0] == SET_JAIN
+    assert ("You mentioned gluten" in text_of(chat)) == ("gluten" in text)
     # No dish, and "you choose" can't mean one of the dishes from before.
     assert shown(chat) == [] and buttons(chat) == [] and cart_of(chat) == []
     assert chat.browser.get("/api/me").json()["profile"]["diet"] == diet
@@ -398,7 +401,7 @@ def test_a_curry_and_a_dessert_get_their_own_spice():
 
 def test_something_nice_after_a_price_still_asks(server, play):
     chat = open_chat(server)
-    ask(chat, play, "something mild under 300", look(spice_max=2, max_price=300))
+    ask(chat, play, "something under 300", look(max_price=300))
     ask(chat, play, "something nice", look())
     assert "What sounds good" in text_of(chat) and shown(chat) == []
 
@@ -442,7 +445,7 @@ def test_a_refused_dish_is_explained_by_our_code(server, play):
     ask(chat, play, "bhel puri, I'm allergic to peanut", [add("D2701", avoid_allergens=["peanut"])])
     text = text_of(chat)
     assert text.startswith("Bhel Puri has peanut, so I can't offer it.")
-    assert text.endswith("Would you like one of these?") and shown(chat)
+    assert "Would you like one of these?\n\nYou mentioned peanut" in text and shown(chat)
     assert cart_of(chat) == []
 
 

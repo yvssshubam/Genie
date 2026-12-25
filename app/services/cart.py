@@ -30,6 +30,7 @@ from app.services.cart_rows import (
     save_chat_allergies,
     save_quantities,
 )
+from app.services.chat_rows import note_genie_only
 from app.services.errors import AppError
 from app.services.no_match import (
     available_cuisines,
@@ -94,26 +95,39 @@ def add_to_cart(
     return show_cart(db, profile, cart, quantities)
 
 
-def remember_allergies(db: Session, user_id: UUID, words: list[str]) -> None:
-    """Saves allergies said in the chat. They are only added here, so rules only get stricter.
+def remember_allergies(
+    db: Session, user_id: UUID, words: list[str], *, from_genie: bool = False
+) -> bool:
+    """Saves allergies said in a chat. They are only added here, so rules only get stricter.
+    True when one of them is new.
+
+    `from_genie`: said in our own chat. "Only this chat" can end such an allergy, but never one
+    that another app gave too, before or after it.
 
     Call it in its own transaction, before adding a dish. If the dish is refused, that
     transaction is undone, and the allergy must not be lost with it.
     """
     require_profile(db, user_id)
     cart = lock_cart(db, user_id)
-    known, _ = sort_allergies([*cart.avoid_allergens, *words])  # only the seven are saved
+    before = cart.avoid_allergens
+    known, _ = sort_allergies([*before, *words])  # only the seven are saved
     save_chat_allergies(db, cart, known)
+    if from_genie:
+        note_genie_only(db, user_id, add=[name for name in known if name not in before])
+    else:
+        note_genie_only(db, user_id, remove=sort_allergies(words)[0])
+    return known != before
 
 
 def remove_chat_allergy(db: Session, user_id: UUID, allergy: str) -> CartAfterRemoval:
-    """Only for a tap on the cart page. Never call it from an MCP tool or because of a message.
+    """Only for the ✕ on the cart page. Never call it from an MCP tool or because of a message.
 
     The profile's own allergies are not touched.
     """
     profile = require_profile(db, user_id)
     cart = lock_cart(db, user_id)
     save_chat_allergies(db, cart, [name for name in cart.avoid_allergens if name != allergy])
+    note_genie_only(db, user_id, remove=[allergy])
     answer = show_cart(db, profile, cart, load_quantities(db, cart))
     in_profile = [*(profile.allergens or []), *profile.other_allergies]
     return CartAfterRemoval(**answer.model_dump(), still_in_food_rules=allergy in in_profile)

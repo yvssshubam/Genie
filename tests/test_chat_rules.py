@@ -2,7 +2,19 @@
 
 import pytest
 
-from app.policy.chat_words import asks_for_jain, chosen_number, is_clear_yes, read_budget
+from app.policy.chat_words import (
+    asks_for_jain,
+    chosen_number,
+    clears_the_cart,
+    compares,
+    is_clear_yes,
+    leaves_it_open,
+    names_swap,
+    number_in_words,
+    read_budget,
+    read_quantity,
+    wants_only_one,
+)
 
 
 @pytest.mark.parametrize(
@@ -220,3 +232,77 @@ def test_asks_for_jain(text):
 )
 def test_does_not_ask_for_jain(text):
     assert not asks_for_jain(text)
+
+
+# "Make it two"
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("make it two", 2),
+        ("Make it 2, please!", 2),
+        ("yes but make it two", 2),
+        ("ok, make that three instead", 3),
+        ("make them 12", 12),
+        ("make it 50", 50),
+        # Not a number of dishes, or not only that.
+        ("make it 51", None),
+        ("make it 300", None),
+        ("make it 0", None),
+        ("make it spicy", None),
+        ("make the dosa two", None),
+        ("make it two and add a vada", None),
+        ("make it two hundred", None),
+        ("don't make it two", None),
+        ("two", None),
+    ],
+)
+def test_make_it_two(text, number):
+    assert read_quantity(text) == number
+    assert not is_clear_yes(text)
+
+
+def test_numbers_in_words_and_only_one():
+    assert [number_in_words(number) for number in (1, 2, 10, 11)] == ["one", "two", "ten", "11"]
+    assert wants_only_one("just one masala dosa") and wants_only_one("only 1 please")
+    assert not wants_only_one("the first one") and not wants_only_one("the last one")
+
+
+# Swapping a dish
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("swap the paneer for something less spicy", ["less_spicy"]),
+        ("something milder", ["less_spicy"]),
+        ("not so spicy please", ["less_spicy"]),
+        ("a cheaper and less spicy one", ["less_spicy", "cheaper"]),
+        ("something spicier", ["spicier"]),
+        ("make it more spicy", ["spicier"]),
+        ("kuch sasta", ["cheaper"]),
+        ("something spicy", []),
+        ("less than 200", []),
+        ("not spicy", []),
+    ],
+)
+def test_comparisons(text, expected):
+    assert compares(text) == expected
+
+
+def test_words_for_a_swap():
+    assert names_swap("Swap the paneer for dal makhani") and names_swap("change my dosa")
+    assert names_swap("dal makhani instead of the paneer") and names_swap("replace it")
+    assert not names_swap("something less spicy") and not names_swap("a change of plans")
+
+
+def test_when_the_new_dish_is_still_open():
+    assert leaves_it_open("swap it for something else") and leaves_it_open("a cheaper one")
+    assert not leaves_it_open("swap the paneer for dal makhani")
+    assert not leaves_it_open("the last one") and not leaves_it_open("you choose")
+
+
+def test_who_may_clear_the_cart():
+    assert clears_the_cart("clear my cart and add a dosa") and clears_the_cart("start over")
+    assert not clears_the_cart("the first one") and not clears_the_cart("is my cart empty?")

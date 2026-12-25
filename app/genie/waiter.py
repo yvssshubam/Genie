@@ -4,12 +4,22 @@ The AI only turns words into inputs of the search tool. Here our code decides ev
 So the same message always gets the same dishes, in the same order, with true reasons.
 """
 
-from dataclasses import dataclass, field
-
 from sqlalchemy.orm import Session
 
 from app.db.models import Profile
+from app.genie.find import (
+    FOOD_CLUES,
+    LIMITS,
+    SPICE_CLUES,
+    STAYS,
+    TASTE,
+    Find,
+    combine,
+    is_given,
+)
+from app.genie.swap import find_instead
 from app.genie.words import (
+    ASK_ELSEWHERE,
     NOT_ON_THE_MENU,
     OPINIONS,
     WHICH_ONE,
@@ -18,10 +28,13 @@ from app.genie.words import (
     kind_question,
     list_words,
     low_rating_words,
+    nothing_instead,
     reason_for,
     refusal,
+    swap_heading,
 )
 from app.policy.chat_words import (
+    means_mild,
     means_mildly_spicy,
     names_diet,
     names_spice,
@@ -30,54 +43,22 @@ from app.policy.chat_words import (
     wants_more,
 )
 from app.policy.picks import DESSERTS, MILD
+from app.policy.wish_tags import WISH_FIELDS
 from app.policy.wishes import Wishes, read_cuisine, split_words
-from app.services.chat import ChatState, Choice, ShownDish
+from app.services.cart import view_cart
+from app.services.chat_state import ChatState, Choice, ShownDish
 from app.services.search import make_wishes, search_restaurants, which_can_be_found
-
-# Inputs that say what kind of food it is. With one of these we search and don't ask first.
-FOOD_CLUES = ("query", "restaurant_name", "cuisine")
-SPICE_CLUES = ("spice_min", "spice_max")
-TASTE = (*FOOD_CLUES, *SPICE_CLUES)
-LIMITS = ("max_price", "max_eta_minutes", "min_rating", "prefer")
-STAYS = (*LIMITS, "veg_only")  # a new wish doesn't end these
 
 MILDLY_SPICY = {"spice_min": 2, "spice_max": 3}
 
 ANYTHING = "Anything is fine"
 NOT_THESE = Choice(label="Not these", how="more")
 SHOW_MORE = Choice(label="Show more", how="more")
+KEEP_IT = Choice(label="Keep it", how="keep")
 MOST_REFUSALS = 2  # after two rounds of "not these" we ask what is wrong
 
 
-@dataclass
-class Find:
-    """One search in one message: what was asked, what was found, and what we ask back."""
-
-    search: dict  # inputs of the search tool, as the person meant them
-    excluded: list[str] = field(default_factory=list)  # ids of dishes they saw or refused
-    feeling: str | None = None  # a word that the menu can't check, such as "light"
-    is_more: bool = False  # "not these" or "show more"
-    refusals: int = 0
-    question: str | None = None  # "kind", "light" or "refused": ask this and show no dish
-    for_choosing: bool = True  # False: the AI adds the dish itself, because it was named exactly
-    answer: dict | None = None  # of the search tool
-    choices: list[Choice] = field(default_factory=list)
-
-
 # Before the search
-
-
-def is_given(value: object) -> bool:
-    return value is not None and value is not False and value not in ("", [], ())
-
-
-def combine(before: dict, now: dict) -> dict:
-    """A new wish replaces the old one of its kind. "Make it spicy" ends "mild"."""
-    dropped = set()
-    for group in (SPICE_CLUES, FOOD_CLUES):
-        if any(name in now for name in group):
-            dropped.update(group)
-    return {name: value for name, value in before.items() if name not in dropped} | now
 
 
 def plan(
@@ -93,11 +74,16 @@ def plan(
         now = without_repeats(now, before, text)
         if means_mildly_spicy(text) and not (is_dessert(now) and names_sweet(text)):
             now |= MILDLY_SPICY
+        if means_mild(text) and "spice_max" in now:
+            now.pop("spice_min", None)
         last = read_last(text, now, last)
     if memory.asked is not None:
         before = memory.asked  # they answer our question: the limits they gave still count
     elif last == "new":
-        before = {name: value for name, value in before.items() if name in STAYS}
+        # "Suggest something" says nothing new, so the wishes of this chat still count.
+        says_what = feeling or any(name in now for name in TASTE)
+        stays = STAYS if says_what else (*STAYS, *WISH_FIELDS)
+        before = {name: value for name, value in before.items() if name in stays}
     find = Find(one_taste(before, now, text), excluded, feeling)
     if last == "more" and memory.seen:
         find.is_more = True
@@ -198,6 +184,7 @@ def within_budget(search: dict, budget: int | None) -> tuple[dict, bool]:
 def tool_inputs(find: Find, budget: int | None) -> tuple[dict, bool]:
     """What the search tool gets, and whether the usual budget was used."""
     search, used_budget = within_budget(find.search, budget)
+    find.kept_to_budget = used_budget
     if find.excluded:
         # The tool takes at most 50. The newest are the ones they would notice.
         search = {**search, "exclude_dish_ids": list(dict.fromkeys(find.excluded))[-50:]}
@@ -213,10 +200,16 @@ def run_choice(
     if choice.how == "ask":
         limits = {name: memory.last_search[name] for name in LIMITS if name in memory.last_search}
         find = Find(limits, question="kind")
+    elif choice.how == "swap":
+        find = find_instead(memory, choice.swap, view_cart(db, profile.user_id))
+    elif choice.how == "more" and memory.swap:
+        find = find_instead(memory, memory.swap, view_cart(db, profile.user_id), is_more=True)
     elif choice.how == "more":
         find = plan(memory, "", choice.search, last="more")
     else:
         find = Find(choice.search)
+    if choice.quantity:
+        memory.pending_quantity = choice.quantity
     used_budget = False
     if not find.question:
         inputs, used_budget = tool_inputs(find, budget)
@@ -240,6 +233,9 @@ def run_choice(
 def add_choices(
     db: Session, profile: Profile, memory: ChatState, budget: int | None, find: Find
 ) -> None:
+    if find.old and find.answer and not find.answer["picks"]:
+        find.choices += instead_of_swapping(db, profile, budget, find)
+        return
     if not asks_about_kind(find) and find.question != "refused":
         return
     if find.question == "refused":
@@ -255,6 +251,20 @@ def add_choices(
         find.choices.append(Choice(label="Wrong kind", how="ask"))
     else:
         find.choices.append(Choice(label=ANYTHING, how="anything", search=find.search))
+
+
+def instead_of_swapping(
+    db: Session, profile: Profile, budget: int | None, find: Find
+) -> list[Choice]:
+    """No dish here can take the place of the old one. Another restaurant would mean another
+    cart, so we only ask, and only when it has something."""
+    not_here = ("restaurant_name", "city")
+    search = {name: value for name, value in find.search.items() if name not in not_here}
+    if not which_can_be_found(db, profile, [tool_inputs(Find(search), budget)[0]])[0]:
+        return []
+    quantity = find.old.quantity
+    label = "Look at another restaurant"
+    return [KEEP_IT, Choice(label=label, search=search, quantity=quantity)]
 
 
 def asks_about_kind(find: Find) -> bool:
@@ -287,6 +297,19 @@ def instead_of_light(find: Find) -> list[Choice]:
     return choices
 
 
+def search_again(
+    db: Session, profile: Profile, memory: ChatState, budget: int | None
+) -> tuple[Find, bool]:
+    """After a wish was removed on the page. The dishes for a swap stay dishes for a swap."""
+    if memory.swap:
+        return run_choice(
+            db, profile, memory, budget, Choice(label="", how="swap", swap=memory.swap)
+        )
+    search = memory.last_search or {}
+    how = "search" if any(name in search for name in (*TASTE, *LIMITS)) else "ask"
+    return run_choice(db, profile, memory, budget, Choice(label="", how=how, search=search))
+
+
 def after_refusals(memory: ChatState) -> list[Choice]:
     search, shown = memory.last_search or {}, memory.results
     choices = []
@@ -313,7 +336,7 @@ def needs_the_person(memory: ChatState, find: Find) -> bool:
 
 def write_answer(memory: ChatState, finds: list[Find]) -> str:
     """All the dishes and the question. Also saves what "the second one" and "not these" mean."""
-    memory.results, memory.choices = [], []
+    memory.results, memory.choices, memory.swap = [], [], None
     parts, question = [], ""
     for find in finds:
         words, question = words_for_question(memory, find) if find.question else (None, "")
@@ -328,6 +351,8 @@ def write_answer(memory: ChatState, finds: list[Find]) -> str:
 
 def words_for_question(memory: ChatState, find: Find) -> tuple[list[str], str]:
     """Our question, and no dish."""
+    if find.question == "cart":
+        return [], find.words
     if find.question == "refused":
         memory.refusals = 0
         return [], "What was wrong with them?"
@@ -337,8 +362,8 @@ def words_for_question(memory: ChatState, find: Find) -> tuple[list[str], str]:
     if find.question == "light":
         return [NOT_ON_THE_MENU[find.feeling or "light"]], "What does light mean for you?"
     has_limits = any(name in find.search for name in LIMITS)
-    question = kind_question([one.label for one in find.choices], has_limits)
-    says_why = find.feeling in ("calories", "other")
+    question = find.words or kind_question([one.label for one in find.choices], has_limits)
+    says_why = find.feeling in ("calories", "ingredient", "other")
     return [NOT_ON_THE_MENU[find.feeling]] if says_why else [], question
 
 
@@ -347,12 +372,14 @@ def words_for_dishes(memory: ChatState, find: Find) -> tuple[list[str], str]:
     memory.asked = None
     if find.feeling is None:
         memory.asked_about = None
+    if find.old and not answer["picks"]:
+        return words_for_no_swap(memory, find)
     if answer["restaurant_not_found"] or answer["no_match"]:
         return words_for_nothing(memory, find)
 
     # The first pick is the best of all, unless some dishes were left out before it.
     reasons = [
-        reason_for(dish, find.search, is_best=index == 0 and not find.excluded)
+        reason_for(dish, {} if find.old else find.search, index == 0 and not find.excluded)
         for index, dish in enumerate(answer["picks"])
     ]
     first_line = heading(find)
@@ -363,7 +390,8 @@ def words_for_dishes(memory: ChatState, find: Find) -> tuple[list[str], str]:
     parts.append(dish_lines(memory, find, answer["picks"], reasons))
     parts.append(answer["picks_note"])
     parts += closing_notes(memory, answer, answer["picks"])
-    question = WHICH_ONE if len(answer["picks"]) > 1 else "Shall I add it to your cart?"
+    only_one = "Shall I swap it?" if find.old else "Shall I add it to your cart?"
+    question = WHICH_ONE if len(answer["picks"]) > 1 else only_one
     if find.feeling:
         parts.append(NOT_ON_THE_MENU[find.feeling])
     if find.feeling == "light":
@@ -382,6 +410,9 @@ def heading(find: Find) -> str:
     picks, place = answer["picks"], answer["named_restaurant"]
     if answer["picks_are"] == "versions":
         return f"{place['name']} has more than one version:"
+    if find.old:
+        than = [one for one in find.swap.than if all(is_true(one, dish, find) for dish in picks)]
+        return swap_heading(find.old.name, place["name"], than)
     if answer["picks_are"] == "restaurants" and len(picks) > 1:
         return "These restaurants have it:"
     if place and not any(name in find.search for name in ("query", *SPICE_CLUES)):
@@ -392,13 +423,24 @@ def heading(find: Find) -> str:
     return f"Here are {len(picks)} dishes that fit:"
 
 
+def is_true(comparison: str, dish: dict, find: Find) -> bool:
+    old = find.old
+    return {
+        "less_spicy": dish["spice_level"] < old.spice_level,
+        "spicier": dish["spice_level"] > old.spice_level,
+        "cheaper": dish["price"] < old.price,
+    }[comparison]
+
+
 def dish_lines(memory: ChatState, find: Find, dishes: list[dict], reasons: list[str] = ()) -> str:
     """The numbered dishes. They become "the first one" and "the second one". Without `reasons`
     nothing is claimed: the nearest dishes don't match what was asked."""
     ids = [dish["dish_id"] for dish in dishes]
     memory.seen = [*memory.seen, *ids] if find.is_more else ids
     memory.refusals = find.refusals
-    memory.last_search = find.search
+    memory.swap = find.swap
+    if find.swap is None:  # what they want instead of one dish is no wish for later
+        memory.last_search = find.search
     memory.picks_are = find.answer["picks_are"]
     lines = []
     for index, dish in enumerate(dishes):
@@ -463,7 +505,37 @@ def refused_find(memory: ChatState, error: dict) -> Find:
         "picks_are": "dishes",
         "no_match": no_match,
     }
-    return Find(memory.last_search or {}, answer=answer)
+    return Find(memory.last_search or {}, swap=memory.swap, answer=answer)
+
+
+def words_for_no_swap(memory: ChatState, find: Find) -> tuple[list[str], str]:
+    """Nothing can take the place of the old dish. The cart stays as it is."""
+    answer, no_match = find.answer, find.answer["no_match"]
+    place, wanted = answer["named_restaurant"], find.swap.search
+    offers = []
+    if find.is_more:
+        why = "There is nothing else here that fits."
+    elif "query" not in wanted:
+        limits = [name for name in LIMITS if name in find.search and name not in wanted]
+        why = nothing_instead(find.swap.than, bool(limits) or find.kept_to_budget)
+    else:
+        reasons = no_match["reasons"]
+        why = refusal(no_match["blocked_dish"], reasons) if reasons else None
+        if "query" in no_match["removed_by"]:
+            why = f"{place['name']} doesn't have that dish."
+        why = why or " ".join([no_match["message"], *(one["message"] for one in reasons)])
+        offers = [
+            dish
+            for dish in no_match["alternatives"]
+            if dish["restaurant"]["restaurant_id"] == place["restaurant_id"]
+        ]
+    if offers:
+        find.choices.clear()
+        parts = [why, "You could have one of these instead:", dish_lines(memory, find, offers)]
+        return [*parts, *closing_notes(memory, answer, offers)], "Would you like one of these?"
+    if find.choices:
+        return [f"{why} {ASK_ELSEWHERE}"], ""
+    return [f"{why} So it stays in your cart."], ""
 
 
 def words_for_nothing(memory: ChatState, find: Find) -> tuple[list[str], str]:

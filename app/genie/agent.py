@@ -10,6 +10,7 @@ from dataclasses import replace
 import httpx2
 import pydantic_ai
 from anyio import to_thread
+from pydantic import ValidationError
 from pydantic_ai import Agent, RunContext
 from pydantic_ai.exceptions import ToolFailed, UsageLimitExceeded
 from pydantic_ai.mcp import MCPToolset
@@ -22,7 +23,8 @@ from pydantic_ai.toolsets import AbstractToolset
 
 from app.config import AiChoice, ai_key, ai_order, ai_tool_calls
 from app.db.session import transaction
-from app.genie.limits import CountedModel
+from app.genie.find import Find, is_given, without_empty_query
+from app.genie.limits import CountedModel, goes_to_the_next
 from app.genie.lines import (
     done_line,
     failed_line,
@@ -31,9 +33,9 @@ from app.genie.lines import (
     read_error,
     short_problem,
 )
+from app.genie.swap import plan_swap, swap_words
 from app.genie.turn import Turn
 from app.genie.waiter import (
-    Find,
     add_choices,
     needs_the_person,
     plan,
@@ -41,7 +43,12 @@ from app.genie.waiter import (
     tool_inputs,
 )
 from app.genie.words import NOT_ON_THE_MENU
-from app.mcp.server import mcp_app
+from app.mcp.errors import explain_input_error
+from app.mcp.server import make_tool, mcp_app
+from app.mcp.tools import search_restaurants
+from app.policy.chat_words import clears_the_cart, leaves_it_open, names_swap, wants_only_one
+from app.policy.food_rules import allergens_in
+from app.services.answers import CartAnswer
 from app.services.profiles import require_profile
 
 PROMPT = """You are Genie, the waiter of Twiggy, a food delivery app in India.
@@ -64,16 +71,18 @@ or street food is cuisine Street Food. Healthy is cuisine Healthy. A meal such a
 filter.
 - They choose a dish you offered, or "you choose": add_to_cart with its dish_id from the saved \
 facts. After a search with add_it_now: add_to_cart with the first pick.
-- They change the cart: add_to_cart once. "Make it two" is mode "set" with quantity 2, "one more" \
-is mode "add" with quantity 1, "remove it" is mode "set" with quantity 0.
+- They change the cart: add_to_cart once. "Make the dosa two" is mode "set" with quantity 2, \
+"one more" is mode "add" with quantity 1, "remove it" is mode "set" with quantity 0.
+- They want another dish in place of one in the cart, such as "swap the paneer for something \
+less spicy" or "a cheaper one instead": search_restaurants with swap_out. They choose from what \
+the page shows. Then add_to_cart with replaces_dish_id.
 - They ask for several dishes or changes: first find every dish, then make all the changes \
 together, with one add_to_cart for each.
 - order_complete of add_to_cart: true on the last change, when all they asked for in this message \
 is then done. The page then shows them the order by itself. false when a dish or change is still \
 to come, or when you must ask them something.
 - They want to see or order what is in the cart already: preview_order.
-- Their message is about the cart but unclear, such as "make it two" with an empty cart: ask one \
-short question.
+- Their message is about the cart but unclear: ask one short question.
 - An allergy they mention goes into avoid_allergens of add_to_cart.
 - Nothing found, or a dish refused: say why, and do what next_step says. Never swap a dish by \
 yourself, and never add one they didn't choose.
@@ -82,7 +91,8 @@ yourself, and never add one they didn't choose.
 You can't place an order. The page shows the order and asks for the yes, so say nothing after it. \
 Never say that an order is placed.
 You can't change the diet, saved allergies, address or city. The person does that at "Delivering \
-to" at the top of the page. An allergy said in chat is removed on the cart page.
+to" at the top of the page. An allergy said in chat is removed on the cart page. The page itself \
+asks if an allergy should be saved: never ask that, and never say that one is saved.
 Write how spicy a dish is only as "Spice 2", with its spice_level and no other words.
 Say "no listed peanut", never "peanut-free". Never call a dish popular. When low_rating is true, \
 say the rating before you add the dish.
@@ -96,6 +106,10 @@ NOT_FOR_THE_AI = "place_order"  # only a person's yes places an order: see app/s
 # first_event_timeout: an AI that has said nothing after 10 seconds is replaced by the next one.
 # Once the first part is here, only a connection that is silent for a whole minute (timeout) ends.
 SETTINGS = ModelSettings(max_retries=0, temperature=0.2, first_event_timeout=10, timeout=60)
+
+# The check that /mcp makes too. We need it before that: what an AI invents, such as "approved" or
+# "comforting", must not be saved as a wish either.
+SEARCH_INPUTS = make_tool(search_restaurants, read_only=True).fn_metadata.arg_model
 
 genie = Agent(deps_type=Turn, instructions=PROMPT, model_settings=SETTINGS, retries=1)
 
@@ -138,7 +152,8 @@ def models_in_order(turn: Turn) -> FallbackModel:
 
         return CountedModel(make_model(choice), choice, on_answer, skip, on_send)
 
-    return FallbackModel(*(counted(*one) for one in enumerate(usable_choices())))
+    models = (counted(*one) for one in enumerate(usable_choices()))
+    return FallbackModel(*models, fallback_on=goes_to_the_next)
 
 
 # The tools
@@ -176,6 +191,14 @@ OUR_FIELDS = {
         }
     },
     "search_restaurants": {
+        "swap_out": {
+            "type": "string",
+            "description": (
+                "Only when they want another dish in place of one in the cart: their words for "
+                "the old dish, such as 'paneer', or 'it'. The new dish goes into query, if they "
+                "name one. Otherwise ''."
+            ),
+        },
         "add_it_now": {
             "type": "boolean",
             "description": (
@@ -200,7 +223,8 @@ OUR_FIELDS = {
             "description": (
                 "A word in their message about the food that no other input can hold, in any "
                 "language. calories: also protein or low fat. other: such as 'creamy', 'rich' "
-                "or 'less oily'. "
+                "or 'less oily'. ingredient: something that must or must not be in it, such as "
+                "'no onion'. "
                 "none: for 'nice', 'good', 'tasty', or when they only say how they feel."
             ),
         },
@@ -228,13 +252,23 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
         raise ToolFailed(reason)
     find = None
     if name == "search_restaurants":
-        find = read_search(turn, arguments)
+        try:
+            find = read_search(turn, arguments)
+        except ValidationError as error:
+            finish_step(turn, context.tool_call_id, "That didn't work")
+            turn.failed_calls.add(context.tool_call_id)
+            raise ToolFailed(json.dumps(explain_input_error(error))) from error
         if find.question:
             return await ask_first(context, find)
         arguments, used_budget = tool_inputs(find, turn.budget)
         turn.used_default_budget |= used_budget and turn.memory.budget is None
     if name == "add_to_cart":
         turn.tried_to_add = True
+        if reason := why_no_swap(turn, arguments):
+            turn.failed_calls.add(context.tool_call_id)
+            finish_step(turn, context.tool_call_id, "Not changed: you choose the new dish")
+            raise ToolFailed(reason)
+        as_they_said(turn, arguments)
     if name in ("add_to_cart", "cancel_order"):
         turn.preview = None  # an older preview is not what the person will see
     try:
@@ -244,6 +278,10 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
         turn.failed_calls.add(context.tool_call_id)
         if name == "add_to_cart" and error.get("code") not in MISTAKES:
             turn.left_out = REFUSED
+        if error.get("code") == "CART_RESTAURANT_CONFLICT":
+            turn.memory.asked_to_clear = True  # the AI asks it now
+        if error.get("code") == "DISH_NOT_IN_CART":
+            turn.memory.swap = None  # the old dish was removed on the cart page
         if name == "add_to_cart" and error.get("code") == "DISH_BLOCKED":
             turn.refused.append(refused_find(turn.memory, error))
         finish_step(turn, context.tool_call_id, failed_line(error))
@@ -257,13 +295,19 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
     finish_step(turn, context.tool_call_id, done_line(name, answer))
     if dishes := offered_dishes(name, answer):
         turn.memory.results = dishes
+    if name in ("search_restaurants", "get_menu"):
+        turn.memory.swap = find.swap if find else None
     if find:
         find.answer = answer
+        if find.old:  # a dish that they named, with one version: no need to ask again
+            find.for_choosing = not ("query" in find.search and len(answer["picks"]) == 1)
         if not answer["picks"]:
             turn.left_out = NOT_FOUND
         await note_find(context, find)
     if name == "get_menu" and answer["dishes"]:
         turn.list_note = answer["allergy_note"]
+    if name == "add_to_cart":
+        note_change(turn, arguments, CartAnswer.model_validate(answer))
     if name == "add_to_cart" and arguments.get("avoid_allergens") and answer["allergy_note"]:
         turn.notes.append(answer["allergy_note"])
     if name == "preview_order":
@@ -275,6 +319,45 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
         explain_refusals(context)
         short["no_preview"] = turn.left_out
     return short
+
+
+def why_no_swap(turn: Turn, arguments: dict) -> str | None:
+    """ "Something less spicy" names no dish. So the AI can't swap before they have picked one."""
+    if not arguments.get("replaces_dish_id") or not leaves_it_open(turn.text):
+        return None
+    # "The cheaper one" can be a pick, but only of a dish that was on the screen.
+    if names_swap(turn.text) or arguments.get("dish_id") not in turn.offered:
+        return "They haven't chosen the new dish. Call search_restaurants with swap_out."
+    return None
+
+
+def as_they_said(turn: Turn, arguments: dict) -> None:
+    """What the person said before counts, also when the AI has forgotten it: the number of "make
+    it two", the dish to be replaced, and that nobody said its restaurant's food can go."""
+    swap, results = turn.memory.swap, [dish.dish_id for dish in turn.memory.results]
+    if swap and arguments.get("dish_id") in results and arguments.get("quantity") != 0:
+        arguments["replaces_dish_id"] = swap.dish_id
+    # An AI also sends 1 when nobody said a number. So 1 counts only when the person wrote it.
+    if arguments.get("quantity") in (None, 1) and not wants_only_one(turn.text):
+        if arguments.get("replaces_dish_id"):
+            arguments.pop("quantity", None)  # a swap keeps the number of the old dish
+        elif turn.quantity:
+            arguments["quantity"] = turn.quantity
+    if arguments.get("replace_cart") and not turn.may_clear and not clears_the_cart(turn.text):
+        arguments["replace_cart"] = False
+
+
+def note_change(turn: Turn, arguments: dict, now: CartAnswer) -> None:
+    before, turn.cart = turn.cart, now
+    if arguments.get("quantity") == 0:
+        return
+    turn.changed.append(arguments["dish_id"])
+    turn.memory.pending_quantity = None
+    names = {item.dish_id: item.name for item in (*before.items, *now.items)}
+    old, new = arguments.get("replaces_dish_id"), arguments["dish_id"]
+    if old in names and old != new:
+        turn.swapped.append(swap_words(names[old], names[new], before.total, now.total))
+        turn.memory.swap = None
 
 
 def explain_refusals(context: RunContext[Turn]) -> None:
@@ -372,15 +455,31 @@ def read_search(turn: Turn, arguments: dict) -> Find:
     add_it_now = arguments.pop("add_it_now", True) is True
     feeling = arguments.pop("feeling", None)
     last = arguments.pop("last_search", None)
-    find = plan(
+    swap_out = arguments.pop("swap_out", None)
+    SEARCH_INPUTS.model_validate(arguments)
+    if feeling == "ingredient" and allergens_in(turn.text):
+        feeling = None  # "no peanuts" can be checked
+    arguments = without_empty_query(arguments)
+    now = {name: value for name, value in arguments.items() if is_given(value)}
+    now.pop("exclude_dish_ids", None)
+    words = swap_out if isinstance(swap_out, str) else ""
+    find = plan_swap(turn.memory, turn.text, now, words, turn.cart, turn.last_changed)
+    if find is None:
+        find = plan_wish(turn, arguments, feeling, last)
+        find.for_choosing = not add_it_now
+    if turn.named_price and find.search.get("max_price") == turn.named_price:
+        turn.memory.budget_is_wish = True
+    return find
+
+
+def plan_wish(turn: Turn, arguments: dict, feeling: str | None, last: str | None) -> Find:
+    return plan(
         turn.memory,
         turn.text,
         arguments,
         feeling if feeling in NOT_ON_THE_MENU else None,
         last if last in ("change", "more") else "new",
     )
-    find.for_choosing = not add_it_now
-    return find
 
 
 async def ask_first(context: RunContext[Turn], find: Find) -> dict:

@@ -224,7 +224,7 @@ def test_other_ai_apps_do_not_see_our_extra_field(server, chat, play):
 
 
 @pytest.mark.parametrize(
-    "text", ["yes but make it two", "yes?", "no", "ok wait", "place it later", "I said yes before"]
+    "text", ["yes but add a vada", "yes?", "no", "ok wait", "place it later", "I said yes before"]
 )
 def test_other_words_place_nothing(chat, play, text):
     with_preview(chat, play)
@@ -599,7 +599,7 @@ def short_wait(monkeypatch):
     monkeypatch.setitem(agent.SETTINGS, "first_event_timeout", 0.3)
 
 
-def test_an_ai_that_does_not_start_is_replaced(chat, play, short_wait):
+def test_an_ai_that_does_not_start_is_replaced(chat, play, short_wait, caplog):
     """Each AI gets the full wait. The cart change of before is not repeated."""
     play(FakeAI([add(complete=False, mode="add")]))
     chat.say("one masala dosa")
@@ -607,6 +607,7 @@ def test_an_ai_that_does_not_start_is_replaced(chat, play, short_wait):
     play(*slow, FakeAI([add(mode="add")]))
     chat.say("one more")
     assert [len(ai.requests) for ai in slow] == [1, 1]
+    assert caplog.text.count("AI call failed") == 2 and "ModelRequestTimeout" in caplog.text
     assert items_of(chat.last()["preview_id"], chat) == {DOSA: 2}
 
 

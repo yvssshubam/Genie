@@ -4,7 +4,6 @@ There is no AI in this file. Everything that can place an order or move a limit 
 """
 
 from datetime import datetime
-from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
@@ -12,51 +11,16 @@ from sqlalchemy.orm import Session
 
 from app.db.models import ChatMessage, Conversation, Preview
 from app.policy.approval import REASON_IN_WORDS, approval_reasons
+from app.policy.wish_tags import WishTag, wish_tags
+from app.services.cart_rows import lock_cart, save_chat_allergies
 from app.services.chat_rows import add_message, last_messages, newest_conversation
+from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
 from app.services.orders import approve_and_place, order_of
 from app.services.previews import ApprovalMethod, require_open_preview
 from app.services.profiles import require_profile
 
 SHOWN_MESSAGES = 100
-
-
-class ShownDish(BaseModel):
-    """A dish that Genie offered, so that "the second one" has a meaning later."""
-
-    dish_id: str
-    name: str
-    price: int
-    restaurant_id: str
-    restaurant_name: str
-    spice_level: int = 0
-
-
-class Choice(BaseModel):
-    """A button under Genie's last message. A tap, or the same words typed, needs no AI."""
-
-    label: str
-    # search: does `search`. anything: the same, with each pick from another cuisine.
-    # more: the last search again, without the dishes shown so far. ask: asks what they like.
-    how: Literal["search", "anything", "more", "ask"] = "search"
-    search: dict = {}  # inputs of search_restaurants
-
-
-class ChatState(BaseModel):
-    """What this chat remembers. Our code writes it, never the AI."""
-
-    results: list[ShownDish] = []  # the last dishes offered, in the order they were shown
-    budget: int | None = None  # named in this chat. None: the profile's budget counts
-    budget_asked: bool = False  # "keep to your usual budget?" is asked once in a chat
-    budget_open: bool = False  # our last message asked it, so "500" alone is an answer
-    choices: list[Choice] = []  # the buttons under the last message
-    last_search: dict | None = None  # its inputs, for "not these" and "less spicy"
-    picks_are: str = "dishes"  # what the last search showed: see app/policy/picks.py
-    seen: list[str] = []  # ids of all dishes shown for that search
-    refusals: int = 0  # how often they said "not these" to it
-    asked: dict | None = None  # we asked what they like: the limits they had given already
-    asked_about: str | None = None  # the word we asked about, such as "light"
-    low_ratings_said: list[str] = []  # restaurants whose low rating was said in this chat
 
 
 class MessageInfo(BaseModel):
@@ -76,6 +40,8 @@ class ChatPage(BaseModel):
     budget: int | None  # the limit that counts now
     is_chat_budget: bool  # named in this chat, and not the profile's
     choices: list[str]  # the buttons under the last message
+    wishes: list[WishTag]  # what this chat remembers: the tags above the last dishes
+    allergy_question: list[str]  # "Should I save it?": the allergens its two buttons are about
     ai_available: bool = True
 
 
@@ -89,12 +55,25 @@ def open_chat(db: Session, user_id: UUID) -> Conversation:
 
 
 def new_chat(db: Session, user_id: UUID) -> Conversation:
-    """An empty chat. The cart and its allergies stay; a budget named in the old chat doesn't."""
+    """An empty chat. The cart stays. A budget named in the old chat doesn't. An allergy goes only
+    if they tapped "Only this chat" there, and gave it to no other app."""
     require_profile(db, user_id)
-    conversation = Conversation(user_id=user_id, state={})
+    state = ChatState(genie_only=end_chat_allergies(db, user_id))
+    conversation = Conversation(user_id=user_id, state=state.model_dump())
     db.add(conversation)
     db.flush()
     return conversation
+
+
+def end_chat_allergies(db: Session, user_id: UUID) -> list[str]:
+    """Takes the "Only this chat" ones off the cart. Returns what is left of `genie_only`."""
+    if newest_conversation(db, user_id) is None:
+        return []  # their first chat: what is on the cart came from another app
+    cart = lock_cart(db, user_id)
+    state = lock_state(db, newest_conversation(db, user_id))  # read again, now nobody can add one
+    ending = [name for name in state.only_this_chat if name in state.genie_only]
+    save_chat_allergies(db, cart, [name for name in cart.avoid_allergens if name not in ending])
+    return [name for name in state.genie_only if name not in ending]
 
 
 def require_chat(db: Session, user_id: UUID, conversation_id: UUID) -> Conversation:
@@ -105,18 +84,10 @@ def require_chat(db: Session, user_id: UUID, conversation_id: UUID) -> Conversat
     return conversation
 
 
-def read_state(conversation: Conversation) -> ChatState:
-    return ChatState.model_validate(conversation.state)
-
-
-def save_state(db: Session, conversation: Conversation, state: ChatState) -> None:
-    conversation.state = state.model_dump()
-    db.flush()
-
-
 def show_chat(db: Session, conversation: Conversation) -> ChatPage:
     state = read_state(conversation)
     messages = last_messages(db, conversation.id, SHOWN_MESSAGES)
+    beside_an_order = not is_plain_answer(messages)
     # A preview can be in two messages, such as the second question. Only the last one shows it.
     newest = {message.preview_id: message.id for message in messages if message.preview_id}
     return ChatPage(
@@ -141,7 +112,14 @@ def show_chat(db: Session, conversation: Conversation) -> ChatPage:
         budget=current_budget(db, conversation, state),
         is_chat_budget=state.budget is not None,
         choices=[choice.label for choice in state.choices],
+        wishes=[] if beside_an_order else wish_tags(state.last_search or {}),
+        allergy_question=[] if beside_an_order else state.allergy_question,
     )
+
+
+def is_plain_answer(messages: list[ChatMessage]) -> bool:
+    """False beside an order: a tap on a tag or on another button would close its question."""
+    return bool(messages) and messages[-1].role == "genie" and messages[-1].preview_id is None
 
 
 # The budget of this chat
@@ -154,7 +132,7 @@ def current_budget(db: Session, conversation: Conversation, state: ChatState) ->
 def set_chat_budget(db: Session, conversation: Conversation, amount: int | None) -> None:
     """From the box on the page. None goes back to the profile's budget, which never changes."""
     state = read_state(conversation)
-    state.budget = amount
+    state.budget, state.budget_is_wish = amount, False
     state.budget_asked = True
     save_state(db, conversation, state)
 

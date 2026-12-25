@@ -160,11 +160,12 @@ def add_to_cart(
     A dish that doesn't fit the person's food rules is refused, and nothing can change that.
     A cart holds food from one restaurant.
     """
-    user_id = current_caller().user_id
+    caller = current_caller()
+    user_id = caller.user_id
     if avoid_allergens:
         # Saved on its own first: a refused dish must not make us forget the allergy.
         with transaction() as db:
-            cart.remember_allergies(db, user_id, avoid_allergens)
+            cart.remember_allergies(db, user_id, avoid_allergens, from_genie=caller.is_genie)
     with transaction() as db:
         answer = cart.add_to_cart(
             db, user_id, dish_id, quantity, mode, replaces_dish_id, replace_cart

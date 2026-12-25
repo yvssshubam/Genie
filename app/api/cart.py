@@ -45,6 +45,6 @@ def clear(user_id: CurrentUserId) -> CartAnswer:
 
 @router.post("/remove-allergy")
 def remove_allergy(body: ChatAllergy, user_id: CurrentUserId) -> CartAfterRemoval:
-    """The only way to remove one. It is a website route on purpose: no AI can call it."""
+    """The ✕ on a tag. It is a website route on purpose: no AI can call it."""
     with transaction() as db:
         return cart.remove_chat_allergy(db, user_id, body.allergy)

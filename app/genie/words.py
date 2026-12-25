@@ -8,13 +8,27 @@ OPINIONS = ("light", "comforting", "filling", "heavy")
 NOT_ON_THE_MENU = {
     **{word: f"Our menu doesn't say how {word} a dish is." for word in OPINIONS},
     "calories": "Our menu doesn't give calories or nutrition.",
+    "ingredient": "Our menu has no ingredient list, so I can't check that.",
     "other": "Our menu doesn't tell us that about a dish.",
 }
 
 WHICH_ONE = "Which one would you like?"
+ASK_ELSEWHERE = "Keep it, or shall I look at another restaurant?"
+
+COMPARED = {"less_spicy": "less spicy", "spicier": "spicier", "cheaper": "cheaper"}
 
 # The chat page shows "My food rules" as a link: see Message.jsx. Keep the same words.
 SET_JAIN = "To see only Jain dishes, set Jain in My food rules."
+
+
+def still_left_out(names: list[str], in_chat: bool, in_profile: bool) -> str:
+    """ "I can eat peanuts now". Only the person's own tap removes an allergy. The chat page
+    shows "cart page" as a link too."""
+    if in_chat:
+        where = "remove it on the cart page" + (" and in My food rules" if in_profile else "")
+    else:
+        where = "open My food rules"
+    return f"I still leave out every dish with {list_words(names)}. To change that, {where}."
 
 
 def list_words(words: list[str], last: str = "or") -> str:
@@ -49,6 +63,20 @@ FOR_ALL = {
     FAST: "among the fastest that fit",
     EXACT_PRICE: "at exactly your limit",
 }
+
+
+def swap_heading(old: str, place: str, than: list[str]) -> str:
+    """Above the dishes that can take the place of the old one."""
+    if not than:
+        return f"Instead of {old}, also from {place}:"
+    words = list_words([COMPARED[one] for one in than], "and")
+    return f"{words.capitalize()} than {old}, also from {place}:"
+
+
+def nothing_instead(than: list[str], has_limits: bool) -> str:
+    what = list_words([COMPARED[one] for one in than], "and") or "else"
+    rules = "your food rules and your limits" if has_limits else "your food rules"
+    return f"Nothing {what} here fits {rules}."
 
 
 def for_all(reason: str) -> str:

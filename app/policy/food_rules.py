@@ -19,19 +19,31 @@ ALLERGENS = {
 
 # A missing word here means that we don't protect the person, so rather one too many.
 OTHER_WORDS = {
-    "peanut": ["groundnut", "moongphali", "mungfali", "singdana"],
+    "peanut": ["groundnut", "moongphali", "moongfali", "mungphali", "mungfali", "singdana"],
     "tree_nut": [
         *("cashew", "cashewnut", "kaju", "almond", "badam", "pista", "pistachio", "walnut"),
         *("akhrot", "hazelnut", "pecan", "macadamia"),
     ],
     "dairy": [
-        *("milk", "lactose", "paneer", "curd", "dahi", "ghee", "butter", "khoya", "mawa"),
+        *(
+            "milk",
+            "doodh",
+            "dudh",
+            "lactose",
+            "paneer",
+            "curd",
+            "dahi",
+            "ghee",
+            "butter",
+            "khoya",
+            "mawa",
+        ),
         *("cheese", "cream", "malai", "yogurt", "yoghurt", "buttermilk", "lassi", "whey", "casein"),
     ],
     "gluten": ["wheat", "maida", "atta", "sooji", "suji", "rava", "semolina", "barley", "rye"],
-    "egg": ["anda"],
-    "soy": ["soya", "soybean", "tofu"],
-    "shellfish": ["prawn", "shrimp", "jhinga", "crab", "lobster", "seafood"],
+    "egg": ["anda", "ande"],
+    "soy": ["soya", "soybean", "soyabean", "tofu"],
+    "shellfish": ["prawn", "shrimp", "jhinga", "jheenga", "crab", "lobster", "seafood"],
 }
 
 # One word to the allergens it means: {"milk": ["dairy"], "nut": ["peanut", "tree_nut"], ...}
@@ -70,6 +82,18 @@ def meaning_of(words: str) -> list[str]:
         return inside
     singular = words.removesuffix("s")
     return [name for known in MEANINGS if is_typo(singular, known) for name in MEANINGS[known]]
+
+
+TREE_NUT = re.compile(r"\btree[ -]nuts?\b")
+
+
+def allergens_in(sentence: str) -> set[str]:
+    """Every one of the seven that a sentence names. "Tree nuts" doesn't also mean peanuts."""
+    text = sentence.lower()
+    found = {"tree_nut"} if TREE_NUT.search(text) else set()
+    for word in re.findall(r"[^\W_]+", TREE_NUT.sub(" ", text)):
+        found.update(exact_meaning(word))
+    return found
 
 
 def exact_meaning(word: str) -> list[str]:

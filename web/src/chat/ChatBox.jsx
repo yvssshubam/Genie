@@ -111,6 +111,19 @@ export default function ChatBox({ firstPage, loadUser, onNewChat }) {
       await loadUser() // a home address is saved in the profile too
     })
 
+  const removeWish = (name) =>
+    run(() => callServer('POST', '/api/chat/remove-wish', { conversation_id: id, name }))
+
+  // `allergens` are the ones in the question on this screen, so the server never saves another one.
+  const answerAllergy = (answer) =>
+    run(() =>
+      callServer('POST', '/api/chat/allergy', {
+        conversation_id: id,
+        allergens: page.allergy_question,
+        answer,
+      }),
+    )
+
   const setBudget = (amount) =>
     run(() => callServer('POST', '/api/chat/budget', { conversation_id: id, amount }))
 
@@ -124,15 +137,28 @@ export default function ChatBox({ firstPage, loadUser, onNewChat }) {
                 Say what you feel like: &quot;something spicy under 300&quot;, or name a dish.
               </p>
             )}
-            {messages.map((message) => (
+            {messages.map((message, index) => (
               <Message
                 key={message.id}
                 message={message}
+                wishes={!isAnswering && index === messages.length - 1 ? page.wishes : []}
+                onRemoveWish={removeWish}
                 busy={busy || isAnswering}
                 onConfirm={confirm}
                 onAddress={giveAddress}
               />
             ))}
+            {/* "Should I save it?" Only these buttons can answer it, so a tap sends no message. */}
+            {!isAnswering && page.allergy_question.length > 0 && (
+              <div className="choices">
+                <button type="button" disabled={busy} onClick={() => answerAllergy('save')}>
+                  Save to my food rules
+                </button>
+                <button type="button" disabled={busy} onClick={() => answerAllergy('this_chat')}>
+                  Only this chat
+                </button>
+              </div>
+            )}
             {/* The buttons below Genie's last message. A tap sends the same words as typing them. */}
             {!isAnswering && page.choices.length > 0 && (
               <div className="choices">

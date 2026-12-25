@@ -6,7 +6,12 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import FallbackExceptionGroup, ModelHTTPError, UsageLimitExceeded
+from pydantic_ai.exceptions import (
+    FallbackExceptionGroup,
+    ModelAPIError,
+    ModelHTTPError,
+    UsageLimitExceeded,
+)
 from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.function import FunctionModel
@@ -228,3 +233,40 @@ def test_a_wrong_order_is_refused(monkeypatch, wrong):
     else:
         with pytest.raises(RuntimeError, match="AI_PROVIDER_ORDER"):
             config.ai_order()
+
+
+# The log
+
+
+@pytest.mark.parametrize("status", [400, 429, 503])
+def test_a_failed_call_is_logged_without_its_text(seeded, caplog, status):
+    choice = new_choice()
+
+    def fail(messages, info):
+        raise ModelHTTPError(status, "fake", {"error": "no peanuts, key AIza-secret"})
+
+    ask(FallbackModel(fake_ai(choice, fail), fake_ai(new_choice(), say_hello)))
+    lines = [one for one in caplog.records if one.name == "twiggy.genie"]
+    assert [one.getMessage() for one in lines] == [f"AI call failed: {choice.model}, {status}"]
+    assert lines[0].levelname == "WARNING"
+    assert "peanuts" not in caplog.text and "AIza" not in caplog.text
+
+
+def test_an_error_without_a_number_is_logged_by_its_kind(seeded, caplog):
+    choice = new_choice()
+
+    def fail(messages, info):
+        raise ModelAPIError("fake", "no peanuts")
+
+    ask(FallbackModel(fake_ai(choice, fail), fake_ai(new_choice(), say_hello)))
+    assert f"AI call failed: {choice.model}, ModelAPIError" in caplog.text
+    assert "peanuts" not in caplog.text
+
+
+def test_a_call_that_we_did_not_send_is_no_failure(seeded, caplog):
+    ask(
+        FallbackModel(
+            fake_ai(new_choice(daily_limit=0), say_hello), fake_ai(new_choice(), say_hello)
+        )
+    )
+    assert "AI call failed" not in caplog.text

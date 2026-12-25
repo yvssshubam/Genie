@@ -29,6 +29,7 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Restaurant list and menus, with blocked dishes and the reason | working on a local computer |
 | Search by dish, cuisine, price, time, spice and rating | working through the MCP tools, also on the live site |
 | Genie as the waiter: up to three dishes with a true reason, at most one question first, "not these", "show more", several versions of a dish, a restaurant that is not found | working on a local computer, also with a real AI |
+| Changes in the chat: "make it two", swapping a dish for something less spicy, cheaper or spicier, wishes that stay in a long chat, shown as tags with ✕, and an allergy that counts for the same message | working on a local computer, also with a real AI |
 | Cart page: see the cart, preview the order, clear the cart, and remove allergies that were said in the chat | working on a local computer |
 | Adding, removing and swapping dishes, with safety checks | working through the MCP tools, also on the live site |
 | Order preview, approval page with "Order placed", order page with status and Cancel | working, also on the live site |
@@ -111,9 +112,12 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 1. Genie uses the same `/mcp` as every other app, with a token of the logged-in person that works for 5 minutes and only for that message.
 2. The AI turns the person's words into search filters. Our own code decides if a question comes first, chooses and ranks the dishes, and writes the list with prices, ratings and reasons. A tap on a button below the message needs no AI.
 3. The AI may search, change the cart and make a preview. It has no tool to place an order. After the last change, our own code calls the same `preview_order` tool, which saves one AI call. It makes no preview when a dish was refused or not found, or when Genie has asked something.
-4. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. "Yes but make it two" is a change.
-5. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount.
-6. The order and the message "Order placed" are saved together, so the message appears exactly once.
+4. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. "Yes but make it two" is a change: our code sets the number and asks again with the new total.
+5. "Swap the paneer for something less spicy" shows up to three dishes from the same restaurant. The cart changes only after the person picks one, and then a new preview is needed.
+6. The chat saves the person's wishes, such as "mild" or "under 300", in the database and not in the AI's memory. They end with the order. Allergies are kept apart from them.
+7. An allergy in a message, such as "a snack, no peanuts", is read by our own code before any AI, so the same search already leaves those dishes out. If it isn't in the food rules, Genie asks once if it should be saved. Only a tap on "Save to my food rules" or "Only this chat" answers that: no AI and no typed word can change the food rules. The end of a chat never removes an allergy that was also given through Claude or Cursor.
+8. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount.
+9. The order and the message "Order placed" are saved together, so the message appears exactly once.
 
 The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent.
 

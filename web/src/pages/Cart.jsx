@@ -108,12 +108,12 @@ function AfterRemoval({ allergy, stillBlocked }) {
   )
 }
 
-// Allergies said in the chat. This is the only place where they can be removed.
+// Allergies said in the chat. After "Only this chat" they also end with that chat.
 function ChatAllergies({ allergies, busy, onRemove }) {
   if (allergies.length === 0) return null
   return (
     <section>
-      <p>You said this in chat. It stays until you remove it here:</p>
+      <p>You said this in chat. You can remove it here:</p>
       {allergies.map((allergy) => {
         const name = inWords(allergy)
         return (

@@ -6,7 +6,7 @@ of the free quota, and links for the approval page are not its business.
 
 import json
 
-from app.services.chat import ShownDish
+from app.services.chat_state import ShownDish
 
 WORKING = {
     "search_restaurants": "Searching the menus...",

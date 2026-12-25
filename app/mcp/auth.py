@@ -26,6 +26,7 @@ class Caller(NamedTuple):
     user_id: UUID
     mode: ApprovalMode
     token_id: str
+    is_genie: bool  # our own chat, and not Claude, Cursor or a test
 
 
 class TwiggyTokens(TokenVerifier):
@@ -56,5 +57,7 @@ def current_caller() -> Caller:
     token = get_access_token()
     if token is None:
         raise RuntimeError("a tool was called without a checked token")
-    mode = KINDS[token.claims["kind"]].approval_mode
-    return Caller(UUID(token.subject), mode, token.client_id)
+    kind = token.claims["kind"]
+    return Caller(
+        UUID(token.subject), KINDS[kind].approval_mode, token.client_id, is_genie=kind == "genie"
+    )
