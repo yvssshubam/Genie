@@ -186,7 +186,10 @@ def offer_instead(db: Session, profile: Profile, blocked: Option) -> dict:
     similar = similar_dishes(same_place, wishes, [blocked])
     similar = similar or similar_dishes(orderable, wishes, [blocked])
     if similar:
-        return {"alternatives": [show_dish_with_restaurant(one).model_dump() for one in similar]}
+        return {
+            "alternatives": [show_dish_with_restaurant(one).model_dump() for one in similar],
+            "allergy_note": allergy_note(similar),
+        }
     cuisines = available_cuisines(in_city)
     return {
         "alternatives": [],

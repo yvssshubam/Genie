@@ -20,6 +20,12 @@ class OrderLine(BaseModel):
     line_total: int
 
 
+class PreviewLine(OrderLine):
+    """A line on our own pages. The tools give back an OrderLine, without the spice."""
+
+    spice_level: int | None = None  # None: the preview is older than this field
+
+
 class ApprovalInfo(BaseModel):
     required: bool
     reasons: list[ReasonInfo]  # empty for a normal order
@@ -42,8 +48,9 @@ class PreviewAnswer(BaseModel):
 
 
 class PreviewPage(PreviewAnswer):
-    """Only for the approval page of the logged-in person."""
+    """Only for the approval page and the card in the chat, of the logged-in person."""
 
+    items: list[PreviewLine]
     address_text: str | None
     order_id: str | None  # set when this preview was ordered
     replaced_by: str | None  # the new preview, made when the address was given

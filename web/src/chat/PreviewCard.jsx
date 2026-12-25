@@ -20,7 +20,7 @@ export default function PreviewCard({ saved, busy, onConfirm, onAddress }) {
   return (
     <div className="card">
       <strong>From {preview.restaurant_name}</strong>
-      <OrderLines items={preview.items} total={preview.total} />
+      <OrderLines items={preview.items} total={preview.total} withSpice />
       <p>About {preview.eta_minutes} minutes.</p>
       {preview.notes.map((note) => (
         <p key={note}>{note}</p>

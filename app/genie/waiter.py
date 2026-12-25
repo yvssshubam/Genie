@@ -429,15 +429,15 @@ def unsaid_low_ratings(memory: ChatState, dishes: list[dict]) -> list[dict]:
 
 
 def closing_notes(memory: ChatState, answer: dict, dishes: list[dict]) -> list[str]:
-    """What has to be said once: a low rating, and what we know about the allergens."""
+    """A low rating is said once in a chat. What we know about the allergens is said below
+    every list, so nobody has to scroll back for it."""
     notes = []
     if low := unsaid_low_ratings(memory, dishes):
         only_place = answer["restaurant_count"] == 1 and not answer["named_restaurant"]
         notes.append(low_rating_words(low, only_place))
         said = [dish["restaurant"]["restaurant_id"] for dish in low]
         memory.low_ratings_said += dict.fromkeys(said)
-    if answer["allergy_note"] != memory.allergy_note_said:
-        memory.allergy_note_said = answer["allergy_note"]
+    if answer["allergy_note"]:
         notes.append(answer["allergy_note"])
     return notes
 
@@ -455,7 +455,7 @@ def refused_find(memory: ChatState, error: dict) -> Find:
     }
     answer = {
         "city_note": None,
-        "allergy_note": memory.allergy_note_said,
+        "allergy_note": error.get("allergy_note"),
         "restaurant_not_found": None,
         "named_restaurant": None,
         "restaurant_count": 0,

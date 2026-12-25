@@ -249,6 +249,7 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
         finish_step(turn, context.tool_call_id, failed_line(error))
         if dishes := offered_dishes(name, error):
             turn.memory.results = dishes
+            turn.list_note = error.get("allergy_note")
         if is_complete:
             explain_refusals(context)
         short = json.dumps(short_problem(error), ensure_ascii=False) if error else failure.message
@@ -261,6 +262,8 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
         if not answer["picks"]:
             turn.left_out = NOT_FOUND
         await note_find(context, find)
+    if name == "get_menu" and answer["dishes"]:
+        turn.list_note = answer["allergy_note"]
     if name == "add_to_cart" and arguments.get("avoid_allergens") and answer["allergy_note"]:
         turn.notes.append(answer["allergy_note"])
     if name == "preview_order":

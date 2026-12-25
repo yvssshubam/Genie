@@ -118,6 +118,51 @@ def test_only_what_the_city_has_is_offered(server, play, city):
     assert "Sweet" not in buttons(chat)
 
 
+# "Jain" in the chat, when the profile isn't Jain
+
+SET_JAIN = "To see only Jain dishes, set Jain in My food rules."
+
+
+@pytest.mark.parametrize("diet", ["veg", "nonveg"])
+@pytest.mark.parametrize("text", ["get me a light jain lunch", "Jain food, gluten free"])
+def test_jain_without_a_jain_profile(server, play, diet, text):
+    chat = open_chat(server, diet=diet)
+    ask(chat, play, "something spicy", look(spice_min=4))
+    assert shown(chat) and buttons(chat)
+    ask(chat, play, text)  # no AI reads it
+    assert text_of(chat) == SET_JAIN
+    # No dish, and "you choose" can't mean one of the dishes from before.
+    assert shown(chat) == [] and buttons(chat) == [] and cart_of(chat) == []
+    assert chat.browser.get("/api/me").json()["profile"]["diet"] == diet
+
+
+def test_jain_is_answered_every_time_and_works_after_the_profile_is_changed(server, play):
+    chat = open_chat(server, diet="veg", city="Mumbai")
+    for _ in range(2):
+        ask(chat, play, "something jain")
+        assert text_of(chat) == SET_JAIN
+    rules = {"name": "Asha", "diet": "jain", "no_allergies": True, "allergies": [], "budget": None}
+    assert chat.browser.put("/api/profile/food-rules", json=rules).status_code == 200
+    ask(chat, play, "get me a light jain lunch", look(feeling="light"))
+    assert shown(chat) == ["D1838", "D1833", "D1848"]
+
+
+def test_not_jain_is_a_normal_message(server, play):
+    chat = open_chat(server, diet="veg")
+    ask(chat, play, "not Jain, just something spicy", look(spice_min=4))
+    assert shown(chat) and SET_JAIN not in text_of(chat)
+
+
+def test_jain_closes_the_preview_before_it(server, play):
+    chat = open_chat(server, diet="veg")
+    ask(chat, play, "masala dosa", [add("D0001")])
+    assert chat.last()["preview_id"]
+    ask(chat, play, "is it jain?")
+    assert text_of(chat) == SET_JAIN and chat.last()["preview_id"] is None
+    ask(chat, play, "yes", "What would you like?")
+    assert chat.orders() == []
+
+
 # "Light"
 
 
@@ -399,6 +444,69 @@ def test_a_refused_dish_is_explained_by_our_code(server, play):
     assert text.startswith("Bhel Puri has peanut, so I can't offer it.")
     assert text.endswith("Would you like one of these?") and shown(chat)
     assert cart_of(chat) == []
+
+
+# The allergy line: under every new list of dishes, not only the first one
+
+NO_PEANUT = (
+    "No listed peanut. This comes from the restaurant's allergen list. "
+    "We don't know if the food touches other food in the kitchen."
+)
+
+
+def test_every_new_list_has_the_allergy_line(server, play):
+    chat = open_chat(server, diet="veg", allergies=["peanut"])
+    ask(chat, play, "something spicy", look(spice_min=4))
+    assert shown(chat) and text_of(chat).count(NO_PEANUT) == 1
+    ask(chat, play, "Not these")  # the button: no AI
+    assert shown(chat) and text_of(chat).count(NO_PEANUT) == 1
+    ask(chat, play, "something sweet", look(cuisine="Desserts"))
+    assert shown(chat) and text_of(chat).count(NO_PEANUT) == 1
+
+
+def test_the_nearest_dishes_have_the_allergy_line(server, play):
+    chat = open_chat(server, diet="veg", allergies=["peanut"])
+    ask(chat, play, "something spicy", look(spice_min=4))
+    ask(chat, play, "a dish under 5 rupees", look(max_price=5))
+    assert "You could have one of these instead:" in text_of(chat)
+    assert shown(chat) and text_of(chat).count(NO_PEANUT) == 1
+
+
+def test_show_more_has_the_allergy_line(server, play):
+    chat = open_chat(server, allergies=["peanut"], city="Mumbai", diet="nonveg")
+    ask(chat, play, "chicken biryani", look(query="chicken biryani"))
+    ask(chat, play, "Show more")
+    assert shown(chat) and text_of(chat).count(NO_PEANUT) == 1
+
+
+@pytest.mark.parametrize("complete", [True, False])
+def test_dishes_instead_of_a_refused_one_have_the_allergy_line(server, play, complete):
+    """complete: our code writes the refusal. Otherwise the AI does, and our code adds the line."""
+    chat = open_chat(server, allergies=["peanut"])
+    words = [] if complete else ["Bhel Puri has peanut. You could have Pani Puri."]
+    ask(chat, play, "bhel puri", [add("D2701", complete=complete)], *words)
+    assert shown(chat) and text_of(chat).count(NO_PEANUT) == 1
+
+
+def test_a_menu_that_the_ai_lists_has_the_allergy_line(server, play):
+    chat = open_chat(server, allergies=["peanut"])
+    menu = [("get_menu", {"restaurant_id": "R001"})]
+    ai = ask(chat, play, "what is on the menu?", menu, "They have Medu Vada.")
+    assert text_of(chat) == f"They have Medu Vada.\n\n{NO_PEANUT}"
+    assert "No listed peanut" not in ai.everything_sent()  # so the AI doesn't say it too
+
+
+def test_a_menu_that_was_read_only_to_add_a_dish_has_no_list(server, play):
+    chat = open_chat(server, allergies=["peanut"])
+    menu = [("get_menu", {"restaurant_id": "R001"})]
+    ask(chat, play, "medu vada from there", menu, [add("D0006", complete=False)], "It's in.")
+    assert text_of(chat) == "It's in."
+
+
+def test_no_allergies_and_no_line(server, play):
+    chat = open_chat(server)
+    ask(chat, play, "something spicy", look(spice_min=4))
+    assert shown(chat) and "No listed" not in text_of(chat)
 
 
 # The words of a reason

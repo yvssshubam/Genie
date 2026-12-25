@@ -25,8 +25,8 @@ from app.services.errors import AppError
 from app.services.no_match import can_order
 from app.services.order_answers import (
     ApprovalInfo,
-    OrderLine,
     PreviewAnswer,
+    PreviewLine,
     PreviewPage,
     show_approval_reasons,
 )
@@ -117,12 +117,13 @@ def copy_items(options: list[Option], quantities: dict[str, int]) -> list[dict]:
     """The lines of the order as they are now, in the order of the cart."""
     dishes = {option.dish.id: option.dish for option in options}
     return [
-        OrderLine(
+        PreviewLine(
             dish_id=dish_id,
             name=clean_name(dishes[dish_id].name),
             price=dishes[dish_id].price,
             quantity=quantity,
             line_total=dishes[dish_id].price * quantity,
+            spice_level=dishes[dish_id].spice_level,
         ).model_dump()
         for dish_id, quantity in quantities.items()
     ]
@@ -383,7 +384,8 @@ def preview_page(db: Session, user_id: UUID, confirmation_id: str) -> PreviewPag
         raise preview_not_found()
     order = order_of(db, preview)
     return PreviewPage(
-        **show_preview(preview, "human").model_dump(),
+        **show_preview(preview, "human").model_dump(exclude={"items"}),
+        items=preview.items,
         address_text=preview.address_text,
         order_id=str(order.id) if order else None,
         replaced_by=str(preview.replaced_by) if preview.replaced_by else None,

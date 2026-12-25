@@ -15,7 +15,9 @@ from app.db.models import ChatMessage, Order
 from app.db.session import transaction
 from app.genie.lines import done_line
 from app.genie.waiter import Find, run_choice, write_answer
+from app.genie.words import SET_JAIN
 from app.policy.chat_words import (
+    asks_for_jain,
     chosen_number,
     is_clear_yes,
     lets_us_choose,
@@ -76,6 +78,7 @@ class Turn:
     )
     failed_calls: set[str] = field(default_factory=set)  # ids of the tool calls that failed
     notes: list[str] = field(default_factory=list)  # our code must say these before the yes
+    list_note: str | None = None  # about the allergens, when the AI itself writes the dishes
     used_default_budget: bool = False
     ai_model: str | None = None
     ai_number: int = 0  # the place of that AI in the order. Those before it have failed
@@ -113,6 +116,9 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str) -> Turn:
         if choice:
             answer_choice(db, turn, choice)
             return turn
+        if asks_for_jain(text) and require_profile(db, user_id).diet != "jain":
+            answer_jain(db, turn)
+            return turn
         turn.history = [(one.role, one.text) for one in before if one.role != "order" and one.text]
         turn.note = write_note(turn, cart.view_cart(db, user_id), latest_order(db, user_id))
         turn.token = create_token(db, user_id, "genie")
@@ -140,6 +146,15 @@ def answer_choice(db: Session, turn: Turn, choice: Choice) -> None:
     save_state(db, require_chat(db, turn.user_id, turn.conversation_id), turn.memory)
     steps = [done_line("search_restaurants", find.answer)] if find.answer else []
     add_message(db, turn.conversation_id, "genie", words, steps=steps)
+
+
+def answer_jain(db: Session, turn: Turn) -> None:
+    """The search uses the saved diet, so without a Jain profile we can't promise that a dish is
+    Jain. No dish is shown, and the earlier ones can't be meant any more by "you choose"."""
+    turn.answered = True
+    turn.memory.results = []
+    save_state(db, require_chat(db, turn.user_id, turn.conversation_id), turn.memory)
+    add_message(db, turn.conversation_id, "genie", SET_JAIN)
 
 
 def answer_yes(turn: Turn, on_screen: ChatMessage) -> None:
@@ -216,6 +231,8 @@ def closing_words(turn: Turn) -> str:
     words = []
     if finds := finds_to_show(turn):
         words.append(write_answer(turn.memory, finds))
+    elif turn.list_note and any(turn.reply) and (turn.refused or not turn.tried_to_add):
+        words.append(turn.list_note)  # a menu read only to add a dish is no list for the person
     if turn.used_default_budget and not turn.memory.budget_asked:
         turn.memory.budget_asked = turn.memory.budget_open = True
         words.append(

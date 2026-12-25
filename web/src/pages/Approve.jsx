@@ -47,7 +47,7 @@ export default function Approve({ previewId, loadUser }) {
     <>
       <h1>Check your order</h1>
       <p>From {preview.restaurant_name}.</p>
-      <OrderLines items={preview.items} total={preview.total} />
+      <OrderLines items={preview.items} total={preview.total} withSpice />
       <p>About {preview.eta_minutes} minutes.</p>
       {preview.notes.map((note) => (
         <p key={note}>{note}</p>
@@ -68,7 +68,7 @@ function Placed({ preview }) {
     <>
       <h1 role="status">Order placed</h1>
       <p>From {preview.restaurant_name}.</p>
-      <OrderLines items={preview.items} total={preview.total} />
+      <OrderLines items={preview.items} total={preview.total} withSpice />
       <p>
         <Link to={`/orders/${preview.order_id}`}>Track your order</Link>
       </p>

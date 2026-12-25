@@ -177,3 +177,20 @@ def names_spice(text: str) -> bool:
 def names_diet(text: str) -> bool:
     """ "A light Jain lunch" says enough to search. The saved diet is what really counts."""
     return bool(DIET.search(text.casefold()))
+
+
+# "Jain" in a message. The words between "not" and "Jain" may only be small ones, so that "not
+# spicy Jain food" still asks for Jain food.
+JAIN = re.compile(r"\b(?:jain|जैन)\b")
+NOT_JAIN = re.compile(
+    r"\b(?:not|non|no|without|isn't|aren't|don't|dont|doesn't|needn't)[ -]+"
+    r"(?:(?:a|an|any|the|strictly|really|necessarily|only|just|be|want|need|eat|have to be|to be"
+    r"|looking for) )*jain\b"
+    r"|\bjain(?: (?:food|khana))? (?:nahi|nahin|nhi)\b"
+)
+
+
+def asks_for_jain(text: str) -> bool:
+    """True when "Jain" is in the message, and not only as "not Jain"."""
+    words = " ".join(text.replace("’", "'").casefold().split())
+    return bool(JAIN.search(NOT_JAIN.sub("", words)))

@@ -13,6 +13,9 @@ NOT_ON_THE_MENU = {
 
 WHICH_ONE = "Which one would you like?"
 
+# The chat page shows "My food rules" as a link: see Message.jsx. Keep the same words.
+SET_JAIN = "To see only Jain dishes, set Jain in My food rules."
+
 
 def list_words(words: list[str], last: str = "or") -> str:
     if len(words) < 2:

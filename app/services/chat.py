@@ -57,7 +57,6 @@ class ChatState(BaseModel):
     asked: dict | None = None  # we asked what they like: the limits they had given already
     asked_about: str | None = None  # the word we asked about, such as "light"
     low_ratings_said: list[str] = []  # restaurants whose low rating was said in this chat
-    allergy_note_said: str | None = None
 
 
 class MessageInfo(BaseModel):

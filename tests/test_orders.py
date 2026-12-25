@@ -65,6 +65,27 @@ def test_a_preview_shows_the_exact_order(db):
     assert preview.expires_at - now == timedelta(minutes=10)
 
 
+def test_our_pages_show_the_spice_and_the_tools_do_not(browser):
+    preview = new_preview(browser)
+    page = browser.get(f"/api/previews/{preview['confirmation_id']}").json()
+    with transaction() as db:
+        level = db.get_one(Dish, DOSA).spice_level
+        user_id = user_id_of(browser)
+        assert "spice_level" not in str(preview_order(db, user_id, "human").model_dump())
+    assert [item["spice_level"] for item in page["items"]] == [level]
+    order = browser.post(f"/api/previews/{preview['confirmation_id']}/approve").json()
+    assert "spice_level" not in str(order["items"])
+
+
+def test_the_page_of_a_preview_from_before_we_saved_the_spice(browser):
+    preview = new_preview(browser)
+    with transaction() as db:
+        row = db.get_one(Preview, uuid.UUID(preview["confirmation_id"]))
+        row.items = [{k: v for k, v in one.items() if k != "spice_level"} for one in row.items]
+    page = browser.get(f"/api/previews/{preview['confirmation_id']}").json()
+    assert [item["spice_level"] for item in page["items"]] == [None]
+
+
 def test_the_slowest_dish_decides_the_delivery_time(db):
     user_id = person(db)
     add_to_cart(db, user_id, DOSA)

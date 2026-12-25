@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.policy.chat_words import chosen_number, is_clear_yes, read_budget
+from app.policy.chat_words import asks_for_jain, chosen_number, is_clear_yes, read_budget
 
 
 @pytest.mark.parametrize(
@@ -179,3 +179,44 @@ def test_the_second_one(text, number):
 
 def test_nothing_was_shown():
     assert chosen_number("the last one", shown=0) is None
+
+
+# Do they ask for Jain food?
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "get me a light jain lunch",
+        "jain food, gluten free",
+        "Jain",
+        "is it Jain-friendly?",
+        "no, jain please",
+        "not spicy jain food",
+        "jain khana chahiye",
+        "I'm not Jain, but my mother is, so jain food",
+        "कुछ जैन खाना",
+    ],
+)
+def test_asks_for_jain(text):
+    assert asks_for_jain(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not Jain",
+        "I'm not a Jain",
+        "something non-jain",
+        "non jain food",
+        "it doesn't have to be jain",
+        "I don’t want jain food",
+        "need not be strictly jain",
+        "jain nahi chahiye",
+        "jain food nahin",
+        "something spicy",
+        "janta thali",
+    ],
+)
+def test_does_not_ask_for_jain(text):
+    assert not asks_for_jain(text)

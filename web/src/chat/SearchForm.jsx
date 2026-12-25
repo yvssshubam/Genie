@@ -38,6 +38,8 @@ export default function SearchForm({ onCart }) {
     }
   }
 
+  const dishes = [...(answer?.picks ?? []), ...(answer?.no_match?.alternatives ?? [])]
+
   return (
     <section aria-label="Search without Genie">
       <h2>Search yourself</h2>
@@ -84,7 +86,7 @@ export default function SearchForm({ onCart }) {
       {answer?.picks_note && <p>{answer.picks_note}</p>}
       {answer?.no_match && <p>{answer.no_match.message}</p>}
       <ul className="plain">
-        {[...(answer?.picks ?? []), ...(answer?.no_match?.alternatives ?? [])].map((dish) => (
+        {dishes.map((dish) => (
           <li key={dish.dish_id}>
             <strong>
               {dish.name}, ₹{dish.price}
@@ -97,6 +99,7 @@ export default function SearchForm({ onCart }) {
           </li>
         ))}
       </ul>
+      {dishes.length > 0 && answer.allergy_note && <p>{answer.allergy_note}</p>}
     </section>
   )
 }

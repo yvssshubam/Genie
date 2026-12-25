@@ -124,7 +124,6 @@ def for_the_ai(tool: str, answer: dict) -> dict:
                         short_dish(dish, ("name",)) for dish in answer["blocked_dishes"]
                     ],
                     "city_note": answer["city_note"],
-                    "allergy_note": answer["allergy_note"],
                 }
             )
         case "add_to_cart" | "view_cart":
@@ -159,7 +158,8 @@ def with_buttons(no_match: dict) -> dict:
 
 def short_problem(problem: dict) -> dict:
     """A refused dish or an empty search, with what to offer instead."""
-    short = without_empty({name: value for name, value in problem.items() if name != "reasons"})
+    ours = ("reasons", "allergy_note")  # our code says the note itself
+    short = without_empty({name: value for name, value in problem.items() if name not in ours})
     if "alternatives" in short:
         short["alternatives"] = [short_dish(dish) for dish in short["alternatives"]]
     return short
