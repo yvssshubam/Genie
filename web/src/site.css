@@ -63,3 +63,27 @@ html { overscroll-behavior-x: none; }
 
 /* what was checked for "your usual" */
 .welcome-words > .usual-note { margin: 0; padding: 0.625rem 0; border-top: 1px solid var(--line); font-size: 0.8125rem; line-height: 1.4; }
+
+/* What Twiggy did for an answer: small lines that sit on top of the talk box, as if it grew up over
+   the page. So the page behind never moves. */
+.steps-list { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; font-weight: 500; line-height: 1.35; }
+.steps-list li { display: flex; gap: 0.5625rem; }
+.steps-list li::before { content: ''; flex: none; width: 0.3125rem; height: 0.3125rem; margin-top: 0.4375rem; border-radius: 50%; background: currentColor; opacity: 0.7; }
+.steps-list.is-working li { animation: come-in 180ms ease-out; }
+.sentence { animation: come-in 240ms ease-out; }
+@keyframes come-in { from { opacity: 0; } }
+.talk-top > .steps-list { position: absolute; z-index: -1; right: 0; bottom: calc(100% - 1.5rem); left: 0; max-height: 40vh; overflow: auto; padding: 1rem 1rem 1.5rem; border-radius: 1.5rem 1.5rem 0 0; background: var(--leaf); }
+.is-asking .steps-list { max-height: 24vh; margin-left: 3.25rem; overflow: auto; }
+.talk:has(.talk-top > .steps-list) .on-talk { visibility: hidden; }
+.talk-words { min-width: 0; }
+.steps-button { align-self: flex-start; min-height: 1.75rem; padding: 0.25rem 0; color: inherit; font-size: 0.875rem; font-weight: 500; text-align: left; text-decoration: underline; text-underline-offset: 0.1875rem; opacity: 0.88; }
+.talk-words .steps-button { display: block; margin-bottom: -0.25rem; }
+.is-asking .steps-button { margin: -0.375rem 0 0 3.25rem; }
+.log-messages .steps-button { margin-top: -0.75rem; color: var(--grey); }
+.log-messages .steps-list { margin-top: -0.5rem; color: var(--grey); }
+@media (min-width: 820px) {
+  .talk-words { flex: 1; }
+  .talk-top > .steps-list { padding: 1.25rem 1.625rem 1.5rem; }
+  .is-slim .talk-top > .steps-list { bottom: calc(100% - 1.25rem); border-radius: 1.25rem 1.25rem 0 0; }
+  .is-asking .steps-list, .is-asking .steps-button { margin-left: 3.875rem; }
+}
