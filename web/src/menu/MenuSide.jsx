@@ -327,14 +327,21 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     }
 
     const quiet = { suggestions: [], choices: [], wishes: [], question: null }
-    if (twiggy.isAnswering) return { ...page, ...quiet, line: workingLine() }
+    if (twiggy.isAnswering) {
+      const { said, steps, line } = twiggy.live
+      return { ...page, ...quiet, said, steps, line: line || workingLine(steps), isWorking: true, hasNews: true }
+    }
     if (asking) return { ...page, ...asking }
     if (twiggy.problem) return { ...page, line: twiggy.problem.message, hasNews: true }
     if (isCart && checkout.news) return { ...page, line: checkout.news, hasNews: true }
 
     const showsAnswer = section === 'chat' || answerPath === path
-    if (!showsAnswer || closed === lastId || (isCart && answer.show !== 'checkout' && !answer.line)) return page
-    if (answer.line === null && !answer.question) return page
+    if (!showsAnswer || closed === lastId) return page
+    const { steps } = answer
+    const saysNothing = answer.line === null && !answer.question
+    if (saysNothing || (isCart && answer.show !== 'checkout' && !answer.line)) {
+      return { ...page, steps, hasNews: steps.length > 0 }
+    }
     const links = PAGES_IN_WORDS.filter(({ label }) => answer.line?.includes(label))
     return {
       ...page,
@@ -342,6 +349,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       line: answer.line ?? '',
       question: answer.question && `${answer.question} ${answer.tip}`.trim(),
       said: answer.said,
+      steps,
       hasNews: true,
       choices: [
         ...links,
@@ -353,9 +361,10 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     }
   }
 
-  function workingLine() {
-    if (isCart) return 'Checking your order'
-    return twiggy.step ?? `Looking through ${first.open_restaurants} open restaurants`
+  // Until the first words come. The steps say what is really done.
+  function workingLine(steps) {
+    if (isCart || isStatus || steps.length > 0) return 'One moment'
+    return `Looking through ${first.open_restaurants} open restaurants`
   }
 
   function type(newWords) {
@@ -451,5 +460,5 @@ function placeInWords({ address_text, city }) {
 
 function logOf({ messages }) {
   const warning = { id: 'warning', text: 'Please don’t share personal details in the chat.' }
-  return [warning, ...messages.map(({ id, role, text }) => ({ id, isUser: role === 'user', text }))]
+  return [warning, ...messages.map(({ id, role, text, steps }) => ({ id, isUser: role === 'user', text, steps }))]
 }

@@ -2,6 +2,7 @@
 // `page` is the answer of GET /api/chat, so a reload shows the same page again.
 // tests/test_chat_pages.py tries it with real chats.
 import { blocksOf } from './answerLines.js'
+import { stepsOf, textOf } from './messages.js'
 
 export const SAVE_ALLERGY = 'Save to my food rules'
 export const ONLY_THIS_CHAT = 'Only this chat'
@@ -45,6 +46,7 @@ export function pageFromChat(page) {
     noAi: null,
     orderId: null,
     preview: null,
+    steps: last?.role === 'genie' ? last.steps : [], // what was done for this answer
   }
   if (!last || last.role === 'user') return { ...found, ...dishesOnTheTable(page) }
   if (last.role === 'order') return { ...found, show: 'status', orderId: last.order_id }
@@ -53,6 +55,31 @@ export function pageFromChat(page) {
   const answer = { ...found, ...dishesOnTheTable(page), ...readWords(page, last) }
   answer.said = page.messages.findLast((message) => message.role === 'user')?.text ?? null
   return answer
+}
+
+// The answer that is still coming in, from talk.js: { steps, line }. The line has only what the page
+// will say in the end. The dishes and the order themselves come with the saved chat.
+export function liveAnswer(message) {
+  const text = textOf(message)
+  const noAi = NO_AI.find(([words]) => words.test(text))?.[1]
+  const blocks = blocksOf(text)
+  const start = blocks.findIndex((block) => block.kind === 'dishes')
+  const line = (start < 0 ? blocks : blocks.slice(0, start))
+    .filter((block) => block.kind !== 'done')
+    .map((block) => block.text)
+    .join(' ')
+    .replace(SAID_BY_THE_CHECKOUT, '')
+    .replace(/\s+/g, ' ')
+    .replace(/:$/, '')
+    .trim()
+  return { steps: stepsOf(message), line: noAi ? NO_AI_WORDS[noAi] : line }
+}
+
+// The small line that the steps of an answer are folded into. The words are from done_line() in
+// app/genie/lines.py.
+export function stepsLabel(steps) {
+  const hasFound = steps.at(-1)?.startsWith('Searched the menus: found ')
+  return hasFound ? 'See how I found these' : 'See what I did'
 }
 
 // The last dishes stay on the page while the person talks about them. The server knows which ones

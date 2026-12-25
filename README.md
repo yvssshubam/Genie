@@ -40,7 +40,8 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Exactly one order per preview, and only after a person's yes | working in code and tests, also with 50 requests at once |
 | MCP server at `/mcp`: eight tools, and a token for each person | working, also on the live site |
 | Personal key page, for Claude, Cursor and other AI apps | working, also on the live site |
-| Genie chat: what it is doing now, three dishes, a check of the order, and an order after a clear yes | working on a local computer, also with real AIs |
+| Genie's answer comes in sentence by sentence, with every step it takes. Afterwards the steps fold into one line, also in "Our chat so far" | working on a local computer |
+| Genie chat: three dishes, a check of the order, and an order after a clear yes | working on a local computer, also with real AIs |
 | Genie stays on food: other wishes get one fixed answer without an AI, a mixed message keeps its food part and its allergy, and an allergic reaction gets the emergency number | working on a local computer, also with a real AI |
 | No invented prices, discounts or refunds: each sentence of the AI is checked before it is shown | working on a local computer, also with a real AI |
 | "Does it have nuts?" answered from the restaurants' allergen lists, not by the AI | working on a local computer |

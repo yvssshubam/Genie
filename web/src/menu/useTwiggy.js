@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { callServer } from '../api.js'
+import { liveAnswer } from '../chat/pageFromChat.js'
 
 // The AI library, loaded with the first letter that someone types, or the first tap.
 export const loadTalk = () => import('./talk.js')
+
+const NOTHING_YET = { steps: [], line: '' }
 
 // The chat with Twiggy. `page` is always the chat as the server saved it, so what is on the screen
 // is what the server knows. talk.js only sends a message and tells us what happens meanwhile.
@@ -22,7 +25,7 @@ export function useTwiggy({ firstPage, onAnswer }) {
   }, [])
 
   const [isAnswering, setIsAnswering] = useState(false)
-  const [step, setStep] = useState(null)
+  const [live, setLive] = useState(NOTHING_YET) // the answer so far: { said, steps, line }
 
   async function loadAnswer() {
     try {
@@ -37,11 +40,12 @@ export function useTwiggy({ firstPage, onAnswer }) {
   async function say(text, how) {
     if (isAnswering || busy) return
     setProblem(null)
-    setStep(null)
+    setLive({ ...NOTHING_YET, said: text })
     setIsAnswering(true)
     try {
       const { talk } = await loadTalk()
-      await talk({ conversationId: id, text, how, onMessage: (message) => setStep(stepOf(message)) })
+      const onMessage = (message) => setLive({ ...liveAnswer(message), said: text })
+      await talk({ conversationId: id, text, how, onMessage })
       await loadAnswer()
     } catch (error) {
       setProblem(readError(error))
@@ -72,7 +76,7 @@ export function useTwiggy({ firstPage, onAnswer }) {
     setProblem,
     busy,
     isAnswering,
-    step,
+    live,
     say,
     run,
     removeWish: (name) => runInChat('/api/chat/remove-wish', { name }),
@@ -80,11 +84,6 @@ export function useTwiggy({ firstPage, onAnswer }) {
     answerAllergy: (answer) =>
       runInChat('/api/chat/allergy', { allergens: page.allergy_question, answer }),
   }
-}
-
-// What Twiggy is doing now, from the server, such as "Found 12 dishes".
-function stepOf(message) {
-  return message.parts.filter((part) => part.type === 'data-step').at(-1)?.data.line ?? null
 }
 
 // A refused message comes back as our server's JSON, inside the text of the error.

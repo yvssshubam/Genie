@@ -1,5 +1,9 @@
+import { Fragment, useState } from 'react'
 import Icon, { Leaf } from './Icon.jsx'
 import CartButton from './CartButton.jsx'
+import { FoldedSteps, StepList, StepsButton } from './Steps.jsx'
+
+const NO_STEPS = []
 
 // The green box where the user talks to Twiggy. It is on every page of the Menu side.
 //
@@ -10,6 +14,8 @@ import CartButton from './CartButton.jsx'
 // suggestions   buttons under the box: [{ label: 'Spicy', send: 'Something spicy' }]
 // wishes        what Twiggy is searching for, as tags with ✕: [{ label: 'Under ₹300', onRemove }]
 // hasNews       the line is an answer, for example "Added Medu Vada". Small phones hide the standing line of a slim box, but never news
+// steps         what Twiggy did for this answer, or is doing now, as short lines. A new answer needs a new list: it starts folded
+// isWorking     the answer is still coming: every step shows, and `line` grows sentence by sentence
 // isSlim        the small box for checkout and order status
 // onMic         leave it out where the browser can't listen: then there is no microphone
 // words         what is in the box, typed or heard. onWords(text) is called when the person types
@@ -18,10 +24,18 @@ import CartButton from './CartButton.jsx'
 // cart          { count, total } or null. No cart button when it is empty
 export default function TalkBox({
   line, question, said, choices = [], suggestions = [], wishes = [], placeholder, isSlim, hasNews,
+  steps = NO_STEPS, isWorking,
   isListening, words, onWords, onMic, onSend, onClose, onShowLog, cart, onCart,
 }) {
   const isLong = line.length > 120
   const isGrown = Boolean(question) || isLong
+  const [openSteps, setOpenSteps] = useState(null) // the list that was opened
+  const isOpen = openSteps === steps
+  const list = steps.length > 0 && (isWorking || isOpen) && <StepList steps={steps} isWorking={isWorking} />
+  const fold = steps.length > 0 && !isWorking && (
+    <StepsButton steps={steps} isOpen={isOpen} onClick={() => setOpenSteps(isOpen ? null : steps)} />
+  )
+  const shownLine = isWorking ? <Sentences text={line} /> : line
 
   function send(event) {
     event.preventDefault()
@@ -38,14 +52,16 @@ export default function TalkBox({
           {isGrown ? (
             <>
               {said && <p className="talk-said">{said}</p>}
+              {list}
               <div className="talk-question">
                 <span className="talk-leaf"><Leaf size={25} /></span>
                 <h1 className={isLong ? 'is-long' : ''} aria-live="polite">
-                  {line}
+                  {shownLine}
                   {line && question && <br />}
                   {question}
                 </h1>
               </div>
+              {fold}
               <div className="talk-choices">
                 {choices.map((choice) => (
                   <button key={choice.label} className={choice.picture ? 'choice has-picture' : 'choice'} onClick={choice.onClick || (() => onSend(choice.send || choice.label, true))}>
@@ -57,9 +73,13 @@ export default function TalkBox({
             </>
           ) : (
             <div className="talk-top">
-              <p className={line.length > 44 ? 'talk-line is-long' : line.length > 29 ? 'talk-line is-medium' : 'talk-line'} aria-live="polite">
-                {line}
-              </p>
+              {list}
+              <div className="talk-words">
+                <p className={line.length > 44 ? 'talk-line is-long' : line.length > 29 ? 'talk-line is-medium' : 'talk-line'} aria-live="polite">
+                  {shownLine}
+                </p>
+                {fold}
+              </div>
               {wishes.length > 0 && (
                 <div className="wishes">
                   {wishes.map((wish) => (
@@ -121,6 +141,15 @@ export default function TalkBox({
   )
 }
 
+// The server sends whole sentences, so each one can come in softly.
+function Sentences({ text }) {
+  return text.split(/(?<=[.?!])\s+/).map((sentence, index) => (
+    <span key={index} className="sentence">
+      {sentence}{' '}
+    </span>
+  ))
+}
+
 // Laptops show the first 13 bars
 function SoundBars() {
   const heights = [10, 18, 30, 22, 36, 26, 14, 28, 38, 24, 32, 16, 24, 40, 30, 18, 36, 26, 14, 20, 10]
@@ -133,7 +162,7 @@ function SoundBars() {
   )
 }
 
-// Everything said so far, in a drawer on the right. messages: [{ id, isUser, text }]
+// Everything said so far, in a drawer on the right. messages: [{ id, isUser, text, steps }]
 export function ChatLog({ messages, onClose }) {
   return (
     <div className="log-shade">
@@ -146,9 +175,10 @@ export function ChatLog({ messages, onClose }) {
         </div>
         <div className="log-messages">
           {messages.map((message) => (
-            <p key={message.id} className={message.isUser ? 'is-user' : ''}>
-              {message.text}
-            </p>
+            <Fragment key={message.id}>
+              <p className={message.isUser ? 'is-user' : ''}>{message.text}</p>
+              {message.steps?.length > 0 && <FoldedSteps steps={message.steps} />}
+            </Fragment>
           ))}
         </div>
       </aside>
