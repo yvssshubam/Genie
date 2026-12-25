@@ -13,12 +13,13 @@ from sqlalchemy.orm import Session
 from app.config import ACTIVE_ORDERS
 from app.db.models import ChatMessage, Conversation, Preview, Profile
 from app.policy.approval import REASON_IN_WORDS, approval_reasons
+from app.policy.hinglish import Language
 from app.policy.wish_tags import WishTag, wish_tags, without_wish
 from app.services import profiles
 from app.services.answers import CartAnswer
 from app.services.cart import add_to_cart, view_cart
 from app.services.cart_rows import lock_cart, save_chat_allergies
-from app.services.chat_rows import add_message, last_messages, newest_conversation
+from app.services.chat_rows import add_our_words, last_messages, newest_conversation
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
 from app.services.orders import approve_and_place, count_active_orders, order_of
@@ -55,6 +56,7 @@ class ChatPage(BaseModel):
     allergy_question: list[str]  # "Should I save it?": the allergens its two buttons are about
     offered: list[OfferedDish]  # the last dishes in the chat, for their Add buttons
     swaps: str | None  # they are offered in the place of this dish in the cart
+    language: Language  # for the sentences that the page itself says
     ai_available: bool = True
     ai_state: str = "ready"  # or "busy", "used_up", "no_key"
 
@@ -130,6 +132,7 @@ def show_chat(db: Session, conversation: Conversation) -> ChatPage:
         allergy_question=[] if beside_an_order else state.allergy_question,
         offered=[OfferedDish(**dish.model_dump()) for dish in state.results],
         swaps=state.swap.dish_id if state.swap else None,
+        language=state.language,
     )
 
 
@@ -217,7 +220,8 @@ def ask_about_the_order_again(db: Session, conversation: Conversation, budget: i
     if "OVER_BUDGET" in approval_reasons(preview.total, budget):
         words.append(above_budget(budget))
     words.append(order_question(preview.question, preview.total))
-    add_message(db, conversation.id, "genie", " ".join(words), preview_id=preview.id)
+    language = read_state(conversation).language
+    add_our_words(db, conversation.id, language, " ".join(words), preview_id=preview.id)
 
 
 def order_question(question: str | None, total: int) -> str:
@@ -280,10 +284,11 @@ def ask_again(
         above_budget(budget) if reason == "OVER_BUDGET" else REASON_IN_WORDS[reason]
         for reason in reasons
     ]
-    add_message(
+    language = read_state(db.get_one(Conversation, message.conversation_id)).language
+    add_our_words(
         db,
         message.conversation_id,
-        "genie",
+        language,
         f"{' '.join(words)} Shall I place it for exactly ₹{preview.total}?",
         preview_id=preview.id,
         asks_again=True,

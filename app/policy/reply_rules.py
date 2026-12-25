@@ -20,9 +20,10 @@ AMOUNT = re.compile(
     rf"(?:₹|\brs\b\.?|\binr\b|\brupees?\b)\s*({NUMBER})(?:\s?[-–]\s?({NUMBER}))?"
     rf"|({NUMBER})\s*(?:/-|(?:rupees?|rs|inr|rupaye|rupay|bucks)\b|रुपये|रुपए|रुपया)"
 )
-IN_WORDS = re.compile(r"\b([a-z]+) rupees?\b")
+IN_WORDS = re.compile(r"\b([a-z]+) (?:rupees?|rupaye|rupay)\b")
 NUMBER_WORDS = set("twenty thirty forty fifty sixty seventy eighty ninety hundred thousand".split())
 NUMBER_WORDS |= set("eleven twelve fifteen lakh zero".split())
+NUMBER_WORDS |= set("sau hazaar hazar bees tees chalis pachas saath sattar assi nabbe".split())
 
 # The names of the fields with money in the answers of our tools
 MONEY = {"price", "line_total", "total", "max_price", "budget"}
@@ -34,9 +35,13 @@ PROMISE = re.compile(
     # "A free dessert", but not "gluten free", "feel free to" or "free from egg"
     r"|(?:^|\b(?:a|an|one|your|for|is|are|extra|with|some|it's|get|and|completely|totally) )free\b"
     r"(?![ -](?:to|from|of (?!charge)))"
+    r"|\bfree (?:mein|me|hai|milega|milegi|de)\b|\bpais[ae] (?:wapas|vapas|laut\w*)\b"
+    r"|\bchh?oot (?:mil|de)"
     r"|डिस्काउंट|छूट|रिफंड|मुफ्त|मुफ़्त"
 )
-REFUSES = re.compile(r"\b(?:can't|cannot|can not|unable|not possible|not available|no)\b")
+REFUSES = re.compile(
+    r"\b(?:can't|cannot|can not|unable|not possible|not available|no|nahi|nahin)\b"
+)
 CODE = re.compile(
     r"```|~~~|\bdef \w+\(|\bprint\(|\bconsole\.log\b|\bfunction \w*\(|^\s*import \w+$|#include\b"
     r"|\bpublic static\b|\bselect .+ from \w+ where\b|<script\b"

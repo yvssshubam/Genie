@@ -7,17 +7,23 @@ not clear, the answer is "no" or None, and the person is asked again.
 import re
 
 from app.policy.food_rules import allergens_in
+from app.policy.hinglish import NUMBERS as HINDI_NUMBERS
+from app.policy.hinglish import same_spelling, with_digits
 
 # Is it a clear yes?
 
 YES = (
     "yes|yeah|yep|yup|ok|okay|sure|confirm|confirmed|go ahead"
     "|(?:place|confirm) (?:it|the order|my order|this order)|order it|do it"
-    "|haan|han|haa|ji|theek hai|thik hai|theek he|kar do|order kar do"
-    "|हाँ|हां|जी|ठीक है|कर दो"
+    "|haan|han|haa|ji|theek hai|thik hai|theek he|kar do|bilkul"
+    "|(?:order|place|confirm) (?:kar do|karo|kar dijiye|kar dena)|kar dijiye"
+    "|(?:mangwa|manga|bhej) do|mangwao|mangao"
 )
-# May stand beside a yes, and changes nothing about it.
-POLITE = "please|pls|thanks|thank you|now|genie|👍"
+# May stand beside a yes, and changes nothing about it. No "do" alone: it can mean 2.
+POLITE = (
+    "please|pls|thanks|thank you|now|genie|👍"
+    "|abhi|bhai|yaar|yeh|ye|ise|isko|de do|chalega|accha|acha|achha|shukriya"
+)
 
 ONLY_YES = re.compile(rf"(?:(?:{YES}|{POLITE})(?: |$))+")
 HAS_YES = re.compile(rf"(?:^| )(?:{YES})(?: |$)")
@@ -26,10 +32,10 @@ MAX_YES_LENGTH = 60
 
 def is_clear_yes(text: str) -> bool:
     """True only when the whole message is a yes. One other word, or a "?", makes it something
-    else: "yes but make it two" is a change."""
+    else: "yes but make it two" is a change, and so is "haan par do kar do"."""
     if len(text) > MAX_YES_LENGTH:
         return False
-    words = " ".join(re.sub(r"[.,!]", " ", text).casefold().split())
+    words = " ".join(re.sub(r"[.,!]", " ", same_spelling(text)).casefold().split())
     return bool(ONLY_YES.fullmatch(words) and HAS_YES.search(words))
 
 
@@ -50,8 +56,22 @@ OTHER_UNIT = re.compile(
 )
 NAMED = re.compile(rf"{LIMIT_BEFORE}{AMOUNT}")
 FINE = re.compile(rf"(?P<before>\S+\s+)?{AMOUNT}{FINE_AFTER}")
-ANSWER = re.compile(rf"(?:(?:change|make|set|raise) it (?:to )?)?{AMOUNT}(?: rupees)?(?: please)?")
-UNCLEAR = re.compile(r"\b(?:or|between|around|about|roughly|not under|not below|not within)\b|\?")
+ANSWER = re.compile(
+    rf"(?:(?:change|make|set|raise) it (?:to )?)?{AMOUNT}(?: rupees)?(?: please)?"
+    rf"|(?:haan )?{AMOUNT}(?: rupaye)?(?: (?:kar do|karo|rakho|rakh do|theek hai|chalega))?"
+)
+UNCLEAR = re.compile(
+    r"\b(?:or|between|around|about|roughly|not under|not below|not within"
+    r"|ya|lagbhag|kareeb|karib|aas ?paas)\b"
+)
+# "300 ke andar", "300 tak", "300 se kam", "300 se zyada nahi", "300 rupaye mein"
+HINDI_LIMIT = re.compile(
+    rf"{AMOUNT}\s*(?:rupees|rupaye|rs\.?)?\s*"
+    r"(?:(?:(?:ke |k )?(?:andar|neeche|niche)|(?:ke|k|se) (?:under|below|kam|neeche|niche)|tak)\b"
+    r"(?! (?:nahi|mat)\b)"
+    r"|se (?:zyada|jyada|upar) (?:ka |ki |ke )?(?:nahi|mat|na)\b"
+    r"|(?:mein|me)\b(?! se\b)|ka budget\b)"
+)
 NOT_A_LIMIT = re.compile(r"(?:over|above|than|to|around|about|and|or|under|below)\s+")
 
 
@@ -61,19 +81,30 @@ def read_budget(text: str, was_asked: bool = False) -> int | None:
     `was_asked`: our last message asked about the budget, so "500" alone is an answer.
     """
     text = text.casefold().replace("’", "'").strip()
-    if UNCLEAR.search(text):
+    if "?" in text or UNCLEAR.search(text):
         return None
-    found = [match for match in NAMED.finditer(text)]
+    amounts = limits_named(text)
+    text = with_digits(same_spelling(text))
+    if not amounts and was_asked and (answer := ANSWER.fullmatch(text.rstrip(".!"))):
+        amounts = {answer.group(answer.lastindex)}
+    return one_amount(amounts)
+
+
+def limits_named(text: str) -> set[str]:
+    """Every amount in the message that is said as a limit, in English or in Hinglish."""
+    text = with_digits(same_spelling(text.casefold().replace("’", "'")))
+    found = [*NAMED.finditer(text), *HINDI_LIMIT.finditer(text)]
     found += [
         match for match in FINE.finditer(text) if not NOT_A_LIMIT.fullmatch(match["before"] or "")
     ]
-    amounts = {
+    return {
         match.group(match.lastindex)
         for match in found
         if not OTHER_UNIT.match(text, match.end(match.lastindex))
     }
-    if not amounts and was_asked and (answer := ANSWER.fullmatch(text.rstrip(".!"))):
-        amounts = {answer.group(1)}
+
+
+def one_amount(amounts: set[str]) -> int | None:
     if len(amounts) != 1:
         return None
     number = amounts.pop().replace(",", "")
@@ -86,16 +117,24 @@ def read_budget(text: str, was_asked: bool = False) -> int | None:
 
 ORDINALS = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3}
 ORDINALS |= {"fourth": 4, "4th": 4, "fifth": 5, "5th": 5}
+HINDI_ORDINALS = {"pehla": 1, "pehli": 1, "doosra": 2, "doosri": 2, "dusra": 2, "dusri": 2}
+HINDI_ORDINALS |= {"teesra": 3, "teesri": 3, "tisra": 3, "tisri": 3}
 CHOICE = re.compile(
     rf"(?<!one )\b(?P<word>{'|'.join(ORDINALS)}|last)\b"
     r"|(?:\b(?:option|number|no\.)\s*|#)(?P<digit>\d)\b"
+    # "Doosra dikhao" is "show another one".
+    rf"|(?<!koi )(?<!kuch )\b(?P<hindi>{'|'.join(HINDI_ORDINALS)})\b"
+    r"(?! (?:kuch|koi|dikha\w*|bata\w*|option\w*|dish\w*))"
 )
 
 
 def chosen_number(text: str, shown: int) -> int | None:
     """ "the second one" is 2. None when it isn't clear, or when we showed fewer dishes."""
     numbers = set()
-    for match in CHOICE.finditer(text.casefold()):
+    for match in CHOICE.finditer(same_spelling(text).casefold()):
+        if match["hindi"]:
+            numbers.add(HINDI_ORDINALS[match["hindi"]])
+            continue
         word = match["word"]
         numbers.add(int(match["digit"]) if word is None else ORDINALS.get(word, shown))
     if len(numbers) != 1:
@@ -113,17 +152,38 @@ MAKE_IT = re.compile(
     rf"make (?:it|that|them) (?P<number>\d{{1,2}}|{'|'.join(NUMBERS)})"
     r"(?: (?:please|now|then|instead|thanks|genie))*"
 )
-ONLY_ONE = re.compile(r"\b(?:just|only) (?:one|1|a single)\b|\b(?:one|1) (?:only|is enough)\b")
+ONLY_ONE = re.compile(
+    r"\b(?:just|only) (?:one|1|a single)\b|\b(?:one|1) (?:only|is enough)\b"
+    r"|\b(?:sirf|bas) (?:ek|1)\b|\bek hi\b"
+)
+# "Do kar do" and "haan par isko do kar do". "Kar do" alone is a yes, and "do" alone is not clear:
+# see what_do_means() in hinglish_rules.py.
+HINDI_NUMBER = "|".join(HINDI_NUMBERS)
+MAKE_IT_HINDI = re.compile(
+    r"(?:(?:haan|ji|nahi|par|lekin|magar|but|and|to|toh|ok|okay|theek hai|accha|acha|achha|please"
+    r"|bhai|yaar|sirf|bas|isko|ise|isse|iska|iski|yeh|ye|woh|wo|unko|inko|genie|yes|no) )*"
+    rf"(?:(?P<number>\d{{1,2}}|{HINDI_NUMBER}|{'|'.join(NUMBERS)})(?: (?:plates?|pieces?|pcs))?"
+    r" (?:kar do|karo|kar dijiye|kar dena|karna|kar lo|karna hai|chahiye|bana do|de do|rakho"
+    r"|rakh do|mangwa do|manga do|mangao|bhej do)"
+    rf"|(?P<plates>{HINDI_NUMBER}) (?:plates?|pieces?|pcs)(?: do)?|(?P<give>do|teen|char|chaar) do)"
+    r"(?: (?:please|na|ji|bhai|yaar|abhi|genie))*"
+)
 
 
 def read_quantity(text: str) -> int | None:
     """ "Make it two" is 2. Only when the whole message says this: "make the dosa two" names a
     dish, so it goes to the AI, which knows the cart."""
-    match = MAKE_IT.fullmatch(plain_words(text))
-    if match is None:
+    words = plain_words(text)
+    if match := MAKE_IT.fullmatch(words):
+        word = match["number"]
+    elif match := MAKE_IT_HINDI.fullmatch(words):
+        word = match["number"] or match["plates"] or match["give"]
+    else:
         return None
-    word = match["number"]
-    number = int(word) if word.isdecimal() else NUMBERS.index(word) + 1
+    if word.isdecimal():
+        number = int(word)
+    else:
+        number = HINDI_NUMBERS.get(word) or NUMBERS.index(word) + 1
     return number if 1 <= number <= MOST_OF_ONE_DISH else None
 
 
@@ -141,18 +201,21 @@ def wants_only_one(text: str) -> bool:
 ANYTHING = re.compile(
     r"(?:(?:anything|whatever|any)(?: is| works)?(?: (?:fine|ok|okay|good))?"
     r"|(?:i )?(?:don't|dont|do not) (?:mind|care|know)|no preference|no idea|kuch bhi|koi bhi)"
-    r"(?: (?:for me|please|chalega|theek hai))*"
+    r"(?: (?:for me|please|chalega|chalegi|theek hai|de do|khila do|mangwa do|bata do))*"
 )
 YOU_CHOOSE = re.compile(
     r"(?:(?:ok|okay|please|genie) )*(?:you (?:choose|pick|decide|select)|surprise me"
-    r"|(?:choose|pick|decide) for me|(?:aap|tum|tu) (?:hi )?(?:choose|decide) kar(?:o| do| lo)?)"
+    r"|(?:choose|pick|decide) for me|(?:aap|tum|tu) (?:hi )?(?:choose|decide) kar(?:o| do| lo)?"
+    r"|(?:aap|tum) (?:hi )?(?:chuno|chun lo|bata do|batao)|apni pasand ka (?:do|de do))"
     r"(?: (?:for me|please|one|genie))*"
 )
-DIET = re.compile(r"\b(?:jain|(?:pure |non[ -]?)?veg(?:etarian)?|eggetarian)\b")
+DIET = re.compile(r"\b(?:jain|(?:pure |non[ -]?)?veg(?:etarian)?|eggetarian|shakahari)\b")
 
 
 MILDLY_SPICY = re.compile(
     r"(?<!not )(?<!less )\b(?:mildly|mild|slightly|a little|little|medium|thoda|thodi) spicy\b"
+    r"|(?<!not )\b(?:thod[ai]|halk[ai]) (?:sa |si )?(?:teekh|tikh)"
+    r"|(?<!not )\bhalk[ai] (?:sa |si )?spicy\b"
 )
 
 
@@ -160,12 +223,14 @@ MILDLY_SPICY = re.compile(
 MORE = re.compile(
     r"\b(?:not|none of) (?:these|those|them|this|that)\b|\b(?:something|anything) else\b"
     r"|\b(?:show|give) (?:me )?more\b|\bmore options\b|\bother (?:ones|dishes|options)\b"
-    r"|\baur dikhao\b"
+    r"|\baur (?:dikha\w*|batao|options?)\b|\b(?:kuch|koi) aur\b|\b(?:yeh|ye|inme se koi) nahi\b"
+    r"|\b(?:doosr|dusr)[aie] (?:dikha\w*|batao|options?|dish\w*)\b"
 )
 NARROWS = re.compile(
     r"\b(?:cheaper|milder|spicier|hotter|faster|quicker|same|ones|(?:less|more)(?! than)"
     r"|make (?:it|them)|(?:of|from) (?:these|those|them|there)"
-    r"|kam (?=teekh|tikh|spic|mirch)|sasta|saste|sasti|wala|wale|wali)"
+    r"|kam (?=teekh|tikh|spic|mirch)|sasta|saste|sasti|wala|wale|wali"
+    r"|(?:zyada|jyada) (?=teekh|tikh|spic|mirch)|inme(?:in)? se)"
 )
 SWAP = re.compile(
     r"\b(?:swap|replace|exchange|switch|substitute|instead of|in place of|badal"
@@ -178,13 +243,19 @@ COMPARES = {
     "cheaper": r"\b(?:cheaper|less expensive|sasta|saste|sasti)\b",
 }
 VAGUE = re.compile(r"\b(?:something|anything|some other|another|kuch|koi)\b")
-CLEARS = re.compile(r"\b(?:clear|empty|replace) (?:my |the )?cart\b|\bstart over\b")
+CLEARS = re.compile(
+    r"\b(?:clear|empty|replace) (?:my |the )?cart\b|\bstart over\b"
+    r"|\bcart (?:ko )?(?:khali|khaali|clear|saaf) kar"
+)
 SWEET = re.compile(r"(?<!not )\b(?:sweets?|desserts?|meeth[aei]|mithai)\b")
-SPICE = re.compile(r"\b(?:spic|mild|teekh|tikh|mirch)")
+SPICE = re.compile(r"\b(?:spic|mild|teekh|tikh|mirch|chatpat)")
+CHATPATA = re.compile(r"(?<!kam )(?<!zyada )\bchatpat[aei]\b(?! (?:nahi|mat|na)\b)")
+LIGHT = re.compile(r"\b(?:halk[aei]|light)\b")
 
 
 def plain_words(text: str) -> str:
-    return " ".join(re.sub(r"[.,!]", " ", text.replace("’", "'")).casefold().split())
+    text = same_spelling(text.replace("’", "'"))
+    return " ".join(re.sub(r"[.,!]", " ", text).casefold().split())
 
 
 def means_anything(text: str) -> bool:
@@ -200,6 +271,16 @@ def lets_us_choose(text: str) -> bool:
 def means_mildly_spicy(text: str) -> bool:
     """ "Mild spicy" is spice 2 to 3, and not "mild". An AI mixes these up easily."""
     return bool(MILDLY_SPICY.search(plain_words(text)))
+
+
+def means_chatpata(text: str) -> bool:
+    """ "Chatpata" is spicy and tangy. The menu knows only how spicy a dish is."""
+    return bool(CHATPATA.search(plain_words(text)))
+
+
+def means_light_food(text: str) -> bool:
+    """The "halka" of "halka teekha" is about the spice, and not about light food."""
+    return bool(LIGHT.search(MILDLY_SPICY.sub(" ", plain_words(text))))
 
 
 def means_mild(text: str) -> bool:
@@ -247,7 +328,7 @@ def names_spice(text: str) -> bool:
 
 def names_diet(text: str) -> bool:
     """ "A light Jain lunch" says enough to search. The saved diet is what really counts."""
-    return bool(DIET.search(text.casefold()))
+    return bool(DIET.search(same_spelling(text).casefold()))
 
 
 # "I can eat peanuts now"
@@ -260,6 +341,9 @@ SAFE_AGAIN = (
     r" allerg",
     r"\b(?:remove|delete|drop|take) (.+?) (?:from|off) (?:my |the )*allerg",
     r"(\S+(?: \S+)?) (?:is|are) (?:ok|okay|fine|alright|allowed) (?:now|again)\b",
+    # "Ab main peanut kha sakta hoon", "peanut se allergy nahi hai"
+    r"^(?:(?:ab|main|hum|haan|ji|aur|mujhe|lekin|par) )*(.+?) (?:ab |bhi )*kha sakt[aie]\b",
+    r"^(?:(?:ab|mujhe|haan|ji|lekin|par) )*(.+?) (?:se|ki) (?:ab |koi )*allergy (?:ab )?nahi\b",
 )
 
 
@@ -289,7 +373,7 @@ def answers_the_save_question(text: str) -> bool:
 
 # "Jain" in a message. The words between "not" and "Jain" may only be small ones, so that "not
 # spicy Jain food" still asks for Jain food.
-JAIN = re.compile(r"\b(?:jain|जैन)\b")
+JAIN = re.compile(r"\bjain\b")
 NOT_JAIN = re.compile(
     r"\b(?:not|non|no|without|isn't|aren't|don't|dont|doesn't|needn't)[ -]+"
     r"(?:(?:a|an|any|the|strictly|really|necessarily|only|just|be|want|need|eat|have to be|to be"
@@ -300,7 +384,7 @@ NOT_JAIN = re.compile(
 
 def asks_for_jain(text: str) -> bool:
     """True when "Jain" is in the message, and not only as "not Jain"."""
-    words = " ".join(text.replace("’", "'").casefold().split())
+    words = " ".join(same_spelling(text.replace("’", "'")).casefold().split())
     return bool(JAIN.search(NOT_JAIN.sub("", words)))
 
 
@@ -310,11 +394,14 @@ WHERE_ORDER = re.compile(
     r"(?:where(?:'s| is) (?:my|the) (?:order|food)|(?:track|check) (?:my |the )?order"
     r"|(?:my )?order status|(?:what(?:'s| is) the )?status of (?:my|the) order"
     r"|when (?:will|does) (?:my|the) (?:order|food) (?:come|arrive|get here)"
-    r"|mera (?:order|khana) (?:kahan|kaha|kidhar) hai)"
+    r"|(?:mera |meri )?(?:order|khana|delivery) (?:kahan|kaha|kidhar) (?:hai|pahuncha|tak pahuncha)"
+    r"|(?:mera )?(?:order|khana) kab (?:tak )?(?:aayega|ayega|aaega|milega|pahunchega)"
+    r"|(?:mere |mera )?order ka (?:kya )?status(?: kya hai| batao)?)"
 )
 CANCEL_ORDER = re.compile(
     r"(?:(?:i|we) (?:want|need|would like) to |(?:can|could) you )?"
-    r"cancel (?:my |the )?(?:last |latest )?order|(?:mera )?order cancel (?:karo|kar do|kardo)"
+    r"cancel (?:my |the )?(?:last |latest )?order|(?:mera |mere )?order (?:ko )?cancel"
+    r" (?:karo|kar do|kar dijiye|karna hai|karwana hai|kar dena)"
 )
 AROUND = re.compile(
     r"^(?:(?:hey|hi|hello|genie|please|pls|ok|okay|and|so) )+|(?: (?:now|please|pls|genie))+$"
@@ -340,6 +427,18 @@ WHAT_IS_IN = re.compile(
 A_DISH = re.compile(r"\b(?:something|anything|dish|dishes|food|snack|restaurants?|without|free)\b")
 
 
+# "Rasmalai mein nuts hai kya?", "isme egg hota hai?"
+IS_IN_HINDI = re.compile(
+    r".*(?:\b(?:mein|me|mai)\b|\bis(?:me|mai)\b).*\b(?:hai|hain|hota|hoti|hote)\b.*"
+)
+A_DISH_HINDI = re.compile(r"\b(?:kuch|koi|jisme|jinme|bina|chahiye|dikha\w*|cart|menu)\b")
+
+
 def asks_what_is_in(text: str) -> bool:
     words = plain_words(text.split("?")[0])
-    return bool(WHAT_IS_IN.fullmatch(words)) and not A_DISH.search(words)
+    if A_DISH.search(words):
+        return False
+    if WHAT_IS_IN.fullmatch(words):
+        return True
+    is_question = "?" in text or re.search(r"\bkya\b", words)
+    return bool(is_question and IS_IN_HINDI.fullmatch(words) and not A_DISH_HINDI.search(words))

@@ -8,6 +8,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.db.models import ChatMessage, Conversation, Order, Preview
+from app.policy.hinglish import Language
+from app.policy.in_hinglish import say_in
 from app.services.chat_state import after_order, lock_state, read_state, save_state
 
 
@@ -42,6 +44,15 @@ def add_message(db: Session, conversation_id: UUID, role: str, text: str, **more
     return message
 
 
+def add_our_words(
+    db: Session, conversation_id: UUID, language: Language, words: str, steps=(), **more
+) -> ChatMessage:
+    """Genie's message with the sentences of our own code. They are written in English, and saved
+    in the language of the chat."""
+    lines = [say_in(language, step) for step in steps]
+    return add_message(db, conversation_id, "genie", say_in(language, words), steps=lines, **more)
+
+
 def add_order_message(db: Session, preview: Preview, order: Order) -> None:
     """Writes "Order placed" in the chat that showed this preview, if it came from a chat. The
     wishes of that chat end here, or those of the newest chat for an order from another page.
@@ -56,8 +67,11 @@ def add_order_message(db: Session, preview: Preview, order: Order) -> None:
         conversation = db.get_one(Conversation, conversation_id)
     else:
         conversation = newest_conversation(db, preview.user_id)
+    language: Language = "english"
     if conversation:
-        save_state(db, conversation, after_order(read_state(conversation)))
+        state = read_state(conversation)
+        language = state.language
+        save_state(db, conversation, after_order(state))
     if conversation_id is None:
         return  # this preview was made by the cart page, or by Claude or Cursor
     dishes = ", ".join(f"{item['quantity']} {item['name']}" for item in preview.items)
@@ -66,7 +80,7 @@ def add_order_message(db: Session, preview: Preview, order: Order) -> None:
         .values(
             conversation_id=conversation_id,
             role="order",
-            text=f"Order placed: {dishes}, ₹{order.total}",
+            text=say_in(language, f"Order placed: {dishes}, ₹{order.total}"),
             order_id=order.id,
         )
         .on_conflict_do_nothing(index_elements=["order_id"])

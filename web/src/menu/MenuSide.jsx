@@ -16,6 +16,7 @@ import { useVoice } from '../useVoice.js'
 import { checkoutPages } from './CheckoutPages.jsx'
 import { cuisinePages, dishPages, emptyCartPages, firstPages } from './menuPages.jsx'
 import StatusPage from './StatusPage.jsx'
+import { talkLines } from './talkLines.js'
 import { useCheckout } from './useCheckout.js'
 import { loadTalk, useTwiggy } from './useTwiggy.js'
 import { changesOf, cuisinePath, SHORT_WISHES, WISHES } from './words.js'
@@ -173,6 +174,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   }, [lastId])
 
   // The Add button. The server checks the dish again, exactly as when Twiggy adds it.
+  const lines = talkLines(chat.language)
   const add = (dish, replaceCart = false) =>
     twiggy.run(async () => {
       try {
@@ -184,8 +186,8 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       } catch (error) {
         if (error.code !== 'CART_RESTAURANT_CONFLICT') throw error
         setAsking({
-          line: `Your order is from ${error.cart_restaurant}. One order comes from one restaurant.`,
-          question: `Start a new one with ${splitName(dish.name).name} from ${error.new_restaurant}?`,
+          line: lines.oneRestaurant(error.cart_restaurant),
+          question: lines.startNew(splitName(dish.name).name, error.new_restaurant),
           choices: [
             { label: NEW_ORDER, run: () => add(dish, true) },
             { label: KEEP_ORDER, run: () => setAsking(null) },
@@ -285,7 +287,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     const wishes = isWide ? WISHES : SHORT_WISHES
     const noAi = chat.ai_state === 'ready' ? null : chat.ai_state
     const page = {
-      line: 'What do you feel like eating?',
+      line: lines.first,
       placeholder: isWide ? 'Tell me in your own words' : 'Tell me in your words',
       suggestions: wishes,
       choices: [],
@@ -296,9 +298,9 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       page.placeholder = 'Tap a dish instead'
       page.suggestions = [{ label: 'Browse restaurants', onClick: () => goTo('/restaurants') }, ...wishes.slice(0, 2)]
     }
-    if (cuisine) page.line = noAi ? page.line : 'Pick a dish, or tell me more'
+    if (cuisine) page.line = noAi ? page.line : lines.pick
     if (dishesAreOpen) {
-      page.line = noAi ? page.line : 'Pick one, or change anything'
+      page.line = noAi ? page.line : lines.change
       page.placeholder = 'Change anything'
       const others = chat.choices.find((label) => ['Not these', 'Show more'].includes(label))
       page.suggestions = (answer.suggestions ?? []).length > 0
@@ -310,13 +312,13 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       }))
     }
     if (isCart && !checkout.order?.isEmpty) {
-      page.line = 'Anything else with that?'
+      page.line = lines.more
       page.placeholder = 'Add or change a dish'
       page.suggestions = []
     }
     if (isStatus) {
       page.placeholder = 'Tell me what you feel like'
-      page.line = cartButton ? `Need anything, ${user.name}?` : lineFor(shownOrder, user.name)
+      page.line = cartButton ? lines.need(user.name) : lineFor(shownOrder, user.name, lines)
       page.suggestions = cartButton
         ? []
         : [
@@ -363,8 +365,8 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
 
   // Until the first words come. The steps say what is really done.
   function workingLine(steps) {
-    if (isCart || isStatus || steps.length > 0) return 'One moment'
-    return `Looking through ${first.open_restaurants} open restaurants`
+    if (isCart || isStatus || steps.length > 0) return lines.working
+    return lines.looking(first.open_restaurants)
   }
 
   function type(newWords) {
@@ -448,10 +450,10 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   )
 }
 
-function lineFor(order, name) {
-  if (order?.status === 'CANCELLED') return 'Shall I find you something else?'
-  if (order?.status === 'DELIVERED') return 'Enjoy your meal. Something sweet after?'
-  return `Want something else too, ${name}?`
+function lineFor(order, name, lines) {
+  if (order?.status === 'CANCELLED') return lines.cancelled
+  if (order?.status === 'DELIVERED') return lines.delivered
+  return lines.also(name)
 }
 
 function placeInWords({ address_text, city }) {

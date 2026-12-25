@@ -1,5 +1,6 @@
 """One search in one message of Genie's chat, and how old and new wishes come together."""
 
+import re
 from dataclasses import dataclass, field
 
 from app.policy.wishes import split_words
@@ -39,6 +40,8 @@ def is_given(value: object) -> bool:
 
 
 # An AI may send these as the name of a dish, for "suggest something". No dish has them.
+# The other way round, "chatpati chaat" is chaat: no name on the menu has this word.
+CHATPATA = re.compile(r"\bchatpat[aei]\b", re.I)
 NO_DISH = split_words(
     "something anything some any a an the food dish meal item nice good tasty else different other "
     "spicy mild cheap less more spicier milder cheaper hot "
@@ -48,10 +51,10 @@ NO_DISH = split_words(
 
 def without_empty_query(search: dict) -> dict:
     """Takes out a query that names no dish, such as "something" or "no onion"."""
-    query = str(search.get("query") or "").casefold()
+    query = CHATPATA.sub("", str(search.get("query") or "").casefold()).strip()
     if query.startswith(("no ", "without ")) or not split_words(query) - NO_DISH:
         return {name: value for name, value in search.items() if name != "query"}
-    return search
+    return {**search, "query": query} if CHATPATA.search(str(search["query"])) else search
 
 
 def combine(before: dict, now: dict) -> dict:

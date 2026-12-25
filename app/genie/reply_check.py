@@ -4,6 +4,7 @@ The rules are in app/policy/reply_rules.py. The words of our own code don't come
 """
 
 from app.genie.turn import Turn
+from app.policy.in_hinglish import say_in
 from app.policy.reply_rules import amounts_in, checked_sentence, prices_in, split_sentences
 from app.policy.scope import ONLY_FOOD
 
@@ -33,9 +34,11 @@ def show_checked(turn: Turn, sentences: list[str]) -> str:
             turn.flags.append(problem)
         if problem == "coding":
             turn.has_code = True
-            turn.reply[:] = [ONLY_FOOD]  # in the saved chat it takes the place of all the words
-            return ONLY_FOOD
+            # In the saved chat it takes the place of all the words.
+            turn.reply[:] = [say_in(turn.memory.language, ONLY_FOOD)]
+            return turn.reply[0]
         if checked != sentence:
+            checked = say_in(turn.memory.language, checked)
             if checked in "".join(turn.reply) + shown:
                 continue  # once is enough
             checked += " "

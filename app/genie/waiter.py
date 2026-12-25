@@ -34,6 +34,8 @@ from app.genie.words import (
     swap_heading,
 )
 from app.policy.chat_words import (
+    means_chatpata,
+    means_light_food,
     means_mild,
     means_mildly_spicy,
     names_diet,
@@ -51,6 +53,7 @@ from app.services.chat_state import ChatState, Choice, ShownDish
 from app.services.search import make_wishes, search_restaurants, which_can_be_found
 
 MILDLY_SPICY = {"spice_min": 2, "spice_max": 3}
+SPICY = {"spice_min": 4}
 
 ANYTHING = "Anything is fine"
 NOT_THESE = Choice(label="Not these", how="more")
@@ -75,6 +78,10 @@ def plan(
         now = without_repeats(now, before, text)
         if means_mildly_spicy(text) and not (is_dessert(now) and names_sweet(text)):
             now |= MILDLY_SPICY
+            if feeling == "light" and not means_light_food(text):
+                feeling = None
+        elif means_chatpata(text) and not any(name in now for name in TASTE):
+            now |= SPICY
         if means_mild(text) and "spice_max" in now:
             now.pop("spice_min", None)
         last = read_last(text, now, last)

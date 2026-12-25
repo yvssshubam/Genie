@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.db.models import Conversation
+from app.policy.hinglish import Language
 
 
 class ShownDish(BaseModel):
@@ -37,8 +38,10 @@ class Choice(BaseModel):
     # search: does `search`. anything: the same, with each pick from another cuisine.
     # more: the last search again, without the dishes shown so far. ask: asks what they like.
     # quantity: `quantity` of `dish_id`, which is in the cart. swap: dishes for `swap`.
-    # keep: the cart stays as it is.
-    how: Literal["search", "anything", "more", "ask", "quantity", "swap", "keep"] = "search"
+    # keep: the cart stays as it is. allergy: the answer to "which of these?".
+    how: Literal["search", "anything", "more", "ask", "quantity", "swap", "keep", "allergy"] = (
+        "search"
+    )
     search: dict = {}  # inputs of search_restaurants
     dish_id: str = ""
     quantity: int = 0  # with "search": of the dish they pick after it
@@ -46,6 +49,7 @@ class Choice(BaseModel):
 
 
 class ChatState(BaseModel):
+    language: Language = "english"  # of the person's last message that shows one
     results: list[ShownDish] = []  # the last dishes offered, in the order they were shown
     budget: int | None = None  # named in this chat. None: the profile's budget counts
     budget_is_wish: bool = (
@@ -76,6 +80,9 @@ class ChatState(BaseModel):
     # On the cart because of Genie's chat alone: Claude or Cursor never gave them. Only these may
     # end with a chat. Written by note_genie_only() alone, and handed on to the next chat.
     genie_only: list[str] = []
+    # The message with an allergy that we couldn't read. We asked which of the seven it is, and
+    # show no dish before the answer. Then this message is read again.
+    unclear_message: str = ""
 
 
 BUDGET_FIELDS = {"budget", "budget_is_wish", "budget_asked", "budget_open", "budget_changes"}
@@ -85,6 +92,7 @@ def after_order(state: ChatState) -> ChatState:
     """What is left when an order is placed. The wishes were for that order. Allergies are not
     in here at all: they are saved on the cart, and stay."""
     return ChatState(
+        language=state.language,
         budget=None if state.budget_is_wish else state.budget,
         budget_asked=state.budget_asked,
         budget_changes=state.budget_changes,
@@ -92,6 +100,7 @@ def after_order(state: ChatState) -> ChatState:
         allergies_to_ask=state.allergies_to_ask,
         allergies_asked=state.allergies_asked,
         only_this_chat=state.only_this_chat,
+        unclear_message=state.unclear_message,
     )
 
 

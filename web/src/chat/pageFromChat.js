@@ -10,22 +10,28 @@ export const ONLY_THIS_CHAT = 'Only this chat'
 // The buttons that ask for other dishes. The page has its own button for them: "Others".
 const OTHERS = ['Not these', 'Show more']
 
-// These say what a page shows anyway.
+// These say what a page shows anyway. The second half of each is the same in Hinglish.
 const SAID_BY_THE_PAGE =
-  /^(Which ones? would you like\?|Would you like one of these\?|Or choose one of these:)$/
+  /^(Which ones? would you like\?|Would you like one of these\?|Or choose one of these:|Kaunsi chahiye\?|Kaun kaunsi chahiye\?|Inmein se koi chahiye\?|Ya inmein se chuniye:)$/
 const SAID_BY_THE_CHECKOUT =
-  /Here is your order\.|Shall I place it for (exactly )?₹\d+\?|Please type it in the box below\./g
+  /Here is your order\.|Shall I place it for (exactly )?₹\d+\?|Please type it in the box below\.|Yeh raha aapka order\.|(Poore )?₹\d+ mein order kar doon\?|Neeche wale box mein likhiye\./g
 
 // Shorter words for when no AI can answer. The server's words speak of the old page.
 const NO_AI = [
   [/^Genie has used up/, 'used_up'],
   [/^Genie is very busy/, 'busy'],
   [/^Genie is not available/, 'no_key'],
+  [/^Genie ka aaj ka free AI/, 'used_up_hinglish'],
+  [/^Genie abhi bahut busy/, 'busy_hinglish'],
+  [/^Genie abhi available nahi/, 'no_key_hinglish'],
 ]
 export const NO_AI_WORDS = {
   used_up: 'I’ve used up today’s free AI. I’m back at 1:30 PM.',
   busy: 'I’m very busy right now. Try again in a minute.',
   no_key: 'I can’t chat right now. You can still tap a dish.',
+  used_up_hinglish: 'Aaj ka free AI khatam ho gaya. Main 1:30 PM par wapas aaunga.',
+  busy_hinglish: 'Main abhi bahut busy hoon. Ek minute baad phir se try kijiye.',
+  no_key_hinglish: 'Abhi chat nahi ho sakti. Dish par tap aap ab bhi kar sakte hain.',
 }
 
 // show: 'menu', 'dishes', 'checkout' or 'status'. line: null means that the page has its own line.
@@ -76,9 +82,9 @@ export function liveAnswer(message) {
 }
 
 // The small line that the steps of an answer are folded into. The words are from done_line() in
-// app/genie/lines.py.
+// app/genie/lines.py, or the same in Hinglish.
 export function stepsLabel(steps) {
-  const hasFound = steps.at(-1)?.startsWith('Searched the menus: found ')
+  const hasFound = /^(Searched the menus: found |Menu dekhe: aapke liye )/.test(steps.at(-1) ?? '')
   return hasFound ? 'See how I found these' : 'See what I did'
 }
 
@@ -124,7 +130,7 @@ function notesOf(message, dishes) {
   const withEgg = dishes.filter((dish) => dish.hasEgg).map((dish) => dish.name)
   // "Cheapest": what is different about the versions of one dish.
   const reasons = dishes
-    .filter((dish) => /rated|cheapest|fastest/i.test(dish.reason ?? ''))
+    .filter((dish) => /rated|cheapest|fastest|sabse/i.test(dish.reason ?? ''))
     .map((dish) => `${dish.name}: ${dish.reason}`)
   return [
     ...after.filter((block) => block.kind === 'allergy').map((block) => block.text),
@@ -135,7 +141,7 @@ function notesOf(message, dishes) {
 }
 
 const isHeading = (text) => text.endsWith(':')
-const asksToSave = (text) => /Should I save (it|them)\?$/.test(text)
+const asksToSave = (text) => /(Should I save (it|them)|(Ise|Inhe) save kar doon)\?$/.test(text)
 
 function readWords(page, last) {
   const noAi = NO_AI.find(([words]) => words.test(last.text))?.[1] ?? null

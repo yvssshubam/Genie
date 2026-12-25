@@ -13,15 +13,16 @@ function readDish(line) {
 }
 
 // The answer in blocks: { kind: 'dishes', dishes } for dishes that stand together, and
-// { kind: 'allergy' | 'done' | 'text', text } for each other line.
+// { kind: 'allergy' | 'done' | 'text', text } for each other line. In a Hinglish chat the words come
+// from app/policy/in_hinglish.py.
 export function blocksOf(text) {
   const blocks = []
   for (const line of text.split('\n').filter((one) => one.trim())) {
     const dish = readDish(line)
     if (dish && blocks.at(-1)?.kind === 'dishes') blocks.at(-1).dishes.push(dish)
     else if (dish) blocks.push({ kind: 'dishes', dishes: [dish] })
-    else if (line.startsWith('No listed ')) blocks.push({ kind: 'allergy', text: line })
-    else if (line.startsWith('Removed: ')) blocks.push({ kind: 'done', text: line })
+    else if (/^(No listed |Listed nahi hai: )/.test(line)) blocks.push({ kind: 'allergy', text: line })
+    else if (/^(Removed|Hata diya): /.test(line)) blocks.push({ kind: 'done', text: line })
     else blocks.push({ kind: 'text', text: line })
   }
   return blocks

@@ -20,6 +20,7 @@ from app.policy.chat_words import (
     wants_more,
 )
 from app.policy.food_rules import exact_meaning
+from app.policy.hinglish import same_spelling
 from app.policy.restaurant_text import CUISINES
 
 FOOD_ONLY = "I can only help with food on Twiggy."
@@ -62,19 +63,36 @@ GENERAL = (
     r"\bcapital (?:city )?of\b"
     r"|\bwho(?: is|'s| was) the (?:president|prime minister|chief minister|king|queen)\b"
 )
+# "Ek kavita likh do", "mera homework kar do", "shayari sunao"
+HINDI_WRITING = (
+    r"\b(?:kavita|shayari|kahani|gaana|gana|nibandh|essay|poem|chutkula) (?:\S+ ){0,2}?"
+    r"(?:likh\w*|suna\w*|bana\w*|bata\w*)\b"
+    r"|\b(?:chitthi|application|email|resume|cv) (?:\S+ ){0,2}?likh\w*\b"
+)
+HINDI_HOMEWORK = (
+    r"\b(?:homework|assignment|sawal|equation|maths?) (?:\S+ ){0,2}?"
+    r"(?:kar do|karo|karwa\w*|solve)\b"
+)
+HINDI_CODING = (
+    r"\b(?:code|program|script|website|app) (?:\S+ ){0,2}?(?:likh\w*|bana (?:do|ke|kar))\b"
+)
+HINDI_GENERAL = (
+    r"\b(?:pradhan ?mantri|mukhya ?mantri|president|raja|rajdhani) (?:\S+ ){0,2}?(?:kaun|kya)\b"
+    r"|\brajdhani\b.*\b(?:kya|kaunsi)\b"
+)
 OFF_TOPIC = {
-    "coding": re.compile(CODING),
+    "coding": re.compile(f"{CODING}|{HINDI_CODING}"),
     "role": re.compile(ROLE),
-    "writing": re.compile(WRITING),
-    "homework": re.compile(HOMEWORK),
+    "writing": re.compile(f"{WRITING}|{HINDI_WRITING}"),
+    "homework": re.compile(f"{HOMEWORK}|{HINDI_HOMEWORK}"),
     "translation": re.compile(TRANSLATION),
-    "general": re.compile(GENERAL),
+    "general": re.compile(f"{GENERAL}|{HINDI_GENERAL}"),
 }
 
 # "Order me a dosa while I do my homework" is an order
 WANTS = re.compile(
     r"\b(?:order|get me|want|need|bring|send me|deliver|craving|hungry|suggest|recommend|find me"
-    r"|mangao|mangwa\w*|chahiye)\b"
+    r"|mangao|mangwa\w*|manga do|chahiye|khana hai|khilao|khila do|bhook|bhookh|bhej do)\b"
 )
 
 # Words of a food message. A test compares them with the names of all dishes.
@@ -91,15 +109,24 @@ FOOD |= set(
     " cold hot onion garlic mutton fish meat potato aloo mushroom josh brownie custard gulab jamun"
     " rasmalai manchurian schezwan sprouts dabeli millet sambar quinoa bowl cheap cheapest quick"
     " quickest khana khaana khane bhook bhookh teekha teekhi tikha tikhi meetha meethi mithai"
+    # Hinglish. Not here: "do", "kar", "hai" and other small words, which say nothing about food.
+    " bhukh bhuk pet peena khilao khila mangwa mangwana manga khaunga khaungi teekhe tikhe meethe"
+    " namkeen chatpata chatpati masaledar masala halka halki garam garama thanda thandi swadisht"
+    " saste sasti veg nonveg shakahari jhatpat raita paratha parantha sabzi sabji chawal daal"
+    " machli gosht murgh murgi chole bhatura bhature tandoori mirch mirchi mirchwala khatta"
     " nashta mangao mangwao chahiye sasta kuch खाना खाने भूख तीखा मीठा कुछ चाहिए नाश्ता सस्ता".split()
 )
 ORDER = set(
     "order orders cart basket deliver delivered delivery cancel track address refund checkout bill"
     " total price prices cost costs budget allergy allergies allergic quantity remove add swap"
-    " replace instead rupees rs".split()
+    " replace instead rupees rs kitna kitne kitni paisa paise rupaye daam hatao hata badal badlo"
+    " bhejo bhej pahuncha aayega ayega plate jaldi minute andar tak kaunsa kaunsi doosra"
+    " dusra".split()
 )
 
-CLAUSE_END = re.compile(r"[.!?;\n।]+\s*|,\s+|\s+(?:and|but|then|aur|phir)\s+", re.IGNORECASE)
+CLAUSE_END = re.compile(
+    r"[.!?;\n।]+\s*|,\s+|\s+(?:and|but|then|aur|phir|lekin|magar)\s+", re.IGNORECASE
+)
 FIRST_WORDS = re.compile(r"^(?:(?:and|but|then|also|please)\s+)+", re.IGNORECASE)
 
 
@@ -136,7 +163,7 @@ def split_parts(text: str) -> list[tuple[str, str]]:
 
 
 def off_topic(part: str) -> str | None:
-    words = " ".join(part.replace("’", "'").casefold().split())
+    words = " ".join(same_spelling(part.replace("’", "'")).casefold().split())
     found = next((name for name, pattern in OFF_TOPIC.items() if pattern.search(words)), None)
     if found and names_food(words) and (WANTS.search(words) or found in ("general", "homework")):
         return None
@@ -145,7 +172,8 @@ def off_topic(part: str) -> str | None:
 
 def words_of(text: str) -> set[str]:
     # Not \w: a Hindi vowel sign is no letter for Python.
-    words = re.split(r"[\s.,;:!?()\"'/₹।&-]+", text.replace("’", "'").casefold())
+    both = f"{text} {same_spelling(text)}"
+    words = re.split(r"[\s.,;:!?()\"'/₹।&-]+", both.replace("’", "'").casefold())
     return {word for word in words if word}
 
 
@@ -167,7 +195,7 @@ def is_about_food(text: str) -> bool:
         or wants_more(text)
         or bool(compares(text))
         or read_quantity(text) is not None
-        or plain_words(text) in ("cancel it", "no", "nahi")
+        or plain_words(text) in ("cancel it", "no", "nahi", "ruko")
         or bool(CHOICE.search(text.casefold()))
     )
 

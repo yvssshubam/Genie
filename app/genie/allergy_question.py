@@ -18,7 +18,7 @@ from app.genie.words import list_words
 from app.policy.food_rules import ALLERGENS
 from app.services.cart_rows import lock_cart, save_chat_allergies
 from app.services.chat import require_chat
-from app.services.chat_rows import add_message, note_genie_only
+from app.services.chat_rows import add_our_words, note_genie_only
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
 from app.services.profiles import add_allergens
@@ -95,7 +95,7 @@ def answer_by_tap(
         text = words_for_this_chat(allergens, lock_state(db, conversation).genie_only)
     memory.allergy_question = []
     save_state(db, conversation, memory)
-    add_message(db, conversation_id, "genie", text)
+    add_our_words(db, conversation_id, memory.language, text)
 
 
 def words_for_this_chat(allergens: list[str], genie_only: list[str]) -> str:

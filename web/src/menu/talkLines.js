@@ -1,0 +1,34 @@
+// The sentences that the page itself says in the green box. In a Hinglish chat they are Hinglish
+// too. Buttons and titles stay English.
+
+const ENGLISH = {
+  first: 'What do you feel like eating?',
+  pick: 'Pick a dish, or tell me more',
+  change: 'Pick one, or change anything',
+  more: 'Anything else with that?',
+  working: 'One moment',
+  looking: (count) => `Looking through ${count} open restaurants`,
+  need: (name) => `Need anything, ${name}?`,
+  also: (name) => `Want something else too, ${name}?`,
+  cancelled: 'Shall I find you something else?',
+  delivered: 'Enjoy your meal. Something sweet after?',
+  oneRestaurant: (cart) => `Your order is from ${cart}. One order comes from one restaurant.`,
+  startNew: (dish, restaurant) => `Start a new one with ${dish} from ${restaurant}?`,
+}
+
+const HINGLISH = {
+  first: 'Kya khane ka mann hai?',
+  pick: 'Dish chuniye, ya aur bataiye',
+  change: 'Ek chuniye, ya kuch bhi badaliye',
+  more: 'Iske saath kuch aur?',
+  working: 'Ek minute',
+  looking: (count) => `${count} khule restaurants mein dekh rahe hain`,
+  need: (name) => `Kuch chahiye, ${name}?`,
+  also: (name) => `Kuch aur bhi chahiye, ${name}?`,
+  cancelled: 'Kuch aur dhoondhoon?',
+  delivered: 'Khane ka maza lijiye. Baad mein kuch meetha?',
+  oneRestaurant: (cart) => `Aapka order ${cart} se hai. Ek order ek hi restaurant se aata hai.`,
+  startNew: (dish, restaurant) => `${restaurant} se ${dish} ke saath naya order shuru karein?`,
+}
+
+export const talkLines = (language) => (language === 'hinglish' ? HINGLISH : ENGLISH)

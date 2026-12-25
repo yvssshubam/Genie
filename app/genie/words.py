@@ -20,6 +20,21 @@ COMPARED = {"less_spicy": "less spicy", "spicier": "spicier", "cheaper": "cheape
 # The chat page shows "My food rules" as a link: see Message.jsx. Keep the same words.
 SET_JAIN = "To see only Jain dishes, set Jain in My food rules."
 
+WHAT_DOES_DO_MEAN = 'By "do", do you mean two, or "give"? For two, type "2 kar do".'
+NOT_ORDERED = (
+    "OK, I didn't place the order. Your cart stays as it is. What would you like to change?"
+)
+ONLY_THESE_SEVEN = (
+    "The restaurants list only these seven allergens, so I can't check for anything else."
+)
+
+
+def which_allergy(word: str) -> str:
+    """Beside the buttons with the seven allergens. `word`: what we couldn't read, or ""."""
+    if not word:
+        return "Which of these are you allergic to? You can also type more than one."
+    return f"This word is new to me: {word}. Is it one of these? You can also type more than one."
+
 
 def still_left_out(names: list[str], in_chat: bool, in_profile: bool) -> str:
     """ "I can eat peanuts now". Only the person's own tap removes an allergy. The chat page
