@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import ACTIVE_ORDERS
 from app.db.models import ChatMessage, Conversation, Preview, Profile
 from app.policy.approval import REASON_IN_WORDS, approval_reasons
 from app.policy.wish_tags import WishTag, wish_tags, without_wish
@@ -20,7 +21,7 @@ from app.services.cart_rows import lock_cart, save_chat_allergies
 from app.services.chat_rows import add_message, last_messages, newest_conversation
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
-from app.services.orders import approve_and_place, order_of
+from app.services.orders import approve_and_place, count_active_orders, order_of
 from app.services.previews import ASK_ADDRESS, ApprovalMethod, require_open_preview
 from app.services.profiles import require_profile
 
@@ -247,6 +248,13 @@ def say_yes(db: Session, user_id: UUID, message: ChatMessage, method: ApprovalMe
     preview = require_open_preview(db, user_id, confirmation_id)
     if order_of(db, preview):
         return  # a second tap: the chat already says that the order is placed
+    if count_active_orders(db, user_id) >= ACTIVE_ORDERS:  # only in our chat, never for /mcp
+        raise AppError(
+            409,
+            "TOO_MANY_ACTIVE_ORDERS",
+            f"You have {ACTIVE_ORDERS} orders on the way. Wait until one arrives, or cancel one "
+            "under Your orders.",
+        )
     conversation = db.get_one(Conversation, message.conversation_id)
     budget = current_budget(db, conversation, read_state(conversation))
     reasons = approval_reasons(preview.total, budget)

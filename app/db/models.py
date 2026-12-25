@@ -283,6 +283,20 @@ class ApiToken(Base):
     expires_at: Mapped[datetime]
 
 
+class ScopeEvent(Base):
+    """A message that was not about food, or a sentence of the AI that we replaced."""
+
+    __tablename__ = "scope_events"
+    __table_args__ = (CheckConstraint("action IN ('declined', 'cut', 'replaced')", name="action"),)
+
+    id: Mapped[int] = mapped_column(Identity(), primary_key=True)
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    category: Mapped[str]  # such as "coding", "role" or "promise"
+    action: Mapped[str]
+    text: Mapped[str]  # the start of the person's message. Private: never shown or logged
+    created_at: Mapped[datetime] = mapped_column(server_default=func.now(), index=True)
+
+
 class RateLimit(Base):
     """How often something was tried since window_start."""
 

@@ -10,6 +10,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.api.visitor import CurrentUserId, check_origin
+from app.config import LONGEST_READ
 from app.db.models import Conversation
 from app.db.session import transaction
 from app.genie.ai_state import state_now
@@ -25,7 +26,8 @@ from app.services.profiles import require_profile
 
 router = APIRouter(prefix="/api/chat", dependencies=[Depends(check_origin)])
 
-LONGEST_MESSAGE = 1000
+# These signs turn the text around them, so that it reads as something else.
+TURNS_TEXT = {*"\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"}
 
 
 class NewMessage(BaseModel):
@@ -34,7 +36,7 @@ class NewMessage(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     conversation_id: UUID
-    text: str = Field(min_length=1, max_length=LONGEST_MESSAGE)
+    text: str = Field(min_length=1, max_length=LONGEST_READ)
     how: Literal["typed", "tapped", "spoken"] = "typed"
 
 
@@ -76,7 +78,11 @@ class AllergyAnswer(BaseModel):
 
 def clean(text: str) -> str:
     """Without control characters and broken letters, which Postgres can't save."""
-    kept = (one for one in text if one == "\n" or unicodedata.category(one) not in ("Cc", "Cs"))
+    kept = (
+        one
+        for one in text
+        if one == "\n" or (unicodedata.category(one) not in ("Cc", "Cs") and one not in TURNS_TEXT)
+    )
     return "".join(kept).strip()
 
 

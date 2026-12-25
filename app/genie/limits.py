@@ -16,15 +16,18 @@ from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.usage import UsageLimits
 
 from app.config import AiChoice, ai_tool_calls
-from app.genie.ai_state import day_key, is_resting, pause_key, stop_at
+from app.genie.ai_state import day_key, is_resting, pause_key, silence_key, stop_at
 from app.services.errors import TooManyTries
 from app.services.rate_limits import (
     count_try,
     raise_count,
+    reset_count,
     start_window,
 )
 
 logger = logging.getLogger("twiggy.genie")
+
+SILENCE_WINDOW = timedelta(hours=1)  # two silent calls in this time, with no answer between them
 
 
 class QuotaUsedUp(ModelAPIError):
@@ -64,11 +67,22 @@ def log_failed_call(model: str, error: ModelAPIError) -> None:
     )
 
 
-def goes_to_the_next(error: Exception) -> bool:
+def note_silence(model: str) -> None:
+    """The second time in a row, that AI rests for a minute, like a busy one. Otherwise everybody
+    would wait 10 seconds for it again."""
+    try:
+        count_try(silence_key(model), 1, SILENCE_WINDOW)
+    except TooManyTries:
+        start_window(pause_key(model))
+        reset_count(silence_key(model))
+
+
+async def goes_to_the_next(error: Exception) -> bool:
     """For FallbackModel: the next AI gets the call after every error of this one. An AI that said
     nothing for 10 seconds is only seen here: CountedModel is just cancelled then."""
     if isinstance(error, ModelRequestTimeout):
         log_failed_call(error.model_name, error)
+        await to_thread.run_sync(note_silence, error.model_name)
     return isinstance(error, ModelAPIError)
 
 
@@ -115,6 +129,7 @@ class CountedModel(WrapperModel):
         self.on_send()
         try:
             yield
+            await to_thread.run_sync(reset_count, silence_key(self.choice.model))
         except ModelAPIError as error:
             log_failed_call(self.choice.model, error)
             if not isinstance(error, ModelHTTPError):
@@ -122,5 +137,5 @@ class CountedModel(WrapperModel):
             if is_daily_limit(error):  # don't ask this one again today
                 await to_thread.run_sync(raise_count, day_key(self.choice), stop_at(self.choice))
             elif is_busy(error):
-                await to_thread.run_sync(start_window, pause_key(self.choice))
+                await to_thread.run_sync(start_window, pause_key(self.choice.model))
             raise

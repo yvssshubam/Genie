@@ -41,6 +41,10 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | MCP server at `/mcp`: eight tools, and a token for each person | working, also on the live site |
 | Personal key page, for Claude, Cursor and other AI apps | working, also on the live site |
 | Genie chat: what it is doing now, three dishes, a check of the order, and an order after a clear yes | working on a local computer, also with real AIs |
+| Genie stays on food: other wishes get one fixed answer without an AI, a mixed message keeps its food part and its allergy, and an allergic reaction gets the emergency number | working on a local computer, also with a real AI |
+| No invented prices, discounts or refunds: each sentence of the AI is checked before it is shown | working on a local computer, also with a real AI |
+| "Does it have nuts?" answered from the restaurants' allergen lists, not by the AI | working on a local computer |
+| Hidden admin page: counts of misuse, and marking a dish as sold out | working on a local computer |
 | Daily stop for AI calls, a switch to the next AI, and search, shortcuts and ordering without any AI | working on a local computer |
 
 ## Setup
@@ -123,7 +127,25 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 8. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount.
 9. The order and the message "Order placed" are saved together, so the message appears exactly once.
 
-The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent.
+The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent. An AI that is busy, or silent twice in a row, rests for a minute.
+
+## Limits and misuse
+
+These limits are only for the chat on the website. `/mcp` has one limit: 120 calls a minute for each token.
+
+| What | Limit |
+| --- | --- |
+| Messages that an AI reads | 25 a day for each person. A yes, a button, "make it two", "where is my order?" and "cancel my order" need no AI and always work |
+| One message | 1,000 letters. In a longer one, up to 4,000, an allergy is still read and saved |
+| Tool calls for one message | 8 |
+| "Try the demo" | 5 a day from one IP address |
+| Orders from the chat that are still on the way | 5 |
+
+- Messages about code, essays or homework, and attempts to change Genie's role, get one fixed answer. After three in ten minutes, only messages about food reach the AI for ten minutes. No account is ever blocked.
+- The first 200 letters of such a message are kept for 30 days. The admin page shows only counts.
+- The website shows all text as plain text, and the browser may run only our own scripts. No other site can show our pages in a frame.
+
+**The admin page** is `/admin`. Sign up with your email first. Then put that email into the setting `ADMIN_EMAILS`, in `.env` or in Vercel. Without the setting, nobody can open the page.
 
 ## Use the MCP server
 

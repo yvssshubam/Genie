@@ -9,10 +9,19 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
     />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <script>
+      // The only script inside the page: vite.config.js writes a safety rule that allows exactly it.
       // Runs before the code of the site is here. It chooses what to show at once, and asks the
       // server for everything the first page needs, all at the same time. api.js takes the answers.
       ;(() => {
+        // A font that a script adds doesn't hold up the page.
+        const font = document.createElement('link')
+        font.rel = 'stylesheet'
+        font.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap'
+        document.head.append(font)
+
         const [, section, id] = location.pathname.split('/')
         const isFirstPage = ['', 'chat'].includes(section)
         const isMenu = isFirstPage || ['cuisine', 'cart'].includes(section) || (section === 'orders' && id)
@@ -46,15 +55,6 @@
         }
       })()
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- media: the page doesn't wait for the font -->
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap"
-      media="print"
-      onload="this.media = 'all'"
-    />
     <title>Twiggy</title>
   </head>
   <body>

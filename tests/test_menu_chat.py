@@ -106,7 +106,7 @@ def test_the_same_words_typed_are_read_by_the_ai_as_before(server, play):
 def test_a_tap_with_unknown_words_goes_to_the_ai(server, play):
     chat = open_chat(server)
     ai = play(FakeAI("Hello."))
-    send(chat, "tell me a story", "tapped")
+    send(chat, "how are you today", "tapped")
     assert len(ai.requests) == 1
     assert send(chat, "Something spicy", "shouted").status_code == 422
 

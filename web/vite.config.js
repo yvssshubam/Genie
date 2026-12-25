@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
@@ -19,9 +20,36 @@ const menuFiles = {
   },
 }
 
+// What the browser may load on our pages. It is in the page and not in vercel.json, because the
+// script in index.html changes with each build, and only a script with this hash may run.
+const safetyRules = {
+  name: 'safety-rules',
+  transformIndexHtml: {
+    order: 'post',
+    handler(html, { bundle }) {
+      if (!bundle) return html // while developing, Vite adds scripts of its own
+      const [, script] = html.match(/<script>([\s\S]*?)<\/script>/)
+      const hash = createHash('sha256').update(script).digest('base64')
+      const rules = [
+        "default-src 'self'",
+        `script-src 'self' 'sha256-${hash}'`,
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        'font-src https://fonts.gstatic.com',
+        "img-src 'self' data:",
+        "connect-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+      ].join('; ')
+      const meta = `<meta http-equiv="Content-Security-Policy" content="${rules}" />`
+      return html.replace('<meta charset="UTF-8" />', `$&\n    ${meta}`)
+    },
+  },
+}
+
 // While developing, Vite serves the page and passes these paths to the Python app.
 export default defineConfig({
-  plugins: [react(), menuFiles],
+  plugins: [react(), menuFiles, safetyRules], // safetyRules is last: it reads the finished script
   server: {
     proxy: {
       '/api': backend,

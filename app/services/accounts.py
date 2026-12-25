@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import demos_per_day
 from app.db.models import User
 from app.db.session import transaction
 from app.services.errors import AppError, TooManyTries
@@ -18,7 +19,6 @@ SIGN_UPS_PER_MINUTE = 60  # from one IP address
 LOGINS_PER_MINUTE = 60  # from one IP address
 WRONG_PASSWORDS = 5  # for one email from one IP address
 WRONG_PASSWORDS_WINDOW = timedelta(minutes=15)
-DEMOS_PER_DAY = 5  # from one IP address
 MIN_PASSWORD_LENGTH = 8  # only for a new account: login never checks it
 
 password_hash = PasswordHash.recommended()  # Argon2
@@ -58,7 +58,7 @@ def create_user(db: Session, email: str, password: str) -> UUID:
 
 def check_demo_limit(ip: str) -> None:
     try:
-        count_try(hash_key("demo", ip), DEMOS_PER_DAY, timedelta(days=1))
+        count_try(hash_key("demo", ip), demos_per_day(), timedelta(days=1))
     except TooManyTries as error:
         error.message = "The demo was opened many times from here today. Please sign up instead."
         raise

@@ -35,8 +35,10 @@ from app.genie.agent import (
     preview_step,
 )
 from app.genie.ai_state import state_now
+from app.genie.guard import count_message
 from app.genie.limits import run_limits
 from app.genie.lines import working_line
+from app.genie.reply_check import add_words, end_words
 from app.genie.turn import Turn, closing_words, finish_turn, with_question
 
 logger = logging.getLogger("twiggy.genie")
@@ -54,6 +56,11 @@ USED_UP = (
 BUSY = "Genie is very busy right now. Please try again in a minute."
 NO_KEY = "Genie is not available right now. You can still search, build your cart and order below."
 FAILED = "Sorry, I couldn't finish that. Please try to say it in another way."
+# The page shows "cart page" and "Your orders" as links: see PAGES_IN_WORDS in MenuSide.jsx.
+FAILED_AGAIN = (
+    "Sorry, I still can't do that. You can change your cart on the cart page, and track or cancel "
+    "an order in Your orders."
+)
 
 
 async def stream_reply(turn: Turn) -> AsyncIterator[str]:
@@ -76,7 +83,8 @@ def encode(chunk: BaseChunk) -> str:
 
 
 async def ask_genie(turn: Turn) -> AsyncIterator[BaseChunk]:
-    if words := await to_thread.run_sync(why_no_ai):
+    words = await to_thread.run_sync(why_no_ai)
+    if words := words or await to_thread.run_sync(count_message, turn.user_id):
         async for chunk in say(turn, words):
             yield chunk
         return
@@ -92,12 +100,17 @@ async def ask_genie(turn: Turn) -> AsyncIterator[BaseChunk]:
                     break  # our own words and question come now. It also saves an AI call
         finally:
             await chunks.aclose()
+            end_words(turn)  # it broke off in the middle of a sentence
 
     if errors and not turn.is_done:
         words = await to_thread.run_sync(words_for, errors[0])
     else:
-        words = closing_words(turn) or ("" if turn.reply else FAILED)
+        words = closing_words(turn)
+        if not turn.reply and words in ("", turn.aside):
+            words = FAILED
         words = with_question(turn, words)
+    if words == FAILED and turn.history and turn.history[-1][1] in (FAILED, FAILED_AGAIN):
+        words = FAILED_AGAIN  # don't let them try the same thing for ever
     if words:
         async for chunk in say(turn, words):
             yield chunk
@@ -152,10 +165,12 @@ def what_to_show(turn: Turn, chunk: BaseChunk) -> list[BaseChunk]:
             turn.reply.append("")
             return [TextStartChunk(id=chunk.id)]
         case TextDeltaChunk():
-            turn.reply[-1] += chunk.delta
-            return [TextDeltaChunk(id=chunk.id, delta=chunk.delta)]
+            shown = add_words(turn, chunk.delta)
+            return [TextDeltaChunk(id=chunk.id, delta=shown)] if shown else []
         case TextEndChunk():
-            return [TextEndChunk(id=chunk.id)]
+            shown = end_words(turn)
+            last = [TextDeltaChunk(id=chunk.id, delta=shown)] if shown else []
+            return [*last, TextEndChunk(id=chunk.id)]
         case ToolInputStartChunk():
             return [step(chunk.tool_call_id, working_line(chunk.tool_name), done=False)]
         case ToolOutputAvailableChunk() | ToolOutputErrorChunk():

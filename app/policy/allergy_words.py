@@ -6,6 +6,7 @@ one is removed with a tap on the cart page, but a missed one can hurt the person
 """
 
 import re
+from functools import lru_cache
 
 from app.policy.food_rules import exact_meaning, is_typo, meaning_of
 
@@ -23,6 +24,7 @@ SAME = [
     (r"\begg ?less\b", "egg free"),
     (r"\b(nut|peanut|gluten|dairy|egg|soy|lactose|milk|shellfish)free\b", r"\1 free"),
     (r"\bco?eliacs?\b", "gluten allergy"),
+    (r"\banaphyla\w+", "allergic"),
     (r"\b(?:make|give)s? (?:me|him|her|us|them) (?:\w+ )?(?:sick|ill|hives|rash)\b", "allergy"),
     (r"\b(?:doesn't|doesnt|don't|dont) (?:suit|agree with) (?:me|him|her|us|them)\b", "allergy"),
     (r"\b(?:(?:is|are) not|isn't|aren't) (?:allowed|ok|okay)\b", "allergy"),
@@ -116,6 +118,7 @@ def is_allergy(word: str) -> bool:
     )
 
 
+@lru_cache(4096)  # a long message has the same words many times
 def allergens_of(word: str) -> list[str]:
     singular = word.removesuffix("s")
     if singular == "treenut":

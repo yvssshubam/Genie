@@ -302,3 +302,44 @@ def asks_for_jain(text: str) -> bool:
     """True when "Jain" is in the message, and not only as "not Jain"."""
     words = " ".join(text.replace("’", "'").casefold().split())
     return bool(JAIN.search(NOT_JAIN.sub("", words)))
+
+
+# "Where is my order?" and "cancel my order". Only as the whole message.
+
+WHERE_ORDER = re.compile(
+    r"(?:where(?:'s| is) (?:my|the) (?:order|food)|(?:track|check) (?:my |the )?order"
+    r"|(?:my )?order status|(?:what(?:'s| is) the )?status of (?:my|the) order"
+    r"|when (?:will|does) (?:my|the) (?:order|food) (?:come|arrive|get here)"
+    r"|mera (?:order|khana) (?:kahan|kaha|kidhar) hai)"
+)
+CANCEL_ORDER = re.compile(
+    r"(?:(?:i|we) (?:want|need|would like) to |(?:can|could) you )?"
+    r"cancel (?:my |the )?(?:last |latest )?order|(?:mera )?order cancel (?:karo|kar do|kardo)"
+)
+AROUND = re.compile(
+    r"^(?:(?:hey|hi|hello|genie|please|pls|ok|okay|and|so) )+|(?: (?:now|please|pls|genie))+$"
+)
+
+
+def asks_about_order(text: str) -> str | None:
+    """ "where" or "cancel". None: something else, or something more."""
+    words = AROUND.sub("", " ".join(plain_words(text).replace("?", " ").split()))
+    if WHERE_ORDER.fullmatch(words):
+        return "where"
+    return "cancel" if CANCEL_ORDER.fullmatch(words) else None
+
+
+# "Does rasmalai have nuts?" It names what may be in a dish, and asks for no dish.
+
+WHAT_IS_IN = re.compile(
+    r"(?:(?:hey|hi|genie|and|but|ok|okay|also|wait) )*"
+    r"(?:(?:does|do|did|will|has) (?!you\b|u\b|we\b)"
+    r".*\b(?:have|has|contain|include|got|with|in)\b"
+    r"|(?:is|are) there (?:any )?\S+(?: \S+)? in\b|(?:is|are) .*\b(?:made|cooked) (?:with|in)\b).*"
+)
+A_DISH = re.compile(r"\b(?:something|anything|dish|dishes|food|snack|restaurants?|without|free)\b")
+
+
+def asks_what_is_in(text: str) -> bool:
+    words = plain_words(text.split("?")[0])
+    return bool(WHAT_IS_IN.fullmatch(words)) and not A_DISH.search(words)

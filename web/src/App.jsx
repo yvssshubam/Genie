@@ -19,9 +19,13 @@ const loadPlain = () => import('./browse/index.js')
 const pageOf = (load, name) => lazy(async () => ({ default: (await load())[name] }))
 
 const [AskName, LogIn, SetUp, SignUp] = ['AskName', 'LogIn', 'SetUp', 'SignUp'].map((name) => pageOf(loadCovers, name))
-const [Approve, FoodRulesPage, AddressPage, Keys] = ['Approve', 'FoodRulesPage', 'AddressPage', 'Keys'].map(
-  (name) => pageOf(loadPlain, name),
-)
+const [Admin, Approve, FoodRulesPage, AddressPage, Keys] = [
+  'Admin',
+  'Approve',
+  'FoodRulesPage',
+  'AddressPage',
+  'Keys',
+].map((name) => pageOf(loadPlain, name))
 const [OrdersPage, PlainPage, Restaurant, Restaurants] = ['OrdersPage', 'PlainPage', 'Restaurant', 'Restaurants'].map(
   (name) => pageOf(loadPlain, name),
 )
@@ -62,7 +66,7 @@ async function fetchStart() {
 
 // The Menu side lies on the table. All other pages after the login are plain white ones.
 const ON_THE_TABLE = ['', 'chat', 'cuisine', 'cart']
-const PLAIN = ['restaurants', 'orders', 'food-rules', 'setup', 'address', 'keys', 'approve']
+const PLAIN = ['restaurants', 'orders', 'food-rules', 'setup', 'address', 'keys', 'approve', 'admin']
 
 export default function App() {
   const path = usePath()
@@ -249,6 +253,7 @@ export default function App() {
   }
   if (section === 'orders') return plain(<OrdersPage now={now} />)
   if (section === 'keys') return plain(<Keys />)
+  if (section === 'admin') return plain(<Admin />)
   const forRules = { choices, user, loadUser, loadCart }
   if (section === 'address') return plain(<AddressPage {...forRules} />)
   return plain(<FoodRulesPage {...forRules} cart={cart} onLogOut={logOut} />)

@@ -83,7 +83,7 @@ export default function TalkBox({
               onChange={(event) => onWords(event.target.value)}
               placeholder={isListening ? '' : placeholder}
               aria-label="Tell Twiggy what you feel like"
-              maxLength={1000}
+              maxLength={4000} // the server reads an allergy also from a long text, so never cut it here
             />
             {isListening && <SoundBars />}
             {onMic && (

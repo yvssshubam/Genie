@@ -121,6 +121,13 @@ def list_orders(db: Session, user_id: UUID) -> OrderList:
     return OrderList(orders=[OrderAnswer(**order_values(db, order)) for order in rows])
 
 
+def count_active_orders(db: Session, user_id: UUID) -> int:
+    """Placed, and neither cancelled nor delivered."""
+    arrives_at = Order.placed_at + func.make_interval(0, 0, 0, 0, 0, Order.eta_minutes)
+    query = select(func.count()).select_from(Order).filter_by(user_id=user_id, cancelled_at=None)
+    return db.scalar(query.where(arrives_at > func.now()))
+
+
 def cancel_order(db: Session, user_id: UUID, order_id: str) -> OrderAnswer:
     """Only before the cooking starts. Cancelling twice gives the same answer."""
     order = require_order(db, user_id, order_id, lock=True)

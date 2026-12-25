@@ -447,7 +447,7 @@ def test_where_is_my_order(chat, play):
     chat.say("yes")
     order_id = chat.last()["order_id"]
     ai = play(FakeAI([("track_order", {"order_id": order_id})], "It is on its way to the kitchen."))
-    chat.say("where is my order?")
+    chat.say("did the kitchen start with my order?")  # "where is my order?" needs no AI
     assert f"order_id {order_id}" in ai.instructions
     assert chat.last()["steps"] == ["Your order is placed"]
 
@@ -749,7 +749,7 @@ def test_another_website_cannot_write_in_the_chat(chat):
     assert answer.json()["code"] == "WRONG_ORIGIN"
 
 
-@pytest.mark.parametrize("text", ["", "   ", "\x00", "a" * 1001])
+@pytest.mark.parametrize("text", ["", "   ", "\x00", "a" * 4001])
 def test_a_message_that_cannot_be_used(chat, text):
     assert chat.send(text).status_code == 422
     assert chat.messages() == []

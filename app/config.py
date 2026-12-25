@@ -94,6 +94,33 @@ def ai_stop_percent() -> int:
     return int(os.environ.get("AI_STOP_PERCENT") or 90)
 
 
+# The limits of our own chat. None of them is for /mcp: its limit is in app/services/tokens.py.
+
+LONGEST_MESSAGE = 1000  # letters. A longer message is not answered
+LONGEST_READ = 4000  # but up to here we still read an allergy from it
+ANSWER_TOKENS = 1000  # for one request to an AI. Its hidden thinking counts too
+ACTIVE_ORDERS = 5  # ordered in the chat, while they are still on the way
+
+
+def messages_per_day() -> int:
+    """How many messages of one person an AI reads in a day."""
+    return int(os.environ.get("MESSAGES_PER_DAY") or 25)
+
+
+def demos_per_day() -> int:
+    """How often "Try the demo" works from one IP address."""
+    return int(os.environ.get("DEMOS_PER_DAY") or 5)
+
+
 def ai_tool_calls() -> int:
     """How many tools Genie may use for one message."""
     return int(os.environ.get("AI_TOOL_CALLS") or 8)
+
+
+# The admin page
+
+
+def admin_emails() -> set[str]:
+    """Who may open /admin. Nobody, when it is not set."""
+    parts = (os.environ.get("ADMIN_EMAILS") or "").split(",")
+    return {part.strip().lower() for part in parts if part.strip()}

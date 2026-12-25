@@ -20,8 +20,9 @@ from sqlalchemy import update
 from app import config
 from app.db.models import RateLimit
 from app.db.session import transaction
+from app.genie.agent import make_model
 from app.genie.ai_state import ai_state, calls_today, pause_key, quota_day
-from app.genie.limits import CountedModel, run_limits
+from app.genie.limits import CountedModel, goes_to_the_next, run_limits
 from app.services.rate_limits import read_count
 
 
@@ -128,7 +129,7 @@ def a_minute_later(choice) -> None:
     with transaction() as db:
         db.execute(
             update(RateLimit)
-            .where(RateLimit.key == pause_key(choice))
+            .where(RateLimit.key == pause_key(choice.model))
             .values(window_start=RateLimit.window_start - timedelta(seconds=61))
         )
 
@@ -151,6 +152,63 @@ def test_a_busy_ai_rests_for_a_minute(seeded, status):
     ask(model)
     assert len(sent) == 2
     assert ai_state([choice]) == "busy"  # it failed again, so a new minute starts
+
+
+def silent_then(choice, *script) -> FallbackModel:
+    """`script`: how long each answer of the first AI takes to start. The second one works."""
+    waits = list(script)
+
+    async def answer(messages, info):
+        await asyncio.sleep(waits.pop(0))
+        yield "hello"
+
+    async def works(messages, info):
+        yield "hello"
+
+    # The error has the name of the model inside: see the next test.
+    inside = FunctionModel(stream_function=answer, model_name=choice.model)
+    first = CountedModel(inside, choice)
+    second = CountedModel(FunctionModel(stream_function=works), new_choice())
+    return FallbackModel(first, second, fallback_on=goes_to_the_next)
+
+
+def ask_streamed(model) -> None:
+    async def read():
+        settings = {"first_event_timeout": 0.2}
+        async with Agent(model, retries=0).run_stream("hi", model_settings=settings) as run:
+            assert await run.get_output() == "hello"
+
+    asyncio.run(read())
+
+
+def test_an_ai_that_is_silent_twice_in_a_row_rests_for_a_minute(seeded):
+    choice = new_choice()
+    model = silent_then(choice, 5, 5, 0)
+    ask_streamed(model)
+    assert ai_state([choice]) == "ready"  # once can be bad luck
+    ask_streamed(model)
+    assert ai_state([choice]) == "busy"
+    ask_streamed(model)
+    assert calls_today(choice) == 2  # it was not asked, so nobody waited for it
+    a_minute_later(choice)
+    ask_streamed(model)
+    assert calls_today(choice) == 3 and ai_state([choice]) == "ready"
+
+
+@pytest.mark.parametrize("provider", ["google", "groq"])
+def test_a_real_model_has_the_name_from_our_settings(monkeypatch, provider):
+    """The rest of a silent AI is saved under the name in the error. Nothing is sent here."""
+    monkeypatch.setenv(config.AI_KEYS[provider], "not a real key")
+    [choice] = [one for one in config.ai_order() if one.provider == provider][:1]
+    assert make_model(choice).model_name == choice.model
+
+
+def test_an_answer_between_two_silent_calls_starts_the_count_again(seeded):
+    choice = new_choice()
+    model = silent_then(choice, 5, 0, 5)
+    for _ in range(3):
+        ask_streamed(model)
+    assert calls_today(choice) == 3 and ai_state([choice]) == "ready"
 
 
 def test_another_error_is_no_reason_to_rest(seeded):

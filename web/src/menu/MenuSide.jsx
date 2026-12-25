@@ -27,6 +27,7 @@ const KEEP_ORDER = 'Keep my order'
 const PAGES_IN_WORDS = [
   { label: 'My food rules', onClick: () => goTo('/food-rules') },
   { label: 'cart page', onClick: () => goTo('/cart') },
+  { label: 'Your orders', onClick: () => goTo('/orders') },
 ]
 
 // The Menu side: the open menu, the checkout and the order status, always with the talk box. It is

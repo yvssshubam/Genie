@@ -12,12 +12,21 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.db.models import ChatMessage, Order
+from app.db.models import ChatMessage, Order, Preview
 from app.db.session import transaction
 from app.genie.allergy_question import TAP_A_BUTTON, ask_to_save, note_new_ones
 from app.genie.cart_changes import above_named_price, ask_what, ask_which, dish_to_change
+from app.genie.dish_facts import answer_about_allergens
 from app.genie.find import Find
+from app.genie.guard import (
+    FOOD_PART,
+    answer_without_ai,
+    beside_an_order,
+    for_the_page,
+    is_slowed_down,
+)
 from app.genie.lines import done_line
+from app.genie.my_order import answer_about_order
 from app.genie.shortcuts import read_shortcut
 from app.genie.waiter import (
     add_choices,
@@ -32,6 +41,7 @@ from app.policy.allergy_words import allergies_said
 from app.policy.chat_words import (
     allergies_taken_back,
     answers_the_save_question,
+    asks_about_order,
     asks_for_jain,
     chosen_number,
     is_clear_yes,
@@ -41,7 +51,9 @@ from app.policy.chat_words import (
     read_budget,
     read_quantity,
 )
+from app.policy.emergency import EMERGENCY
 from app.policy.food_rules import ALLERGENS
+from app.policy.scope import ONLY_FOOD, read_scope
 from app.policy.wish_tags import WishName, wish_tags, without_wish
 from app.services import cart
 from app.services.answers import CartAnswer, CartLine
@@ -55,12 +67,14 @@ from app.services.chat import (
 from app.services.chat_rows import add_message, last_messages
 from app.services.chat_state import ChatState, Choice, read_state, save_state
 from app.services.errors import AppError
+from app.services.flags import save_flag
 from app.services.orders import status_of
 from app.services.previews import preview_order
 from app.services.profiles import require_profile
 from app.services.tokens import create_token, end_token
 
 MESSAGES_FOR_THE_AI = 10
+NO_FOOD = "(something that is not about food)"  # what the AI reads later in place of such a message
 
 # How a message was made. "tapped": a shortcut on the page. "spoken": with the microphone.
 How = Literal["typed", "tapped", "spoken"]
@@ -108,6 +122,14 @@ class Turn:
     list_note: str | None = None  # about the allergens, when the AI itself writes the dishes
     changed: list[str] = field(default_factory=list)  # ids of the dishes put in the cart
     used_default_budget: bool = False
+    aside: str = ""  # said first: only a part of the message was about food
+    said: str = ""  # the whole message, for a flag. `text` is only its food part
+    # The AI's words that are not shown yet, because their sentence is not finished: see
+    # app/genie/reply_check.py
+    waiting: str = ""
+    prices: set[float] = field(default_factory=set)  # from the tool answers to this message
+    flags: list[str] = field(default_factory=list)  # what was wrong in the AI's words
+    has_code: bool = False  # it wrote program code: nothing more of it is shown
     ai_model: str | None = None
     ai_number: int = 0  # the place of that AI in the order. Those before it have failed
 
@@ -118,12 +140,26 @@ class Turn:
 
 
 def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "typed") -> Turn:
+    whole, scope = text, read_scope(text)
+    text = scope.food_part or text
+    words = answer_without_ai(whole, scope)
     with transaction() as db:
         conversation = require_chat(db, user_id, conversation_id)
         before = last_messages(db, conversation_id, MESSAGES_FOR_THE_AI - 1)
-        add_message(db, conversation_id, "user", text)
+        add_message(db, conversation_id, "user", for_the_page(whole))
+        # The preview on the screen is the one in the last message.
+        on_screen = before[-1] if before and before[-1].preview_id else None
 
         state = read_state(conversation)
+        old = state.model_copy(deep=True)
+        if scope.category and words != EMERGENCY:
+            action = "declined" if words else "cut"
+            save_flag(db, user_id, scope.category, action, whole)
+    if words:
+        return answer_and_change_nothing(user_id, conversation_id, whole, old, on_screen, words)
+
+    with transaction() as db:
+        conversation = require_chat(db, user_id, conversation_id)
         was_asked = state.budget_open
         amount = read_budget(text, was_asked)
         if amount:
@@ -138,6 +174,7 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
             if choice and amount:  # "Under ₹300" is a wish for this food, and goes with it
                 state.budget_is_wish = True
         turn = Turn(user_id, conversation_id, text, state)
+        turn.said, turn.aside = whole, FOOD_PART if scope.category else ""
         turn.named_price = None if was_asked else amount
         turn.last_changed, turn.quantity = state.last_changed, state.pending_quantity
         # The buttons and the dish just changed belong to the message before this one.
@@ -147,8 +184,7 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         turn.may_clear, state.asked_to_clear = state.asked_to_clear, False
         save_state(db, conversation, state)
 
-    # The preview on the screen is the one in the last message. Anything said after it closes it.
-    on_screen = before[-1] if before and before[-1].preview_id else None
+    # Anything said after the preview closes it.
     if on_screen and is_clear_yes(text):
         if how == "spoken":  # a microphone can mishear, or hear someone else
             ask_for_a_tap(turn, on_screen)
@@ -161,20 +197,18 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         save_answer(turn, TAP_A_BUTTON, [])
         return turn
 
+    if choice is None:
+        with transaction() as db:
+            words = answer_about_allergens(db, user_id, old, text)
+        if words:  # the order on the screen, or the dishes, stay as they are
+            return answer_and_change_nothing(user_id, conversation_id, whole, old, on_screen, words)
+
     # Before any search, and on its own: nothing that goes wrong later may lose it. It is only
     # added here. The search, the menus and the cart all read it from the database, so an AI that
     # ignores it changes nothing.
-    if said := allergies_said(text):
-        with transaction() as db:
-            if cart.remember_allergies(db, user_id, said, from_genie=True):
-                state.order_waits = False  # the cart's version went up, so no old order is open
-
+    keep_allergies(turn, whole)
     with transaction() as db:
-        conversation = require_chat(db, user_id, conversation_id)
-        turn.budget = current_budget(db, conversation, state)
-        turn.cart = cart.view_cart(db, user_id)
-        rules = require_profile(db, user_id).allergens or []
-        note_new_ones(state, said, rules, on_cart=turn.cart.avoid_allergens)
+        turn.budget = current_budget(db, require_chat(db, user_id, conversation_id), state)
 
     # These change the cart, so they must not wait for it while they hold the chat's row.
     if choice and choice.how == "quantity":
@@ -189,6 +223,15 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         make_it(turn, turn.cart.items, quantity)
         return turn
 
+    if choice is None and not on_screen and (wish := asks_about_order(text)):
+        turn.answered = True
+        with transaction() as db:
+            words = answer_about_order(db, user_id, wish)
+        save_answer(turn, " ".join(part for part in (turn.aside, words) if part), [])
+        return turn
+    if choice is None and is_slowed_down(user_id, text):
+        return answer_and_change_nothing(user_id, conversation_id, whole, old, on_screen, ONLY_FOOD)
+
     with transaction() as db:
         if choice:
             answer_choice(db, turn, choice)
@@ -198,10 +241,67 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
             return turn
         if answer_allergy(db, turn):
             return turn
-        turn.history = [(one.role, one.text) for one in before if one.role != "order" and one.text]
+        turn.history = [
+            (one.role, what_was_said(one)) for one in before if one.role != "order" and one.text
+        ]
         turn.note = write_note(turn, turn.cart, latest_order(db, user_id))
         turn.token = create_token(db, user_id, "genie")
     return turn
+
+
+def keep_allergies(turn: Turn, text: str) -> bool:
+    """Saves what the message says about allergies, in its own transaction, and notes what to ask
+    about. True when one is new: then the cart's version went up, and no old order is open."""
+    is_new = False
+    if said := allergies_said(text):
+        with transaction() as db:
+            is_new = cart.remember_allergies(db, turn.user_id, said, from_genie=True)
+    if is_new:
+        turn.memory.order_waits = False
+    with transaction() as db:
+        turn.cart = cart.view_cart(db, turn.user_id)
+        rules = require_profile(db, turn.user_id).allergens or []
+        note_new_ones(turn.memory, said, rules, on_cart=turn.cart.avoid_allergens)
+    return is_new
+
+
+def answer_and_change_nothing(
+    user_id: UUID,
+    conversation_id: UUID,
+    text: str,
+    old: ChatState,
+    on_screen: ChatMessage | None,
+    words: str,
+) -> Turn:
+    """A fixed answer without an AI. The cart, the buttons and an order that waits for its yes stay
+    as they were. Only an allergy in the message counts, also when nothing else in it does."""
+    turn = Turn(user_id, conversation_id, text, old, answered=True)
+    is_changed = keep_allergies(turn, text)
+    with transaction() as db:
+        shown = None
+        if on_screen and not is_changed and words != EMERGENCY:
+            shown = db.get_one(Preview, on_screen.preview_id)
+            words = f"{beside_an_order(words)}\n{order_question(shown.question, shown.total)}"
+        elif words != EMERGENCY:
+            words = with_question(turn, words)
+        save_state(db, require_chat(db, user_id, conversation_id), old)
+        add_message(
+            db,
+            conversation_id,
+            "genie",
+            words,
+            preview_id=shown and shown.id,
+            asks_again=bool(shown) and on_screen.asks_again,
+        )
+    return turn
+
+
+def what_was_said(message: ChatMessage) -> str:
+    """For the AI. What was not about food is not repeated to it later."""
+    if message.role != "user":
+        return message.text
+    scope = read_scope(message.text)
+    return scope.food_part or (NO_FOOD if scope.category else message.text)
 
 
 def read_choice(state: ChatState, text: str) -> Choice | None:
@@ -343,6 +443,8 @@ def answer_yes(turn: Turn, on_screen: ChatMessage) -> None:
     except AppError as error:
         needs_address = error.code == "ADDRESS_REQUIRED"
         words = f"I didn't place the order. {error.message} Shall I check your order again?"
+        if error.code == "TOO_MANY_ACTIVE_ORDERS":  # checking it again would not help
+            words = f"I didn't place the order. {error.message}"
         if needs_address:  # the question was asked already
             words = "I didn't place the order yet. Please type the address on the card."
         with transaction() as db:
@@ -429,8 +531,10 @@ def closing_words(turn: Turn) -> str:
         if turn.budget and total > turn.budget:
             words.append(above_budget(turn.budget))
         words.append(order_question(question, total))
-        return "\n".join([*turn.notes, *turn.swapped, " ".join(words)])
-    words = list(turn.swapped)
+        lines = [turn.aside, *turn.notes, *turn.swapped, " ".join(words)]
+        return "\n".join(line for line in lines if line)
+    words = [turn.aside] if turn.aside else []
+    words += turn.swapped
     if finds := finds_to_show(turn):
         turn.memory.order_waits = False  # they are choosing again
         words.append(write_answer(turn.memory, finds))
@@ -470,3 +574,5 @@ def finish_turn(turn: Turn) -> None:
             preview_id=UUID(turn.preview["confirmation_id"]) if turn.preview else None,
             ai_model=turn.ai_model,
         )
+        for category in dict.fromkeys(turn.flags):
+            save_flag(db, turn.user_id, category, "replaced", turn.said)

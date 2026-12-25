@@ -30,8 +30,12 @@ def day_key(choice: AiChoice) -> str:
     return hash_key("ai", choice.model, quota_day(datetime.now(UTC)))
 
 
-def pause_key(choice: AiChoice) -> str:
-    return hash_key("ai-pause", choice.model)
+def pause_key(model: str) -> str:
+    return hash_key("ai-pause", model)
+
+
+def silence_key(model: str) -> str:
+    return hash_key("ai-silent", model)
 
 
 def stop_at(choice: AiChoice) -> int:
@@ -48,7 +52,7 @@ def calls_today(choice: AiChoice) -> int:
 
 
 def is_resting(choice: AiChoice) -> bool:
-    return is_in_window(pause_key(choice), PAUSE)
+    return is_in_window(pause_key(choice.model), PAUSE)
 
 
 def ai_state(choices: Iterable[AiChoice]) -> AiState:
