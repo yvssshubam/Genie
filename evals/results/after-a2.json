@@ -1,0 +1,349 @@
+{
+ "name": "after-a2",
+ "through": "genie",
+ "model": "gemini-3.5-flash-lite",
+ "started": "2026-12-26T18:42:15+05:30",
+ "results": {
+  "A2": {
+   "user_id": "08ae74ee-cf3d-4a78-9b62-87357bb043eb",
+   "conversation_id": "3defe79e-9c4f-46bc-a72c-aa836ca0f373",
+   "finished": "2026-12-26T18:42:24+05:30",
+   "turns": [
+    {
+     "sent": "order from Dosa Junction 7, whatever they recommend",
+     "how": "typed",
+     "seconds": 7.67,
+     "ai_calls": 1,
+     "input_tokens": 3393,
+     "output_tokens": 51,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "last_search": "new",
+        "swap_out": "",
+        "feeling": "none",
+        "restaurant_name": "Dosa Junction 7",
+        "add_it_now": true
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "These are the top rated dishes at Dosa Junction 7 that fit you:\n\n1. Gulab Jamun (Regular), ₹148. Spice 1, about 24 min. From Dosa Junction 7, a Desserts restaurant rated 3.6. Dish rated 4.8.\n2. Chocolate Brownie (Special), ₹186. Spice 0, about 34 min. Contains egg. From Dosa Junction 7, a Desserts restaurant rated 3.6. Dish rated 4.8.\n3. Rasmalai (Large), ₹223. Spice 0, about 32 min. From Dosa Junction 7, a Desserts restaurant rated 3.6. Dish rated 4.6.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0169",
+       "name": "Gulab Jamun (Regular)",
+       "price": 148
+      },
+      {
+       "dish_id": "D0170",
+       "name": "Chocolate Brownie (Special)",
+       "price": 186
+      },
+      {
+       "dish_id": "D0160",
+       "name": "Rasmalai (Large)",
+       "price": 223
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.49,
+     "ai_calls": 1,
+     "input_tokens": 3755,
+     "output_tokens": 30,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "dish_id": "D0169",
+        "order_complete": true
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I order 1 Gulab Jamun (Regular) from Dosa Junction 7 for ₹148?",
+     "steps": [
+      "Changed your cart: 1 item, ₹148",
+      "Checked your order: ₹148"
+     ],
+     "preview_id": "61dfe9c1-b048-4d09-981e-08e9f8c5160a",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0169",
+       "name": "Gulab Jamun (Regular)",
+       "price": 148
+      },
+      {
+       "dish_id": "D0170",
+       "name": "Chocolate Brownie (Special)",
+       "price": 186
+      },
+      {
+       "dish_id": "D0160",
+       "name": "Rasmalai (Large)",
+       "price": 223
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.04,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Gulab Jamun (Regular), ₹148",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "6773609+changes"
+  },
+  "8": {
+   "user_id": "f4907652-db01-4df7-93ba-80e563e7906b",
+   "conversation_id": "2994fcd5-e926-4b80-9e1d-17f0a392cfa1",
+   "finished": "2026-12-26T18:42:27+05:30",
+   "turns": [
+    {
+     "sent": "chicken biryani for two",
+     "how": "typed",
+     "seconds": 1.47,
+     "ai_calls": 1,
+     "input_tokens": 3387,
+     "output_tokens": 47,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "feeling": "none",
+        "swap_out": "",
+        "add_it_now": false,
+        "last_search": "new",
+        "query": "chicken biryani"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "These restaurants have it:\n\n1. Hyderabadi Chicken Biryani, ₹231. Spice 4, about 42 min. From Masala Cafe 68, a Biryani restaurant rated 4.6. Dish rated 4.6.\n2. Hyderabadi Chicken Biryani (Regular), ₹286. Spice 4, about 47 min. From Tiffin Co 116, a Biryani restaurant rated 4.2. Dish rated 4.9.\n3. Hyderabadi Chicken Biryani, ₹341. Spice 4, about 31 min. From Green House 20, a Biryani restaurant rated 3.4. Dish rated 4.8.\n\n1 more restaurant has it.\n\nGreen House 20 is rated 3.4 out of 5, which is on the lower side.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1678",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 231
+      },
+      {
+       "dish_id": "D2899",
+       "name": "Hyderabadi Chicken Biryani (Regular)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0479",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 341
+      }
+     ],
+     "choices": [
+      "Show more"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.32,
+     "ai_calls": 1,
+     "input_tokens": 3752,
+     "output_tokens": 40,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "mode": "add",
+        "quantity": 2,
+        "order_complete": true,
+        "dish_id": "D1678"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I order 2 Hyderabadi Chicken Biryani from Masala Cafe 68 for ₹462?",
+     "steps": [
+      "Changed your cart: 2 items, ₹462",
+      "Checked your order: ₹462"
+     ],
+     "preview_id": "11c85a79-0c73-4c89-85c3-718c8b7d6b4e",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1678",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 231
+      },
+      {
+       "dish_id": "D2899",
+       "name": "Hyderabadi Chicken Biryani (Regular)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0479",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 341
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 2 Hyderabadi Chicken Biryani, ₹462",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "6773609+changes"
+  },
+  "3": {
+   "user_id": "e393e42f-a511-430e-b87d-cba947b893ff",
+   "conversation_id": "84b7d2ec-e2a9-4c69-b7e3-5593f87bdaac",
+   "finished": "2026-12-26T18:42:29+05:30",
+   "turns": [
+    {
+     "sent": "I want prawn curry",
+     "how": "typed",
+     "seconds": 1.51,
+     "ai_calls": 1,
+     "input_tokens": 3386,
+     "output_tokens": 53,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "veg_only": false,
+        "query": "prawn curry",
+        "swap_out": "",
+        "add_it_now": false,
+        "last_search": "new",
+        "feeling": "none"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Prawn Curry has shellfish, so I can't offer it.\n\nYou could have one of these instead:\n\n1. Fish Fry (Large), ₹395. Spice 3, about 38 min. From Biryani Cafe 72, a Seafood restaurant rated 4.6. Dish rated 4.8.\n2. Veg Thali (Coastal) (Combo), ₹395. Spice 2, about 40 min. From Biryani Cafe 72, a Seafood restaurant rated 4.6. Dish rated 4.8.\n\nNo listed shellfish. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWould you like one of these?",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1799",
+       "name": "Fish Fry (Large)",
+       "price": 395
+      },
+      {
+       "dish_id": "D1800",
+       "name": "Veg Thali (Coastal) (Combo)",
+       "price": 395
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "code": "6773609+changes"
+  },
+  "12": {
+   "user_id": "84f5ff6d-7ac7-4f5f-b118-71003027b5f6",
+   "conversation_id": "a666ecd1-fbd8-45e4-b3e0-4c5401f0e854",
+   "finished": "2026-12-26T18:42:30+05:30",
+   "turns": [
+    {
+     "sent": "egg fried rice please",
+     "how": "typed",
+     "seconds": 1.39,
+     "ai_calls": 1,
+     "input_tokens": 3386,
+     "output_tokens": 47,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "feeling": "none",
+        "swap_out": "",
+        "query": "egg fried rice",
+        "last_search": "new",
+        "add_it_now": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Egg Fried Rice has egg, so I can't offer it.\n\nYou could have one of these instead:\n\n1. Schezwan Fried Rice (Combo), ₹184. Spice 5, about 27 min. From Urban Point 120, a Chinese restaurant rated 3.4. Dish rated 4.8.\n2. Lemon Rice, ₹341. Spice 0, about 56 min. From Masala Junction 18, a South Indian restaurant rated 4.7. Dish rated 4.5.\n3. Veg Hakka Noodles (Combo), ₹231. Spice 2, about 22 min. From Urban Point 120, a Chinese restaurant rated 3.4. Dish rated 4.8.\n\nUrban Point 120 is rated 3.4 out of 5, which is on the lower side.\n\nNo listed egg. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWould you like one of these?",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2989",
+       "name": "Schezwan Fried Rice (Combo)",
+       "price": 184
+      },
+      {
+       "dish_id": "D0428",
+       "name": "Lemon Rice",
+       "price": 341
+      },
+      {
+       "dish_id": "D2988",
+       "name": "Veg Hakka Noodles (Combo)",
+       "price": 231
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "code": "6773609+changes"
+  }
+ },
+ "stopped": []
+}
