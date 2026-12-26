@@ -84,6 +84,17 @@ class OrderList(BaseModel):
     orders: list[OrderAnswer]  # the newest first
 
 
+class OrderUpdate(OrderAnswer):
+    """Only for our website: what the chat says about an order by itself."""
+
+    line: str | None  # in the language of the chat. None: just placed, which the chat says already
+    since: datetime  # when this status began
+
+
+class OrderUpdates(BaseModel):
+    orders: list[OrderUpdate]  # the newest first
+
+
 class PlacedOrder(OrderAnswer):
     already_placed: bool  # the same confirmation id was sent again
 

@@ -29,8 +29,9 @@ globalThis.webkitSpeechRecognition = Recognition
 globalThis.SpeechSynthesisUtterance = class { constructor(text) { this.text = text } }
 globalThis.speechSynthesis = {
   getVoices: () => (globalThis.voices ?? []).map((lang) => ({ lang })),
-  speak: (one) => log.push([one.text, one.lang]),
-  cancel: () => log.push('quiet'),
+  speaking: false,
+  speak(one) { log.push([one.text, one.lang]); this.speaking = true },
+  cancel() { log.push('quiet'); this.speaking = false },
 }
 """
 ANDROID = (

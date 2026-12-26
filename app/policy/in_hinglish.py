@@ -359,6 +359,14 @@ SENTENCES = {
     "To place the order, please tap the button.": "Order karne ke liye button dabaiye.",
     "I don't take a spoken yes for that.": "Bolkar kahi hui haan se order nahi hota.",
     "Order placed: {name}, ₹{n}": "Order ho gaya: {name}, ₹{n}",
+    # The status of an order, which comes by itself
+    "The restaurant accepted your order: {name}.": (
+        "Restaurant ne aapka order accept kar liya: {name}."
+    ),
+    "Your order is being prepared: {name}.": "Aapka order ban raha hai: {name}.",
+    "Your order is out for delivery: {name}.": "Aapka order raaste mein hai: {name}.",
+    "Your order was delivered: {name}.": "Aapka order deliver ho gaya: {name}.",
+    "Your order was cancelled: {name}.": "Aapka order cancel ho gaya: {name}.",
     "You have {n} orders on the way.": "Aapke {n} orders raaste mein hain.",
     "Wait until one arrives, or cancel one under Your orders.": (
         "Ek ke aane tak rukiye, ya Your orders mein ek cancel kijiye."

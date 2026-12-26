@@ -5,8 +5,8 @@ import { firstDish, isLive, statusInWords } from '../orderStatus.js'
 import { PastOrder } from '../pieces/SmallPieces.jsx'
 import { Problem, YouTabs } from './PlainPage.jsx'
 
-// `now` changes every few seconds, so an order that is on its way stays up to date.
-export default function OrdersPage({ now }) {
+// `live` changes with each new status, so an order that is on its way stays up to date.
+export default function OrdersPage({ live }) {
   const [orders, setOrders] = useState(null)
   const [problem, setProblem] = useState(null)
 
@@ -14,7 +14,7 @@ export default function OrdersPage({ now }) {
     callServer('GET', '/api/orders')
       .then((answer) => setOrders(answer.orders))
       .catch(setProblem)
-  }, [now])
+  }, [live])
 
   return (
     <>

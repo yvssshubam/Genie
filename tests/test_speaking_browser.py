@@ -16,11 +16,13 @@ URL.createObjectURL = (sound) => sound.name ?? 'silence'
 URL.revokeObjectURL = () => {}
 globalThis.Audio = class {
   src = ''
+  paused = true
   async play() {
     if (!globalThis.mayPlay) throw new Error('NotAllowedError')
     log.push('play ' + this.src)
+    this.paused = false
   }
-  pause() { if (this.src) log.push('pause') }
+  pause() { if (this.src) log.push('pause'); this.paused = true }
 }
 const server = []
 globalThis.fetch = async (path, { body }) => {
@@ -124,3 +126,23 @@ def test_the_page_stops_the_voice_in_every_case():
     assert "function toggleMic() {\n    stopReading()" in menu
     start = (src / "voice" / "startSpeaking.js").read_text("utf-8")
     assert "addEventListener('pagehide', stopReading)" in start
+
+
+def test_the_page_knows_when_something_is_being_read():
+    """So that the status of an order never speaks over Genie."""
+    code = """
+const { isReading } = await import('./startSpeaking.js')
+const seen = [isReading()]
+let bring
+server.push(new Promise((done) => { bring = done }))
+const first = readAloud(one)
+seen.push(isReading())  // the sound is still loading
+bring({ name: 'a' }); await first
+seen.push(isReading())
+stopReading()
+seen.push(isReading())
+server.push('SPEAKING_FAILED'); await readAloud(other)
+seen.push(isReading())  // the browser's own voice
+log.length = 0; log.push(...seen.map(Boolean))
+"""
+    assert run(code, PLAYER) == [False, True, True, False, True]

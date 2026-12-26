@@ -86,7 +86,8 @@ export default function App() {
   const hasProfile = Boolean(user?.profile)
   const isStatus = section === 'orders' && Boolean(id)
   const isMenuSide = isStatus || ON_THE_TABLE.includes(section)
-  const { live, now, loadOrders } = useLiveOrders(hasProfile)
+  const orders = useLiveOrders(hasProfile)
+  const { live, now, loadOrders } = orders
 
   const loadUser = useCallback(async () => {
     const newUser = await fetchUser()
@@ -223,7 +224,7 @@ export default function App() {
           cart={cart}
           loadCart={loadCart}
           loadUser={loadUser}
-          orders={{ live, now, loadOrders }}
+          orders={orders}
         />
       ),
     )
@@ -254,7 +255,7 @@ export default function App() {
   if (isBrowse) {
     return plain(id ? <Restaurant key={id} restaurantId={id} {...forCart} /> : <Restaurants {...forCart} />, false)
   }
-  if (section === 'orders') return plain(<OrdersPage now={now} />)
+  if (section === 'orders') return plain(<OrdersPage live={live} />)
   if (section === 'keys') return plain(<Keys />)
   if (section === 'admin') return plain(<Admin />)
   const forRules = { choices, user, loadUser, loadCart }

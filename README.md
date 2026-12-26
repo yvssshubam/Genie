@@ -42,6 +42,7 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Your order on one page: plus and minus, more from the same restaurant, delivery time, and one button with the exact price | working on a local computer |
 | Adding, removing and swapping dishes, with safety checks | working through the MCP tools, also on the live site |
 | Order preview, approval page with "Order placed", order page with status and Cancel | working, also on the live site |
+| Live order updates: when an order is accepted, being prepared, out for delivery, delivered or cancelled, a line with the dish appears in the chat by itself, also in Hinglish. The order page follows the same stream | working on a local computer, tested in Chrome at phone and laptop size with a hidden tab, a reload and a lost connection |
 | Exactly one order per preview, and only after a person's yes | working in code and tests, also with 50 requests at once |
 | MCP server at `/mcp`: eight tools, and a token for each person | working, also on the live site |
 | Personal key page, for Claude, Cursor and other AI apps | working, also on the live site |
@@ -136,6 +137,15 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 10. The order and the message "Order placed" are saved together, so the message appears exactly once.
 
 The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent. An AI that is busy, or silent twice in a row, rests for a minute.
+
+## Live order updates
+
+- The page opens one stream, `GET /api/orders/live` (server-sent events), only while an order is on its way and the tab is visible. Inside it, the server checks the database every 3 seconds with one query, and sends something only when a status changed. No database connection is held in between.
+- Vercel's free plan ends a connection after 5 minutes. So the server ends each stream after 4, and the page connects again at once. The first event always has the status of now.
+- If the stream breaks, or says nothing for 25 seconds, the page asks `GET /api/orders/updates` every 10 seconds and tries the stream again after a minute. It shows no error for that.
+- Our own code writes the lines, not an AI. They are worked out from the times of the order and not saved as chat messages, because a typed yes counts only for the last message of the chat. The page never shows the same status of an order twice.
+- The person comes from the login, and it is checked again every 3 seconds. Nothing in the request can choose another person or order.
+- With the speaker on, the browser's own voice reads a new status, but never while Genie speaks or answers, or while the microphone is on.
 
 ## Voice
 

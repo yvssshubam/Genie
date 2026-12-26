@@ -1,5 +1,6 @@
 """Placing an order, its status, and cancelling it."""
 
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -159,10 +160,14 @@ def require_order(db: Session, user_id: UUID, order_id: str, lock: bool = False)
 
 
 def status_of(db: Session, order: Order) -> str:
+    # The database's clock, for both times. Two servers may not agree on the time.
+    return status_at(order, db.scalar(select(func.now())))
+
+
+def status_at(order: Order, now: datetime) -> str:
     if order.cancelled_at:
         return "CANCELLED"
-    # The database's clock, for both times. Two servers may not agree on the time.
-    since = db.scalar(select(func.now())) - order.placed_at
+    since = now - order.placed_at
     return status_after(since.total_seconds() / 60, order.prep_minutes, order.eta_minutes)
 
 

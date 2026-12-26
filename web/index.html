@@ -37,7 +37,7 @@
         document.documentElement.dataset.start = isClosed ? 'closed' : isMenu ? 'table' : 'plain'
 
         const paths = ['/api/me', '/api/choices']
-        if (wasLoggedIn) paths.push('/api/cart', '/api/orders')
+        if (wasLoggedIn) paths.push('/api/cart', '/api/orders/updates')
         if (wasLoggedIn && isMenu) paths.push('/api/menu', '/api/chat')
         window.early = {}
         for (const path of paths) {

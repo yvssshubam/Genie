@@ -46,7 +46,7 @@ browser.headers["Origin"] = "http://localhost:5173"
 browser.post("/api/signup", json={"email": sys.argv[1], "password": "a long password 1"})
 rules = {"name": "Asha", "diet": "veg", "city": "Bengaluru"}
 browser.post("/api/profile/setup", json=rules)
-paths = ["/api/choices", "/api/me", "/api/menu", "/api/chat", "/api/cart", "/api/orders"]
+paths = ["/api/choices", "/api/me", "/api/menu", "/api/chat", "/api/cart", "/api/orders/updates"]
 answers = [browser.get(path).status_code for path in paths]
 slow = [name for name in ("pydantic_ai", "google.genai", "groq") if name in sys.modules]
 print(json.dumps([answers, slow]))

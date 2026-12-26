@@ -26,6 +26,8 @@ export function speak(text, language) {
   waiting.forEach((utterance) => voices.speak(utterance))
 }
 
+export const isSpeaking = () => canSpeak && (voices.speaking || voices.pending)
+
 export function stopSpeaking() {
   waiting = []
   if (canSpeak) voices.cancel()

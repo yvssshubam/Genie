@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { callServer } from '../api.js'
+import { logOf } from '../chat/chatLog.js'
 import { NO_AI_WORDS, pageFromChat } from '../chat/pageFromChat.js'
 import { goTo } from '../navigation.js'
 import { minutesLeft } from '../orderStatus.js'
+import { newerOf, newsOf } from '../orderUpdates.js'
 import { CUISINE_DISH, dishPicture } from '../pieces/dishPicture.js'
 import OpenMenu from '../pieces/OpenMenu.jsx'
 import { followFinger, turnPage } from '../pieces/pageTurn.js'
@@ -15,7 +17,7 @@ import { useIsWide } from '../useIsWide.js'
 import { useVoice } from '../useVoice.js'
 import { answerAloud } from '../voice/answerAloud.js'
 import { nextStep } from '../voice/nextStep.js'
-import { readAloud, stopReading, wakePlayer } from '../voice/startSpeaking.js'
+import { isReading, readAloud, stopReading, wakePlayer } from '../voice/startSpeaking.js'
 import { useSpeaker } from '../voice/useSpeaker.js'
 import { afterAnswer } from './afterAnswer.js'
 import { checkoutPages } from './CheckoutPages.jsx'
@@ -52,6 +54,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const [isLogOpen, setIsLogOpen] = useState(false)
   const [afterNewChat, setAfterNewChat] = useState(null) // what the first page says after "New chat"
   const [lastOrder, setLastOrder] = useState(null) // the order on the status page
+  const [closedNews, setClosedNews] = useState([]) // ids of the status lines that were closed
   const isWide = useIsWide()
 
   const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer, onStart: beforeSending, onCart: loadAgain })
@@ -80,7 +83,8 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const cuisine = section === 'cuisine' ? first.cuisines.find((name) => cuisinePath(name) === path) : ''
   const isCart = section === 'cart'
   const isStatus = section === 'orders'
-  const shownOrder = lastOrder?.order_id === id ? lastOrder : null
+  const shownOrder = lastOrder?.order_id === id ? newerOf(lastOrder, orders.all) : null
+  const news = newsOf(orders.lines, closedNews) // the status of an order, which comes by itself
 
   // Shows another page, and turns the paper when the page looks different.
   function move(newPath, change, { direction = 'next', looksTheSame = false } = {}) {
@@ -154,6 +158,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       forgetHeard()
       const show = () => {
         twiggy.setPage(newChat)
+        orders.clearLines()
         setAfterNewChat(line.filter(Boolean).join(' '))
         setAnswerPath(null)
       }
@@ -369,9 +374,10 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     },
   })
 
-  // Each new message and each button stops the voice.
+  // Each new message and each button stops the voice, and closes the status line: it was seen.
   function beforeSending() {
     stopReading()
+    closeNews()
     if (speaker.isOn) wakePlayer()
   }
 
@@ -382,6 +388,22 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     readAloud(toRead(newAnswer))
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [newAnswer])
+
+  // The status of an order is never as important as Genie's words or the person's. When it can't be
+  // read now, it stays silent: it is on the screen. Only the browser's own voice reads it.
+  function readStatus(lines) {
+    if (!speaker.isOn || !isFree || isReading() || voice.isListening || voice.isWriting || heard) return
+    const text = lines.filter((line) => line.isChange).map((line) => line.text).join('\n')
+    if (text) readAloud({ text, language: chat.language })
+  }
+
+  const linesSeen = useRef(orders.lines.length)
+  useEffect(() => {
+    const isNew = orders.lines.length > linesSeen.current
+    if (isNew) readStatus(orders.lines.slice(linesSeen.current))
+    linesSeen.current = orders.lines.length
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders.lines])
 
   function toggleMic() {
     stopReading() // or the microphone hears our own voice
@@ -545,6 +567,10 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     twiggy.say(text, how)
   }
 
+  function closeNews() {
+    setClosedNews(orders.lines.map((line) => line.id))
+  }
+
   function close() {
     if (asking) setAsking(null)
     else setClosed(lastId)
@@ -600,16 +626,17 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         onSpeaker={speaker.toggle && toggleSpeaker}
         onSend={send}
         onClose={close}
-        onShowLog={chat.messages.length > 0 ? () => setIsLogOpen(true) : undefined}
+        onShowLog={chat.messages.length + orders.lines.length > 0 ? () => setIsLogOpen(true) : undefined}
         toSave={chat.allergy_question.length > 0 && {
           line: lines.save(inWords(chat.allergy_question)),
           onSave: () => answerAllergy('save'),
           onOnlyHere: () => answerAllergy('this_chat'),
         }}
         onNewChat={chat.messages.length > 0 ? startNewChat : undefined}
+        orderNews={news.length > 0 ? { lines: news, onClose: closeNews } : undefined}
         isBusy={!isFree}
       />
-      {isLogOpen && <ChatLog messages={logOf(chat)} onClose={() => setIsLogOpen(false)} />}
+      {isLogOpen && <ChatLog messages={logOf(chat, orders.lines)} onClose={() => setIsLogOpen(false)} />}
     </>
   )
 }
@@ -622,9 +649,4 @@ function lineFor(order, name, lines) {
 
 function placeInWords({ address_text, city }) {
   return address_text ? `${address_text}, ${city}` : city
-}
-
-function logOf({ messages }) {
-  const warning = { id: 'warning', text: 'Please don’t share personal details in the chat.' }
-  return [warning, ...messages.map(({ id, role, text, steps }) => ({ id, isUser: role === 'user', text, steps }))]
 }

@@ -27,13 +27,14 @@ const NO_STEPS = []
 // onShowLog     opens "Our chat so far". Leave it out while there is nothing to read
 // toSave        { line, onSave, onOnlyHere }: an allergy that the person said. It stays on every page until a tap
 // onNewChat     starts a new chat. Leave it out while there is nothing to clear
+// orderNews     { lines: [{ id, text }], onClose }: the newest status of an order, until the person closes it or goes on
 // isBusy        an answer is coming: these small buttons wait
 // cart          { count, total } or null. No cart button when it is empty
 export default function TalkBox({
   line, question, said, choices = [], suggestions = [], wishes = [], placeholder, isSlim, hasNews,
   steps = NO_STEPS, isWorking,
   isListening, isWriting, isBrowserMic, voiceLine, words, onWords, onMic, isSpeakerOn, onSpeaker, onSend, onClose, onShowLog, cart, onCart,
-  toSave, onNewChat, isBusy,
+  toSave, onNewChat, orderNews, isBusy,
 }) {
   const isLong = line.length > 120
   const isGrown = Boolean(question) || isLong
@@ -66,6 +67,16 @@ export default function TalkBox({
       <section className={classes} aria-label="Talk to Twiggy">
         {cart && <CartButton place="on-talk" {...cart} onClick={onCart} />}
         <div className="talk-box">
+          {orderNews && (
+            <div className="talk-news">
+              <div role="status">
+                {orderNews.lines.map((one) => <p key={one.id}>{one.text}</p>)}
+              </div>
+              <button type="button" onClick={orderNews.onClose} aria-label="Hide the order status">
+                <Icon name="close" size={17} />
+              </button>
+            </div>
+          )}
           {isGrown ? (
             <>
               {said && <p className="talk-said">{said}</p>}
