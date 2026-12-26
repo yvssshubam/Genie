@@ -27,8 +27,10 @@ from app.genie.guard import (
 )
 from app.genie.lines import done_line
 from app.genie.my_order import answer_about_order
+from app.genie.past_orders import LOOKED, find_for_them, find_past_order
 from app.genie.shortcuts import read_shortcut
 from app.genie.waiter import (
+    KEEP_IT,
     add_choices,
     opening_choices,
     run_choice,
@@ -63,6 +65,12 @@ from app.policy.food_rules import ALLERGENS, allergens_in
 from app.policy.hinglish import read_language
 from app.policy.hinglish_rules import says_no_in_hinglish, what_do_means_is_open
 from app.policy.in_hinglish import say_in
+from app.policy.past_words import (
+    agrees_to_add,
+    asks_for_past_order,
+    asks_what_to_eat,
+    speaks_of_past_orders,
+)
 from app.policy.scope import ONLY_FOOD, read_scope
 from app.policy.wish_tags import WishName, wish_tags, without_wish
 from app.services import cart
@@ -91,6 +99,7 @@ NO_FOOD = "(something that is not about food)"  # what the AI reads later in pla
 # How a message was made. "tapped": a shortcut on the page. "spoken": with the microphone.
 How = Literal["typed", "tapped", "spoken"]
 NONE_OF_THESE = "None of these"
+CLEAR_AND_ADD = "Clear it and add this"
 TAP_TO_ORDER = "To place the order, please tap the button. I don't take a spoken yes for that."
 
 
@@ -255,6 +264,9 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
     if choice and choice.how == "quantity":
         change_quantity(turn, choice.dish_id, choice.quantity)
         return turn
+    if choice and choice.how == "add":
+        add_dish(turn, choice)
+        return turn
     if choice and choice.how == "keep":
         turn.answered = True
         turn.notes.append("OK, your cart stays as it is.")
@@ -269,6 +281,8 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         with transaction() as db:
             words = answer_about_order(db, user_id, wish)
         save_answer(turn, " ".join(part for part in (turn.aside, words) if part), [])
+        return turn
+    if choice is None and answer_from_orders(turn):
         return turn
     if choice is None and is_slowed_down(user_id, text):
         return answer_and_change_nothing(user_id, conversation_id, whole, old, on_screen, ONLY_FOOD)
@@ -374,7 +388,7 @@ def read_choice(state: ChatState, text: str) -> Choice | None:
     """A tapped button sends its own words, so typing them does the same."""
     words = plain_words(text)
     for choice in state.choices:
-        if plain_words(choice.label) == words:
+        if plain_words(choice.label) == words or choice.how == "add" and agrees_to_add(text):
             return choice
     if state.asked is not None and (means_anything(text) or lets_us_choose(text)):
         return Choice(label=text, how="anything", search=state.asked)
@@ -386,11 +400,52 @@ def answer_choice(db: Session, turn: Turn, choice: Choice) -> None:
     turn.answered = True
     profile = require_profile(db, turn.user_id)
     find, turn.used_default_budget = run_choice(db, profile, turn.memory, turn.budget, choice)
+    steps = [done_line("search_restaurants", find.answer)] if find.answer else []
+    save_find(db, turn, find, steps)
+
+
+def save_find(db: Session, turn: Turn, find: Find, steps: list[str]) -> None:
     turn.finds.append(find)
     words = with_question(turn, closing_words(turn))
     save_state(db, require_chat(db, turn.user_id, turn.conversation_id), turn.memory)
-    steps = [done_line("search_restaurants", find.answer)] if find.answer else []
     add_our_words(db, turn.conversation_id, turn.memory.language, words, steps)
+
+
+def answer_from_orders(turn: Turn) -> bool:
+    """ "My usual", "the same as last time" and "what should I eat?". False: something else."""
+    wish = asks_for_past_order(turn.text)
+    if wish is None and not asks_what_to_eat(turn.text):
+        return False
+    turn.answered = True
+    with transaction() as db:
+        who = db, require_profile(db, turn.user_id), turn.memory, turn.budget
+        if wish:
+            find = find_past_order(*who, wish)
+        else:
+            find, used_budget = find_for_them(*who, turn.text)
+            turn.used_default_budget = used_budget and turn.memory.budget is None
+        save_find(db, turn, find, [LOOKED])
+    return True
+
+
+def add_dish(turn: Turn, choice: Choice) -> None:
+    """The yes to "Shall I add it to your cart?". It orders nothing: the order is shown, and its
+    own question comes. Another restaurant's food goes only after a yes to exactly that."""
+    turn.answered = True
+    number = turn.quantity or choice.quantity
+    try:
+        with transaction() as db:
+            now = cart.add_to_cart(
+                db, turn.user_id, choice.dish_id, number, replace_cart=choice.replace_cart
+            )
+    except AppError as error:
+        if error.code == "CART_RESTAURANT_CONFLICT":
+            yes = choice.model_copy(update={"label": CLEAR_AND_ADD, "replace_cart": True})
+            turn.memory.choices = [yes, KEEP_IT]
+        save_answer(turn, error.message, [])
+        return
+    turn.memory.last_changed, turn.memory.pending_quantity = choice.dish_id, None
+    show_order(turn, [done_line("add_to_cart", now.model_dump())])
 
 
 def make_it(turn: Turn, items: list[CartLine], quantity: int) -> None:
@@ -577,6 +632,11 @@ def write_note(turn: Turn, cart_now: CartAnswer, order: tuple[Order, str] | None
         lines.append(f"They want {turn.quantity} of the next dish they choose.")
     if cart_now.avoid_allergens:
         lines.append(f"Allergies said in chat: {', '.join(cart_now.avoid_allergens)}")
+    if speaks_of_past_orders(turn.text):
+        lines.append(
+            "You can't see their earlier orders. Never name one, and never say what they usually "
+            'have. For their usual, ask them to write only "my usual".'
+        )
     if turn.budget:
         lines.append(f"Budget for one order: ₹{turn.budget}")
     if turn.explained:

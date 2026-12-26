@@ -34,6 +34,7 @@ class Find:
     kept_to_budget: bool = False  # the budget was used as a price limit
     swap: Swap | None = None  # the dishes are offered in the place of one in the cart
     old: CartLine | None = None  # that dish
+    from_orders: bool = False  # chosen from their past orders: `words` say why, not each dish
     answer: dict | None = None  # of the search tool
     choices: list[Choice] = field(default_factory=list)
 

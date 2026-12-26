@@ -59,6 +59,45 @@ SENTENCES = {
     "1 more version is on the menu.": "Menu mein 1 aur version hai.",
     "{n} more versions are on the menu.": "Menu mein {n} aur version hain.",
     "Only desserts match.": "Sirf desserts milte hain.",
+    # Past orders
+    "Your usual is {name} from {place}, ₹{n}.": "Aapka usual hai {name}, {place} se, ₹{n}.",
+    "Last time you had {name} from {place}.": "Pichli baar aapne {name}, {place} se mangaya tha.",
+    "Today it costs ₹{n}.": "Aaj iska price ₹{n} hai.",
+    "Today one costs ₹{n}.": "Aaj ek ka price ₹{n} hai.",
+    "These are your usuals:": "Yeh aapke usual hain:",
+    "Last time you had these:": "Pichli baar aapne yeh mangaya tha:",
+    "Your usual is {name}.": "Aapka usual hai {name}.",
+    "Last time you had {name}.": "Pichli baar aapne {name} mangaya tha.",
+    "You had {name} in {place}, and you are in {city} now.": (
+        "{name} aapne {place} mein mangaya tha, aur ab aap {city} mein hain."
+    ),
+    "{name} is not on the menu any more.": "{name} ab menu mein nahi hai.",
+    "{place} is closed right now.": "{place} abhi band hai.",
+    "{name} from {place} is not available right now.": "{place} ka {name} abhi available nahi hai.",
+    "You could have this one instead:": "Iski jagah yeh le sakte hain:",
+    "You could have this one instead, from a different restaurant:": (
+        "Iski jagah yeh le sakte hain, doosre restaurant se:"
+    ),
+    "You have no delivered orders yet, so I don't know your usual.": (
+        "Aapka abhi tak koi order deliver nahi hua, isliye mujhe aapka usual nahi pata."
+    ),
+    "You have no delivered orders yet, so I can't repeat the last one.": (
+        "Aapka abhi tak koi order deliver nahi hua, isliye pichla order phir se nahi ho sakta."
+    ),
+    "You might like these.": "Yeh aapko pasand aa sakte hain.",
+    "You might like this one.": "Yeh aapko pasand aa sakta hai.",
+    "{words}, the best rated that fit your food rules.": (
+        "{words}, sabse achhi rating wali dishes jo aapke food rules ke hisaab se hain."
+    ),
+    "{words}, based on your last order and top ratings.": (
+        "{words}, aapke pichle order aur achhi rating ke hisaab se."
+    ),
+    "{words}, based on your orders and top ratings.": (
+        "{words}, aapke orders aur achhi rating ke hisaab se."
+    ),
+    "{words}, based on your {names} order.": "{words}, aapke {names} order ke hisaab se.",
+    "{words}, based on your {names} orders.": "{words}, aapke {names} orders ke hisaab se.",
+    "Looked at your past orders": "Aapke pichle orders dekhe",
     "This one takes longer: {names}.": "Ismein zyada time lagega: {names}.",
     "These take longer: {names}.": "Inmein zyada time lagega: {names}.",
     # The reason beside a dish
@@ -459,6 +498,11 @@ PHRASES = {
     "at exactly your limit": "bilkul aapki limit jitni",
     "₹{n} under your limit": "aapki limit se ₹{n} kam",
     "within your {n} minutes": "aapke {n} minute ke andar",
+    "for breakfast": "nashte ke liye",
+    "for lunch": "lunch ke liye",
+    "for this evening": "aaj shaam ke liye",
+    "for dinner": "dinner ke liye",
+    "for tonight": "aaj raat ke liye",
     "a restaurant rating of {n} or above": "restaurant ki rating {n} ya zyada",
     "delivery within {n} minutes": "{n} minute mein delivery",
     "a price of ₹{n} or less": "₹{n} ya kam price",

@@ -35,6 +35,13 @@ SAID_BY_THE_PAGE = re.compile(
     r"Which ones? would you like\?|Would you like one of these\?|Or choose one of these:"
     r"|Kaunsi chahiye\?|Kaun kaunsi chahiye\?|Inmein se koi chahiye\?|Ya inmein se chuniye:"
 )
+# Only here the page asks it too: the same words as in pageFromChat.js
+HAS_TO_ASK = re.compile(
+    r"has more than one version|not sure which one you mean:|the closest:$"
+    r"|ek se zyada version hain|kaunsi chahte hain:|Sabse kareeb yeh hain?:$"
+    r"|These are your usuals:$|Last time you had these:$"
+    r"|Yeh aapke usual hain:$|Pichli baar aapne yeh mangaya tha:$"
+)
 SAID_BY_THE_CHECKOUT = re.compile(
     r"Here is your order\.|Shall I order .+? for (?:exactly )?₹\d+\?|Your order is .+? for ₹\d+\."
     r"|Please type it in the box below\.|Yeh raha aapka order\."
@@ -113,7 +120,11 @@ def lines_of(page: ChatPage, order: PreviewPage | None) -> list[str]:
         if not DONE_LINE.match(line) and not ABOUT_SAVING.search(line)
     )
     if first_dish is not None:
-        return [before.removesuffix(":"), *dish_lines(page), *saving]
+        asked = [line for line in lines if SAID_BY_THE_PAGE.fullmatch(line)][-1:]
+        heading = before.removesuffix(":")
+        if asked and HAS_TO_ASK.search(before):
+            heading = f"{heading}. {asked[0]}"
+        return [heading, *dish_lines(page), *saving]
     if any(label not in OTHERS for label in page.choices):
         return [*split_question(before), *saving]
     return [before, *saving]

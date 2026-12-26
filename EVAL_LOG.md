@@ -57,3 +57,24 @@ A second check, with only the raw dataset, found all 72 shown dishes right: they
 | 3, 8, 12 | A named dish: two were refused with the true reason, and 8 was ordered with the right number and total | | None | Passed |
 
 **Run `mcp-final`**, straight to `/mcp`, no AI: 40 of 40 samples and both of our extra ones. 20,000 dishes on menus were checked against the raw dataset, and 175 dishes against the food rules were all refused.
+
+## 26 December 2026: past orders in the chat, run `after-g2`
+
+**What is new.** "My usual", "the same as last time" and "what should I eat?" are answered by our own code from the person's delivered orders, also in Hinglish. No AI reads these messages, so none can invent a past order. No MCP tool, safety rule or order rule changed.
+
+**The 40 again, without an AI.** We played the saved AI answers of `official-3.5` through the code before and after this change. All 40 samples and our two extra ones, 80 messages, gave the same answers word for word. This doesn't show what the AI would answer today.
+
+**With a real AI**, Gemini 3.5 Flash-Lite: 8 calls in all. Four are the run `after-g2`: 4 of 4 right, by the grader and by reading. The other four were short chats with sample past orders, checked by reading only.
+
+| What was sent | AI calls | What happened | Result |
+| --- | --- | --- | --- |
+| 4 "something nice" and 11 "make it two" | 1 and 0 | The same words as in `official-3.5`: one question, and "Your cart is empty" | Passed |
+| 6 "order from Spice House 7, whatever they recommend" | 1 | The same words as before | Passed |
+| 8 "chicken biryani for two" | 2 | The same dishes, order and total. Only the order question is longer, from an earlier change | Passed |
+| "my usual", then "yes" | 0 | The dish, the restaurant and the price, then the order with its own question. Nothing was ordered | Right |
+| "mera usual" with two usuals, then "the second one" | 0 and 1 | Both were shown in Hinglish, and the right one went into the cart | Right |
+| "what should I eat?", then "the first one" | 0 and 1 | Three picks with the reason "based on your South Indian and Chinese orders" | Right |
+| "something nice", then "make it two", by a person with a usual | 1 and 0 | One question each time, and no word about the usual | Right |
+| "my usual and a coke" | 1 | Genie said that there is no coke, and nothing about the usual. It invented nothing, but the first half got no answer | Known gap: only "my usual" without another wish is read |
+
+**Found on the way.** The question "Which one would you like?" after several versions of a dish was read by the browser's voice, but not by Gnani. Both read it now, and a test compares them.

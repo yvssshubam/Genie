@@ -28,6 +28,12 @@ PARTS = [
 ]
 
 
+def moment_in(words: str, now: datetime) -> datetime:
+    """A moment of today in the part that starts with these words, such as "For dinner"."""
+    [starts] = [part.starts for part in PARTS if part.words == words]
+    return datetime.combine(now.astimezone(INDIA).date(), starts, INDIA)
+
+
 def part_of_day(moment: datetime) -> PartOfDay:
     clock = moment.astimezone(INDIA).time()
     started = [part for part in PARTS if part.starts <= clock]

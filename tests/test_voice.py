@@ -86,6 +86,13 @@ def test_an_answer_about_the_same_dishes_does_not_read_them_again(server, play):
     assert aloud(chat) == "Spice goes from 0 to 5."
 
 
+def test_the_question_which_version_is_read_by_both_voices(server, play):
+    chat = open_chat(server, address_text=HOME)
+    ask(chat, play, "one rava upma from Chaat Hub 1", [("add_to_cart", {"dish_id": "D0003"})])
+    first = "Chaat Hub 1 has more than one version. Which one would you like?"
+    assert aloud(chat).split("\n")[0] == first
+
+
 def test_a_question_is_read(server, play):
     chat = open_chat(server, address_text=HOME)
     ask(chat, play, "I'm hungry", look())

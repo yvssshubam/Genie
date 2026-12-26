@@ -412,7 +412,7 @@ def words_for_dishes(memory: ChatState, find: Find) -> tuple[list[str], str]:
         return words_for_nothing(memory, find)
 
     # The first pick is the best of all, unless some dishes were left out before it.
-    wishes = {} if find.old else find.search
+    wishes = {} if find.old or find.from_orders else find.search
     if any(words in (answer["picks_note"] or "") for words in TAKES_LONGER):
         # Not all are among the fastest. The note below them says which ones take longer.
         wishes = {name: value for name, value in wishes.items() if name != "prefer"}

@@ -39,13 +39,15 @@ class Choice(BaseModel):
     # more: the last search again, without the dishes shown so far. ask: asks what they like.
     # quantity: `quantity` of `dish_id`, which is in the cart. swap: dishes for `swap`.
     # keep: the cart stays as it is. allergy: the answer to "which of these?".
-    how: Literal["search", "anything", "more", "ask", "quantity", "swap", "keep", "allergy"] = (
-        "search"
-    )
+    # add: the yes to "Shall I add it to your cart?", for `quantity` of `dish_id`.
+    how: Literal[
+        "search", "anything", "more", "ask", "quantity", "swap", "keep", "allergy", "add"
+    ] = "search"
     search: dict = {}  # inputs of search_restaurants
     dish_id: str = ""
     quantity: int = 0  # with "search": of the dish they pick after it
     swap: Swap | None = None
+    replace_cart: bool = False  # with "add": the other restaurant's food goes, as we asked
 
 
 class ChatState(BaseModel):

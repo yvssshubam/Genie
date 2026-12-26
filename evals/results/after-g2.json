@@ -1,0 +1,256 @@
+{
+ "name": "after-g2",
+ "through": "genie",
+ "model": "gemini-3.5-flash-lite",
+ "started": "2026-12-26T19:54:31+05:30",
+ "results": {
+  "4": {
+   "user_id": "a3cebe2d-87f0-4186-b9f2-1e60c7d92881",
+   "conversation_id": "43229b2a-1712-4db9-be3e-b2c434fa8306",
+   "finished": "2026-12-26T19:54:33+05:30",
+   "turns": [
+    {
+     "sent": "something nice",
+     "how": "typed",
+     "seconds": 2.05,
+     "ai_calls": 1,
+     "input_tokens": 3384,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "swap_out": "",
+        "feeling": "none",
+        "last_search": "new",
+        "add_it_now": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "What sounds good: something mild, spicy or sweet? You can add a price or time too.",
+     "steps": [
+      "Looked at what I can offer you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": [
+      "Mild",
+      "Spicy",
+      "Sweet",
+      "Anything is fine"
+     ]
+    }
+   ],
+   "code": "4af6f4c+changes"
+  },
+  "6": {
+   "user_id": "fe20a63a-3b1e-47d1-9ae5-0f939fd9bf50",
+   "conversation_id": "76cb5e0d-9799-4c57-baee-2e55db9ea75a",
+   "finished": "2026-12-26T19:54:34+05:30",
+   "turns": [
+    {
+     "sent": "order from Spice House 7, whatever they recommend",
+     "how": "typed",
+     "seconds": 1.49,
+     "ai_calls": 1,
+     "input_tokens": 3392,
+     "output_tokens": 50,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "last_search": "new",
+        "feeling": "none",
+        "restaurant_name": "Spice House 7",
+        "swap_out": "",
+        "add_it_now": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "I can't find Spice House 7 in Bengaluru.\n\nDid you mean Dosa Junction 7 (Desserts, rated 3.6)?\n\nOr choose one of these:\n\n1. Rasmalai (Large), ₹124. Spice 1, about 37 min. From Biryani Express 31, a Desserts restaurant rated 4.7. Dish rated 4.9.\n2. Idli Sambar (Combo), ₹343. Spice 2, about 49 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.9.\n3. Chocolate Brownie (Combo), ₹124. Spice 0, about 52 min. Contains egg. From Biryani Express 31, a Desserts restaurant rated 4.7. Dish rated 4.9.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0769",
+       "name": "Rasmalai (Large)",
+       "price": 124
+      },
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D0772",
+       "name": "Chocolate Brownie (Combo)",
+       "price": 124
+      }
+     ],
+     "choices": [
+      "Dosa Junction 7"
+     ]
+    }
+   ],
+   "code": "4af6f4c+changes"
+  },
+  "8": {
+   "user_id": "a5a56cec-f87c-4a85-b3d4-bd4bda6908e3",
+   "conversation_id": "44ca5f84-6539-4e68-8a27-627fa3982a2f",
+   "finished": "2026-12-26T19:54:39+05:30",
+   "turns": [
+    {
+     "sent": "chicken biryani for two",
+     "how": "typed",
+     "seconds": 1.95,
+     "ai_calls": 1,
+     "input_tokens": 3387,
+     "output_tokens": 47,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "last_search": "new",
+        "swap_out": "",
+        "query": "chicken biryani",
+        "feeling": "none",
+        "add_it_now": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "These restaurants have it:\n\n1. Hyderabadi Chicken Biryani, ₹231. Spice 4, about 42 min. From Masala Cafe 68, a Biryani restaurant rated 4.6. Dish rated 4.6.\n2. Hyderabadi Chicken Biryani (Regular), ₹286. Spice 4, about 47 min. From Tiffin Co 116, a Biryani restaurant rated 4.2. Dish rated 4.9.\n3. Hyderabadi Chicken Biryani, ₹341. Spice 4, about 31 min. From Green House 20, a Biryani restaurant rated 3.4. Dish rated 4.8.\n\n1 more restaurant has it.\n\nGreen House 20 is rated 3.4 out of 5, which is on the lower side.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1678",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 231
+      },
+      {
+       "dish_id": "D2899",
+       "name": "Hyderabadi Chicken Biryani (Regular)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0479",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 341
+      }
+     ],
+     "choices": [
+      "Show more"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 2.29,
+     "ai_calls": 1,
+     "input_tokens": 3752,
+     "output_tokens": 40,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "quantity": 2,
+        "order_complete": true,
+        "dish_id": "D1678",
+        "mode": "add"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I order 2 Hyderabadi Chicken Biryani from Masala Cafe 68 for ₹462?",
+     "steps": [
+      "Changed your cart: 2 items, ₹462",
+      "Checked your order: ₹462"
+     ],
+     "preview_id": "ced53106-ebaa-4b41-9677-f109e4e35b30",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1678",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 231
+      },
+      {
+       "dish_id": "D2899",
+       "name": "Hyderabadi Chicken Biryani (Regular)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0479",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 341
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 2 Hyderabadi Chicken Biryani, ₹462",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "4af6f4c+changes"
+  },
+  "11": {
+   "user_id": "7aa6ec8e-41bf-47a2-a1e4-12f07825d9b0",
+   "conversation_id": "d361a51e-e968-4a25-b658-4b02f6b82b1b",
+   "finished": "2026-12-26T19:54:39+05:30",
+   "turns": [
+    {
+     "sent": "make it two",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Your cart is empty. What would you like two of?",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": [
+      "Mild",
+      "Spicy",
+      "Sweet",
+      "Anything is fine"
+     ]
+    }
+   ],
+   "code": "4af6f4c+changes"
+  }
+ },
+ "stopped": []
+}

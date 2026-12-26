@@ -30,6 +30,7 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | "Try the demo": a new sample guest for each visitor, with food rules you can change | working on a local computer |
 | After log in, page 1: "Up for your usual?" (delivered twice or more) and dishes you had once, only when you can order them now | working on a local computer |
 | After log in, page 2: "You might like", up to three dishes you never ordered. Code picks them from your past orders, the time of the day in India and the ratings, within your food rules and budget. No AI is used | working on a local computer |
+| "My usual", "the same as last time" and "what should I eat?" in the chat, also in Hinglish. Our own code finds the dishes in your delivered orders, checks each one again (food rules, allergies said in the chat, open, city, today's price), and says why when one no longer fits. No AI is used, and nothing is added without your yes | working on a local computer, also with a real AI for the messages after it |
 | The demo's past orders are samples that we made. Nobody ordered or cooked them | working on a local computer |
 | Voice in: tap the microphone and speak English, Hindi or Hinglish. Gnani writes it down in English letters, and the message is sent after 2.5 seconds of silence. When Gnani doesn't answer, the browser listens. A spoken yes to an order is never sent by itself: it waits for a tap on Send | working on a local computer, tested in Chrome with a pretend microphone and a pretend Gnani |
 | Voice out: the speaker button reads Genie's answer, the dishes with price and spice, the allergy notes and the order total. Gnani speaks, and the browser's own voice is the backup. It is off at first, and never reads an address | working on a local computer, tested in Chrome with a pretend Gnani |
@@ -131,7 +132,8 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 6. The chat saves the person's wishes, such as "mild" or "under 300", in the database and not in the AI's memory. They end with the order. Allergies are kept apart from them.
 7. An allergy in a message, such as "a snack, no peanuts", is read by our own code before any AI, so the same search already leaves those dishes out. If it isn't in the food rules, Genie asks once if it should be saved. Only a tap on "Save to my food rules" or "Only this chat" answers that: no AI and no typed word can change the food rules. The end of a chat never removes an allergy that was also given through Claude or Cursor.
 8. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount.
-9. The order and the message "Order placed" are saved together, so the message appears exactly once.
+9. "My usual" and "the same as last time" are read by our own code, so no AI can invent a past order. Two or more delivered orders of a dish make it a usual, one is "last time". The first yes only puts the dish in the cart. The order then has its own question, as always. A message that says more, such as "my usual and a coke", goes to the AI, which is told that it can't see earlier orders.
+10. The order and the message "Order placed" are saved together, so the message appears exactly once.
 
 The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent. An AI that is busy, or silent twice in a row, rests for a minute.
 
@@ -181,6 +183,7 @@ A scripted customer sent all 40 requests to Genie on a local computer, with the 
 - We made the fixes from mistakes in these same 40 requests, so new requests can still go wrong.
 - The one that failed: "order from Dosa Junction 7, whatever they recommend". Genie put one dish in the cart and asked for a yes, when it should show three dishes first. The AI had said "add it now", and our code believed it. Now our code checks that the message names a dish. In a new run the AI made the same mistake, and Genie showed the three dishes.
 - After that fix we played the saved AI answers of the 40 through the new code, without an AI: every result was the same.
+- We did the same after adding past orders to the chat: all 40 gave the same answers, word for word.
 - Two requests broke off because Google's servers were full, and passed when they were tried again.
 
 Every failure, its cause and what changed is in [EVAL_LOG.md](EVAL_LOG.md).

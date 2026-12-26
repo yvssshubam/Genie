@@ -12,7 +12,7 @@ const SAID_BY_THE_PAGE =
   /^(Which ones? would you like\?|Would you like one of these\?|Or choose one of these:|Kaunsi chahiye\?|Kaun kaunsi chahiye\?|Inmein se koi chahiye\?|Ya inmein se chuniye:)$/
 // Only here the page asks it too: they named a dish, and more than one fits or theirs isn't there.
 const HAS_TO_ASK =
-  /has more than one version|not sure which one you mean:|the closest:$|ek se zyada version hain|kaunsi chahte hain:|Sabse kareeb yeh hain?:$/
+  /has more than one version|not sure which one you mean:|the closest:$|ek se zyada version hain|kaunsi chahte hain:|Sabse kareeb yeh hain?:$|These are your usuals:$|Last time you had these:$|Yeh aapke usual hain:$|Pichli baar aapne yeh mangaya tha:$/
 // The last two are how chats from before 27 December have it.
 const SAID_BY_THE_CHECKOUT =
   /Here is your order\.|Shall I order .+? for (exactly )?₹\d+\?|Your order is .+? for ₹\d+\.|Please type it in the box below\.|Yeh raha aapka order\.|Kya main .+? ₹\d+ mein order kar doon\?|Aapka order hai .+? ₹\d+ mein\.|Neeche wale box mein likhiye\.|Shall I place it for (exactly )?₹\d+\?|(Poore )?₹\d+ mein order kar doon\?/g

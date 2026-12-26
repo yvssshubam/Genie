@@ -2,9 +2,10 @@
 
 The counting rule: orders per restaurant and dish, and all sizes of a dish count together. Only
 delivered orders count. One order is "last time", two or more are "your usual". Every dish is
-checked again, and nothing is added without a tap.
+checked again, and nothing is added without a yes.
 """
 
+from dataclasses import dataclass, field
 from typing import Literal
 
 from pydantic import BaseModel
@@ -19,10 +20,11 @@ from app.services.past_orders import OrderedDish, OrderedLine, ordered_dishes
 from app.services.search import allergy_note, why_blocked
 
 MOST_USUALS = 2
+Kind = Literal["usual", "last_time"]
 
 
 class Usuals(BaseModel):
-    kind: Literal["usual", "last_time"]
+    kind: Kind
     dishes: list[DishWithRestaurant]  # 0 to 2. All of them can be ordered now
     message: str | None  # why the first one can't be offered, and what is offered in its place
     allergy_note: str | None
@@ -30,13 +32,9 @@ class Usuals(BaseModel):
 
 def find_usuals(profile: Profile, lines: list[OrderedLine], options: list[Option]) -> Usuals | None:
     """`options` holds every dish in this person's city, also what they can't order."""
-    ordered = ordered_dishes(lines)
+    kind, ordered = usuals_or_last(lines)
     if not ordered:
         return None
-    kind = "usual" if ordered[0].times >= 2 else "last_time"
-    # Every dish on the page must be what the page says: a usual, or the last one.
-    ordered = [one for one in ordered if one.times >= 2] if kind == "usual" else ordered[:1]
-
     by_id = {option.dish.id: option for option in options}
     offered, message = [], None
     first = by_id.get(ordered[0].last_dish_id)
@@ -55,6 +53,37 @@ def find_usuals(profile: Profile, lines: list[OrderedLine], options: list[Option
         message=message,
         allergy_note=allergy_note(offered),
     )
+
+
+def usuals_or_last(lines: list[OrderedLine]) -> tuple[Kind, list[OrderedDish]]:
+    """Every dish must be what we call it: a usual, or else the last one."""
+    ordered = ordered_dishes(lines)
+    if usuals := [one for one in ordered if one.times >= 2]:
+        return "usual", usuals
+    return "last_time", ordered[:1]
+
+
+@dataclass
+class CheckedAgain:
+    """For the chat: which of these dishes can be ordered now, and which can't."""
+
+    there: list[tuple[OrderedDish, Option]] = field(default_factory=list)
+    # Without an option: it is in another city, or not on the menu any more.
+    gone: list[tuple[OrderedDish, Option | None]] = field(default_factory=list)
+
+
+def check_again(ordered: list[OrderedDish], options: list[Option], most: int) -> CheckedAgain:
+    """Goes on until `most` of them can be ordered. `options`: every dish in this person's city."""
+    by_id, checked = {option.dish.id: option for option in options}, CheckedAgain()
+    for one in ordered:
+        if len(checked.there) == most:
+            break
+        option = by_id.get(one.last_dish_id)
+        if option and can_order(option):
+            checked.there.append((one, option))
+        elif len(checked.gone) < most:
+            checked.gone.append((one, option))
+    return checked
 
 
 def same_dish_elsewhere(options: list[Option], name: str) -> Option | None:
