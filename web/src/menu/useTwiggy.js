@@ -11,7 +11,8 @@ const NOTHING_YET = { steps: [], line: '' }
 // is what the server knows. talk.js only sends a message and tells us what happens meanwhile.
 //
 // onAnswer(newPage) is called when a new answer is saved. It shows the new page with setPage.
-export function useTwiggy({ firstPage, onAnswer }) {
+// onStart() is called for each new message, and for each button that changes something.
+export function useTwiggy({ firstPage, onAnswer, onStart }) {
   const [page, setPage] = useState(firstPage)
   const [problem, setProblem] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -39,6 +40,7 @@ export function useTwiggy({ firstPage, onAnswer }) {
   // how: 'typed', 'tapped' (a shortcut, which needs no AI) or 'spoken' (never a yes to an order).
   async function say(text, how) {
     if (isAnswering || busy) return
+    onStart()
     setProblem(null)
     setLive({ ...NOTHING_YET, said: text })
     setIsAnswering(true)
@@ -56,6 +58,7 @@ export function useTwiggy({ firstPage, onAnswer }) {
   // A button that calls our server directly: no AI is involved. The chat may be new after it.
   async function run(action) {
     if (busy) return
+    onStart()
     setBusy(true)
     setProblem(null)
     try {

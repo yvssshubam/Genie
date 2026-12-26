@@ -16,6 +16,7 @@ from app.policy.chat_words import (
     clears_the_cart,
     is_clear_yes,
     means_mildly_spicy,
+    mentions_spice,
     read_budget,
     read_quantity,
     wants_more,
@@ -403,3 +404,104 @@ def test_the_ai_promises_nothing_in_hinglish():
     assert checked_sentence("Refund nahi ho sakta.", set())[1] is None
     assert checked_sentence("Yeh do sau rupaye ka hai.", set())[1] == "price"
     assert checked_sentence("Yeh ₹200 ka hai.", {200})[0] == "Yeh ₹200 ka hai."
+
+
+# What a microphone writes when it listens for Hindi: everything in Hindi letters
+
+
+@pytest.mark.parametrize(
+    ("text", "allergens"),
+    [
+        ("नो पीनट्स", ["peanut"]),
+        ("विदाउट मिल्क", ["dairy"]),
+        ("डेयरी फ्री कुछ दिखाओ", ["dairy"]),
+        ("ग्लूटेन फ्री खाना चाहिए", ["gluten"]),
+        ("एगलेस केक", ["egg"]),
+        ("सोया मत डालना", ["soy"]),
+        ("आई एम एलर्जिक टू पीनट्स", ["peanut"]),
+        ("आई कांट ईट प्रॉन्स", ["shellfish"]),
+        ("मुझे काजू और दूध से एलर्जी है", ["dairy", "tree_nut"]),
+        ("मुझे पीनट से एलर्जी है, तीन सौ के अंदर कुछ तीखा दिखाओ", ["peanut"]),
+        ("नो बटर चिकन", []),  # a dish, as "no butter chicken"
+        ("तीन डोसा चाहिए", []),
+    ],
+)
+def test_spoken_allergies(text, allergens):
+    assert allergies_said(text) == allergens
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["हाँ", "हां जी", "यस", "येस प्लीज", "ओके", "ठीक है", "हाँ कर दो", "हाँ, ऑर्डर कर दो", "कन्फर्म"],
+)
+def test_spoken_yes(text):
+    assert is_clear_yes(text)
+
+
+@pytest.mark.parametrize(
+    "text", ["नहीं", "नो", "अभी नहीं", "रुको", "रहने दो", "हाँ नहीं", "हाँ दो कर दो", "यस मेक इट टू"]
+)
+def test_not_a_spoken_yes(text):
+    assert not is_clear_yes(text)
+
+
+@pytest.mark.parametrize("text", ["नहीं", "नो", "अभी नहीं", "जी नहीं", "रुको", "रहने दो", "मत करो"])
+def test_spoken_no(text):
+    assert says_no_in_hinglish(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("दो कर दो", 2),
+        ("तीन कर दो", 3),
+        ("२ कर दो", 2),
+        ("चार चाहिए", 4),
+        ("पाँच कर दो", 5),
+        ("दो प्लेट", 2),
+        ("मेक इट टू", 2),
+        ("मेक इट थ्री", 3),
+        ("कर दो", None),
+        ("दो", None),  # "two" or "give": Genie asks
+    ],
+)
+def test_spoken_quantities(text, number):
+    assert read_quantity(text) == number
+
+
+@pytest.mark.parametrize(
+    ("text", "number"),
+    [
+        ("पहला वाला", 1),
+        ("दूसरा वाला", 2),
+        ("तीसरी", 3),
+        ("नंबर 2", 2),
+        ("सेकंड वाला", 2),
+        ("डोसा", None),
+    ],
+)
+def test_spoken_choices(text, number):
+    assert chosen_number(text, shown=3) == number
+
+
+@pytest.mark.parametrize(
+    ("text", "limits"),
+    [
+        ("तीन सौ के अंदर", {"max_price": 300}),
+        ("दो सौ रुपये तक", {"max_price": 200}),
+        ("ढाई सौ से कम", {"max_price": 250}),
+        ("डेढ़ सौ के अंदर", {"max_price": 150}),
+        ("एक हज़ार तक", {"max_price": 1000}),
+        ("₹300 के अंदर", {"max_price": 300}),
+        ("अंडर 300", {"max_price": 300}),
+        ("बीस मिनट में", {"max_eta_minutes": 20}),
+        ("आधे घंटे में", {"max_eta_minutes": 30}),
+    ],
+)
+def test_spoken_limits(text, limits):
+    assert limits_said(text) == limits
+
+
+def test_spoken_spice_counts_as_a_wish():
+    """Else the spice level from the AI would be dropped as invented."""
+    assert mentions_spice("कुछ स्पाइसी दिखाओ") and mentions_spice("मसालेदार खाना")

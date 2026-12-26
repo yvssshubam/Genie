@@ -13,6 +13,9 @@ import { rulesInWords } from '../rules.js'
 import ChatAllergies, { afterRemoving } from '../browse/ChatAllergies.jsx'
 import { useIsWide } from '../useIsWide.js'
 import { useVoice } from '../useVoice.js'
+import { answerAloud } from '../voice/answerAloud.js'
+import { speak, stopSpeaking } from '../voice/speak.js'
+import { useSpeaker } from '../voice/useSpeaker.js'
 import { checkoutPages } from './CheckoutPages.jsx'
 import { cuisinePages, dishPages, emptyCartPages, firstPages } from './menuPages.jsx'
 import StatusPage from './StatusPage.jsx'
@@ -47,18 +50,21 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const [lastOrder, setLastOrder] = useState(null) // the order on the status page
   const isWide = useIsWide()
 
-  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer })
+  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer, onStart: stopSpeaking })
   const [words, setWords] = useState('') // in the box, not sent yet
   const [isSpoken, setIsSpoken] = useState(false) // at least a part of them came from the microphone
+  const chat = twiggy.page
   const voice = useVoice({
+    language: chat.language,
     onWords: (heard) => {
-      setWords(heard)
+      // `words` is what was in the box when the microphone was tapped. It stays: it may be an allergy
+      setWords(`${words} ${heard}`.trim())
       setIsSpoken(true)
     },
-    onProblem: twiggy.setProblem,
   })
+  const speaker = useSpeaker()
+  const [newAnswer, setNewAnswer] = useState(null) // { chat, order }: the speaker reads it once
   const checkout = useCheckout({ loadCart, loadUser })
-  const chat = twiggy.page
   const answer = pageFromChat(chat)
   const lastId = chat.messages.at(-1)?.id
 
@@ -80,12 +86,17 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     else turnPage(table.current, all, direction)
   }
 
+  function showChat(newChat, order) {
+    twiggy.setPage(newChat)
+    setNewAnswer({ chat: newChat, order })
+  }
+
   // After each answer: the page that belongs to it. A reload shows the same one.
   async function showAnswer(newPage) {
     const now = window.location.pathname
     const next = pageFromChat(newPage)
-    const show = () => {
-      twiggy.setPage(newPage)
+    const show = (order = null) => {
+      showChat(newPage, order)
       setClosed(null)
     }
     loadCart().catch(() => {})
@@ -96,7 +107,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (next.show === 'checkout') {
       const order = await checkout.read(newPage)
       return move('/cart', () => {
-        show()
+        show(order)
         checkout.set(order)
         setAnswerPath('/cart')
       }, { looksTheSame: now === '/cart' })
@@ -226,12 +237,12 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       onShowMore: turn(true),
       onBack: turn(false),
       onPlaced: async (orderId, newChat) => {
-        move(`/orders/${orderId}`, () => newChat && twiggy.setPage(newChat))
+        move(`/orders/${orderId}`, () => newChat && showChat(newChat, null))
         loadCart().catch(() => {})
         orders.loadOrders().catch(() => {})
       },
       onAskedAgain: (newChat) => {
-        twiggy.setPage(newChat)
+        showChat(newChat, checkout.order)
         setAnswerPath('/cart')
       },
     })
@@ -277,7 +288,33 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   })
   useEffect(() => followFinger(table.current, (direction) => neighbour.current(direction)), [table])
 
+  // ---------- reading aloud ----------
+
+  const toRead = (one) => ({ text: answerAloud({ ...one, address: user.profile.address_text }), language: one.chat.language })
+
+  // The voice stops when the page changes, and then it reads what is new on the next page.
+  useEffect(() => stopSpeaking, [path])
+  useEffect(() => {
+    if (!newAnswer || !speaker.isOn || voice.isListening) return
+    const { text, language } = toRead(newAnswer)
+    speak(text, language)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [newAnswer])
+
+  function toggleMic() {
+    stopSpeaking() // or the microphone hears our own voice
+    voice.toggle()
+  }
+
+  // Switching it on reads the answer that is on the screen.
+  function toggleSpeaker() {
+    const isShown = showsAnswer && closed !== lastId && chat.messages.length > 0
+    speaker.toggle(isShown ? toRead({ chat, order: isCart ? checkout.order : null }) : null)
+  }
+
   // ---------- the talk box ----------
+
+  const showsAnswer = section === 'chat' || answerPath === path
 
   const onTheTable = isStatus ? orders.live.find((order) => order.order_id !== id) : orders.live[0]
   const cartButton = cart?.item_count > 0 && !isCart ? { count: cart.item_count, total: cart.total } : null
@@ -317,7 +354,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       page.suggestions = []
     }
     if (isStatus) {
-      page.placeholder = 'Tell me what you feel like'
+      page.placeholder = isWide ? 'Tell me what you feel like' : 'Tell me in your words'
       page.line = cartButton ? lines.need(user.name) : lineFor(shownOrder, user.name, lines)
       page.suggestions = cartButton
         ? []
@@ -337,7 +374,6 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (twiggy.problem) return { ...page, line: twiggy.problem.message, hasNews: true }
     if (isCart && checkout.news) return { ...page, line: checkout.news, hasNews: true }
 
-    const showsAnswer = section === 'chat' || answerPath === path
     if (!showsAnswer || closed === lastId) return page
     const { steps } = answer
     const saysNothing = answer.line === null && !answer.question
@@ -370,7 +406,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   }
 
   function type(newWords) {
-    if (voice.isListening) voice.cancel() // the person corrects what was heard
+    voice.cancel() // the person corrects what was heard
     loadTalk().catch(() => {}) // it will be needed in a moment. say() sees a problem
     setWords(newWords)
     if (!newWords) setIsSpoken(false)
@@ -440,7 +476,10 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         words={words}
         onWords={type}
         isListening={voice.isListening}
-        onMic={voice.toggle}
+        voiceProblem={voice.problem}
+        onMic={voice.toggle && toggleMic}
+        isSpeakerOn={speaker.isOn}
+        onSpeaker={speaker.toggle && toggleSpeaker}
         onSend={send}
         onClose={close}
         onShowLog={chat.messages.length > 0 ? () => setIsLogOpen(true) : undefined}

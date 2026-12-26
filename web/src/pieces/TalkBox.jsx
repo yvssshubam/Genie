@@ -18,6 +18,8 @@ const NO_STEPS = []
 // isWorking     the answer is still coming: every step shows, and `line` grows sentence by sentence
 // isSlim        the small box for checkout and order status
 // onMic         leave it out where the browser can't listen: then there is no microphone
+// voiceProblem  why nothing was heard, in one short line
+// onSpeaker     switches reading aloud on and off (`isSpeakerOn`). Leave it out where the browser can't speak
 // words         what is in the box, typed or heard. onWords(text) is called when the person types
 // onSend        onSend(text, isTap): `isTap` is true for a button, and false for what is in the box
 // onShowLog     opens "Our chat so far". Leave it out while there is nothing to read
@@ -25,7 +27,7 @@ const NO_STEPS = []
 export default function TalkBox({
   line, question, said, choices = [], suggestions = [], wishes = [], placeholder, isSlim, hasNews,
   steps = NO_STEPS, isWorking,
-  isListening, words, onWords, onMic, onSend, onClose, onShowLog, cart, onCart,
+  isListening, voiceProblem, words, onWords, onMic, isSpeakerOn, onSpeaker, onSend, onClose, onShowLog, cart, onCart,
 }) {
   const isLong = line.length > 120
   const isGrown = Boolean(question) || isLong
@@ -106,6 +108,11 @@ export default function TalkBox({
               maxLength={4000} // the server reads an allergy also from a long text, so never cut it here
             />
             {isListening && <SoundBars />}
+            {onSpeaker && !isListening && (
+              <button type="button" className="speaker-button" onClick={onSpeaker} aria-label="Read answers aloud" aria-pressed={isSpeakerOn} title={isSpeakerOn ? 'Reading aloud is on' : 'Reading aloud is off'}>
+                <Icon name={isSpeakerOn ? 'speaker' : 'silent'} size={22} />
+              </button>
+            )}
             {onMic && (
               <button type="button" className="mic-button" onClick={onMic} aria-label={isListening ? 'Stop listening' : 'Speak to Twiggy'} title="Some browsers send the sound to their own speech service">
                 <Icon name="mic" size={25} />
@@ -118,6 +125,11 @@ export default function TalkBox({
           {isListening && (
             <p className="talk-foot">
               <b>Listening</b> <span>You can fix the words. Your browser may use its own speech service.</span>
+            </p>
+          )}
+          {voiceProblem && (
+            <p className="talk-foot" role="status">
+              {voiceProblem}
             </p>
           )}
           {!isGrown && !isListening && suggestions.length > 0 && (

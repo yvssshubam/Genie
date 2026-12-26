@@ -29,7 +29,8 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | The open menu: it opens like a book, with a first page within your budget, a bookmark for every cuisine that has a dish for you, and an Add button on every dish that fits | working on a local computer |
 | "Try the demo": a new sample guest for each visitor, with food rules you can change | working on a local computer |
 | "Your usual", from your own delivered orders. The demo's past orders are samples that we made | working on a local computer |
-| Speaking instead of typing, where the browser can do it. A spoken yes never places an order | working on a local computer, tested with a pretend microphone |
+| Voice in: tap the microphone, see the words in the box, correct them, and tap Send. In a Hinglish chat it listens for Hindi. A spoken yes never places an order | working on a local computer, tested in Chrome with a pretend microphone |
+| Voice out: the speaker button reads Genie's answer, the dishes with price and spice, the allergy notes and the order total. It is off at first, and never reads an address | working on a local computer, tested in Chrome with a pretend voice |
 | Browse: restaurant list and menus, with blocked dishes and the reason | working on a local computer |
 | Search by dish, cuisine, price, time, spice and rating | working through the MCP tools, also on the live site |
 | Genie as the waiter: up to three dishes with a true reason, at most one question first, "not these", "show more", several versions of a dish, a restaurant that is not found | working on a local computer, also with a real AI |
@@ -130,6 +131,12 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 9. The order and the message "Order placed" are saved together, so the message appears exactly once.
 
 The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent. An AI that is busy, or silent twice in a row, rests for a minute.
+
+## Voice
+
+- Voice uses only what the browser has built in: no key and no cost. Without a microphone or a voice in the browser, its button is not there, and typing always works. Some browsers send the sound to their own speech service; the page says so while it listens.
+- Spoken words go through the same chat and the same checks as typed ones. A Hindi microphone writes everything in Hindi letters, so "नो पीनट्स" and "तीन सौ के अंदर" are read by our own code too.
+- Only `web/src/voice/listen.js` and `web/src/voice/speak.js` know how the browser does it, so another speech service can be added there.
 
 ## Limits and misuse
 

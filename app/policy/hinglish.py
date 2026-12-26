@@ -151,6 +151,103 @@ SPELLINGS = {
     "kam": "कम",
     "minute": "मिनट",
     "rupaye": "रुपये रुपए रुपया rupay rupaya rupaiye",
+    # A microphone that listens for Hindi writes everything in Hindi letters, also the English words
+    # and the numbers: "नो पीनट्स", "मेक इट थ्री", "तीन सौ के अंदर".
+    "no": "नो",
+    "not": "नॉट",
+    "without": "विदाउट विथाउट",
+    "free": "फ्री",
+    "avoid": "अवॉइड अवॉयड",
+    "eggless": "एगलेस",
+    "less": "लेस",
+    "tree": "ट्री",
+    "sauce": "सॉस",
+    "product": "प्रोडक्ट",
+    "products": "प्रोडक्ट्स",
+    "i": "आई",
+    "am": "एम",
+    "i am": "आईएम आइएम",
+    "can't": "कांट कान्ट",
+    "don't": "डोंट डोन्ट",
+    "eat": "ईट",
+    "to": "टू तो",
+    "yes": "यस येस",
+    "ok": "ओके",
+    "sure": "श्योर",
+    "confirm": "कन्फर्म कंफर्म",
+    "please": "प्लीज",
+    "cancel": "कैंसिल कैंसल",
+    "order": "ऑर्डर आर्डर",
+    "bilkul": "बिल्कुल बिलकुल",
+    "chalega": "चलेगा",
+    "accha": "अच्छा",
+    "abhi": "अभी",
+    "rehne": "रहने",
+    "mangwa": "मंगवा",
+    "manga": "मंगा",
+    "mangwao": "मंगवाओ",
+    "mangao": "मंगाओ",
+    "bhej": "भेज",
+    "dijiye": "दीजिए दीजिये",
+    "kijiye": "कीजिए कीजिये",
+    "isko": "इसको",
+    "ise": "इसे",
+    "yeh": "यह ये",
+    "sirf": "सिर्फ",
+    "bas": "बस",
+    "make": "मेक",
+    "it": "इट",
+    "ek": "एक",
+    "teen": "तीन",
+    "chaar": "चार",
+    "paanch": "पांच पाच",
+    "chhe": "छह छः छ छे",
+    "saat": "सात",
+    "aath": "आठ",
+    "nau": "नौ",
+    "das": "दस",
+    "bees": "बीस",
+    "tees": "तीस",
+    "chalis": "चालीस",
+    "pachas": "पचास",
+    "sau": "सौ",
+    "hazar": "हजार",
+    "dedh": "डेढ",
+    "dhai": "ढाई अढाई",
+    "one": "वन",
+    "three": "थ्री",
+    "four": "फोर",
+    "five": "फाइव",
+    "plate": "प्लेट",
+    "plates": "प्लेट्स",
+    "number": "नंबर नम्बर",
+    "pehla": "पहला",
+    "pehli": "पहली",
+    "doosra": "दूसरा दुसरा",
+    "doosri": "दूसरी दुसरी",
+    "teesra": "तीसरा",
+    "teesri": "तीसरी",
+    "first": "फर्स्ट",
+    "second": "सेकंड सेकेंड",
+    "third": "थर्ड",
+    "under": "अंडर",
+    "budget": "बजट",
+    "zyada": "ज्यादा",
+    "ghante": "घंटे घण्टे",
+    "ghanta": "घंटा घण्टा",
+    "aadhe": "आधे",
+    "spicy": "स्पाइसी",
+    "mild": "माइल्ड",
+    "mirch": "मिर्च मिर्ची",
+    "masaledar": "मसालेदार",
+    # After these, "butter" is a part of a dish: "नो बटर चिकन"
+    "chicken": "चिकन",
+    "masala": "मसाला",
+    "tikka": "टिक्का",
+    "biryani": "बिरयानी",
+    "dosa": "डोसा",
+    "naan": "नान",
+    "paratha": "पराठा",
 }
 
 HINDI_LETTERS = re.compile(r"[\u0900-\u097f]")
@@ -174,6 +271,9 @@ PEANUT = re.compile(
     re.I,
 )
 
+MAKE_IT_TWO = re.compile(r"(मेक इट) टू")  # "to" and "two" sound the same
+
+
 SPELLING = {
     clean_hindi(other): one for one, others in SPELLINGS.items() for other in others.split()
 }
@@ -182,7 +282,7 @@ SPELLING = {
 def same_spelling(text: str) -> str:
     """ "मूंगफली नहीं" and "mungfalli nhi" both become "moongphali nahi"."""
     if HINDI_LETTERS.search(text):
-        text = clean_hindi(text)
+        text = MAKE_IT_TWO.sub(r"\1 two", clean_hindi(text))
     text = DRY_FRUIT.sub("mewa", PEANUT.sub("moongphali", text))
     return WORD.sub(lambda found: SPELLING.get(found[0].casefold(), found[0]), text)
 

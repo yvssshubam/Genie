@@ -579,9 +579,12 @@ body { margin: 0; }
 .talk-form { display: flex; align-items: center; height: 3.625rem; padding: 0 0.375rem 0 1rem; border-radius: 0.9375rem; background: #fff; box-shadow: 0 0 0 3px var(--mango); }
 .talk-form input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font-size: 1.0625rem; caret-color: var(--leaf); }
 .talk-form input::placeholder { color: #6d7a73; opacity: 1; }
+.talk-form input:placeholder-shown { text-overflow: ellipsis; }
 .mic-button, .send-button { display: grid; flex: none; place-items: center; width: 2.875rem; height: 2.875rem; margin-left: 0.4375rem; border-radius: 0.75rem; }
 .mic-button { background: var(--mango); color: var(--deep-leaf); }
 .send-button { background: var(--leaf); color: #fff; }
+.speaker-button { display: grid; flex: none; place-items: center; width: 2.125rem; height: 2.75rem; border-radius: 0.625rem; color: var(--grey); }
+.speaker-button[aria-pressed='true'] { background: #e6efe9; color: var(--leaf); }
 
 .suggestions { display: flex; gap: 0.5625rem; overflow-x: auto; scrollbar-width: none; }
 .suggestions button, .choice { flex: 1 0 auto; min-height: 2.625rem; padding: 0 0.625rem; border-radius: 1.3125rem; background: var(--mid-leaf); color: #fff; font-size: 0.9375rem; font-weight: 600; white-space: nowrap; }
