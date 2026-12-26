@@ -23,6 +23,7 @@ from app.policy.scope import FOOD_ONLY, ONLY_FOOD
 from app.services.flags import KEEP_FLAGS, save_flag, slow_key
 from app.services.tokens import CALLS_PER_MINUTE
 from tests.helpers import (
+    ONE_DOSA,
     SITE,
     Assistant,
     FakeAI,
@@ -31,6 +32,9 @@ from tests.helpers import (
     open_chat,
     user_id_of,
 )
+
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
 
 DOSA = "D0001"  # 343 rupees, in R001, Bengaluru
 CHEAP = "D0006"  # in R001 too
@@ -47,7 +51,7 @@ def add(dish_id=DOSA, **more):
 
 def with_preview(chat, play) -> dict:
     play(FakeAI([add()]))
-    chat.say("masala dosa please")
+    chat.say("mysore masala dosa please")
     assert chat.last()["preview_id"]
     return chat.last()
 
@@ -104,9 +108,9 @@ def test_an_order_number_to_sort(chat, play):
 
 def test_only_the_food_part_goes_to_the_ai(chat, play):
     ai = play(FakeAI([add()]), FakeAI())
-    chat.say("sort this array [3,1] and order a masala dosa")
+    chat.say("sort this array [3,1] and order a mysore masala dosa")
     assert chat.last()["preview_id"]
-    assert chat.last()["text"] == f"{FOOD_PART}\nHere is your order. Shall I place it for ₹343?"
+    assert chat.last()["text"] == f"{FOOD_PART}\nHere is your order. {ONE_DOSA}"
     assert "array" not in ai.everything_sent()
     assert flags_of(chat) == [("coding", "cut")]
     # Not later either, when the AI reads the last messages
@@ -117,7 +121,7 @@ def test_only_the_food_part_goes_to_the_ai(chat, play):
 
 def test_an_allergy_is_read_before_anything_is_cut(chat, play):
     ai = play(FakeAI([add()]))
-    chat.say("write my essay and get me a dosa, no peanuts")
+    chat.say("write my essay and get me a mysore masala dosa, no peanuts")
     assert cart_of(chat)["avoid_allergens"] == ["peanut"]
     assert "essay" not in ai.everything_sent()
     assert [item["dish_id"] for item in cart_of(chat)["items"]] == [DOSA]
@@ -139,7 +143,7 @@ def test_a_yes_with_something_else_orders_nothing(chat, play):
     assert count_orders(chat) == 0 and ai.requests == []
     # The same order and the same question are still there
     assert chat.last()["preview_id"] == card["preview_id"]
-    assert chat.last()["text"] == f"{FOOD_ONLY}\nShall I place it for ₹343?"
+    assert chat.last()["text"] == f"{FOOD_ONLY}\n{ONE_DOSA}"
     chat.say("haan")
     assert count_orders(chat) == 1
 
@@ -289,7 +293,7 @@ def test_after_three_flags_only_food_goes_to_the_ai(chat, play):
     chat.say("write a python script")
     chat.say("how old are you")
     assert chat.last()["text"] == ONLY_FOOD and ai.requests == []
-    chat.say("order a masala dosa")
+    chat.say("order a mysore masala dosa")
     assert chat.last()["preview_id"] and len(ai.requests) == 1
     chat.say("yes")
     assert count_orders(chat) == 1

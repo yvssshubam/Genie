@@ -180,6 +180,7 @@ def offered_dishes(tool: str, answer: dict) -> list[ShownDish]:
             price=dish["price"],
             restaurant_id=dish["restaurant"]["restaurant_id"],
             restaurant_name=dish["restaurant"]["name"],
+            spice_level=dish["spice_level"],
         )
         for dish in dishes
     ]

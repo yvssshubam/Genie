@@ -22,6 +22,7 @@ from app.services.chat import open_question, order_question, require_chat
 from app.services.chat_rows import add_our_words, last_messages, note_genie_only
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
+from app.services.previews import show_preview
 from app.services.profiles import add_allergens
 
 TAP_A_BUTTON = (
@@ -103,7 +104,7 @@ def answer_by_tap(
         add_our_words(db, conversation_id, memory.language, text)
         return
     preview = db.get_one(Preview, order.preview_id)
-    text = f"{text}\n{order_question(preview.question, preview.total)}"
+    text = f"{text}\n{order_question(show_preview(preview, 'human'))}"
     more = {"preview_id": preview.id, "asks_again": order.asks_again}
     add_our_words(db, conversation_id, memory.language, text, **more)
 

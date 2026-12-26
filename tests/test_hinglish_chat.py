@@ -11,7 +11,7 @@ from app.genie.agent import HINGLISH_PROMPT
 from app.policy.food_rules import ALLERGENS, sort_allergies
 from app.policy.in_hinglish import DISH_LINE
 from app.services.assistant_words import ASK_ADDRESS
-from tests.helpers import FakeAI, open_chat
+from tests.helpers import ONE_DOSA, FakeAI, open_chat
 from tests.test_cart_changes import cart, put
 from tests.test_chat import DOSA, add, count_orders
 from tests.test_chat_allergies import offers, saved
@@ -20,6 +20,11 @@ from tests.test_chat_wishes import dishes
 from tests.test_menu_chat import send, tap
 from tests.test_waiter import ask, buttons, last_search, look, shown, text_of
 
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
+
+EK_DOSA = "Kya main Chaat Hub 1 se 1 Mysore Masala Dosa ₹343 mein order kar doon?"
+DO_DOSE = "Kya main Chaat Hub 1 se 2 Mysore Masala Dosa ₹686 mein order kar doon?"
 EMERGENCY = "Yeh serious ho sakta hai. Abhi 112 par call kijiye,"
 
 
@@ -44,8 +49,8 @@ def english_words(text: str) -> set[str]:
 
 
 def order_one_dosa(chat, play) -> None:
-    ask(chat, play, "ek masala dosa do", [add()])
-    assert text_of(chat) == "Yeh raha aapka order. ₹343 mein order kar doon?"
+    ask(chat, play, "ek mysore masala dosa do", [add()])
+    assert text_of(chat) == f"Yeh raha aapka order. {EK_DOSA}"
     assert chat.last()["preview_id"]
 
 
@@ -270,7 +275,7 @@ def test_a_yes_with_a_change_is_a_change(chat, play):
     order_one_dosa(chat, play)
     answer = without_ai(chat, play, "haan par do kar do")
     assert count_orders(chat) == 0 and cart(chat) == {DOSA: 2}
-    assert answer.endswith("₹686 mein order kar doon?")
+    assert answer.endswith(DO_DOSE)
     chat.say("haan")
     assert chat.orders()[0]["text"].endswith("₹686")
 
@@ -296,7 +301,7 @@ def test_do_alone_is_asked_about(chat, play):
     preview = chat.last()["preview_id"]
     answer = without_ai(chat, play, "haan do")
     assert answer.startswith('"Do" matlab 2, ya "de do"? 2 chahiye to "2 kar do" likhiye.')
-    assert answer.endswith("₹343 mein order kar doon?")
+    assert answer.endswith(EK_DOSA)
     assert cart(chat) == {DOSA: 1} and chat.last()["preview_id"] == preview
     chat.say("haan")  # to the question that is still there
     assert count_orders(chat) == 1
@@ -309,11 +314,16 @@ def test_please_do_in_english_goes_to_the_ai(chat, play):
 def test_do_kar_do_is_two(chat, play):
     put(chat, D0001=1)
     answer = without_ai(chat, play, "do kar do")
-    assert cart(chat) == {DOSA: 2} and "₹686 mein order kar doon?" in answer
+    assert cart(chat) == {DOSA: 2} and DO_DOSE in answer
 
 
 @pytest.mark.parametrize(
-    ("text", "quantity"), [("masala dosa do", 1), ("do masala dosa do", 2), ("dosa do plate", 2)]
+    ("text", "quantity"),
+    [
+        ("mysore masala dosa do", 1),
+        ("do mysore masala dosa do", 2),
+        ("mysore masala dosa do plate", 2),
+    ],
 )
 def test_give_is_no_number(chat, play, text, quantity):
     """The AI reads "do" as two each time."""
@@ -330,18 +340,18 @@ def test_a_spoken_yes_is_no_yes(chat, play):
 
 def test_above_the_budget_it_asks_twice(server, play):
     chat = open_chat(server, budget=300)
-    ask(chat, play, "ek masala dosa do", [add()])
+    ask(chat, play, "ek mysore masala dosa do", [add()])
     assert "Yeh order aapke ₹300 ke budget se zyada hai." in text_of(chat)
     without_ai(chat, play, "haan kar do")
     assert count_orders(chat) == 0
-    assert text_of(chat).endswith("Poore ₹343 mein order kar doon?")
+    assert text_of(chat).endswith(EK_DOSA.replace("₹", "poore ₹"))
     chat.say("haan")
     assert count_orders(chat) == 1
 
 
 def test_a_missing_address(server, play):
     chat = open_chat(server, address_text="")
-    ask(chat, play, "ek masala dosa do", [add()])
+    ask(chat, play, "ek mysore masala dosa do", [add()])
     assert text_of(chat).endswith("Kahan deliver karein? Neeche wale box mein likhiye.")
     assert ASK_ADDRESS not in text_of(chat)
 
@@ -432,5 +442,5 @@ def test_mcp_knows_nothing_of_hinglish():
 
 
 def test_the_english_preview_question_is_the_same(chat, play):
-    ask(chat, play, "one masala dosa please", [add()])
-    assert text_of(chat) == "Here is your order. Shall I place it for ₹343?"
+    ask(chat, play, "one mysore masala dosa please", [add()])
+    assert text_of(chat) == f"Here is your order. {ONE_DOSA}"

@@ -15,6 +15,9 @@ from tests.test_chat import DOSA, add
 from tests.test_chat_wishes import tags
 from tests.test_waiter import ask, look, shown, text_of
 
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
+
 SPOKEN = (
     "I am allergic to peanuts and dairy. Find me something mild and quick under two hundred and "
     "fifty rupees. Thank you."
@@ -72,7 +75,7 @@ def test_a_time_from_an_older_order_is_not_used_again(server, play):
     old = "something spicy under 600, delivered in 30 min"
     ask(chat, play, old, look(spice_min=4, max_price=600, max_eta_minutes=30))
     assert "Within 30 min" in tags(chat)
-    ask(chat, play, "the masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
     chat.say("yes")
     ask(chat, play, SPOKEN, look(spice_max=2, max_price=250, prefer="quick", max_eta_minutes=30))
     assert "Under ₹250" in tags(chat) and "Within 30 min" not in tags(chat)

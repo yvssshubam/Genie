@@ -18,6 +18,9 @@ from tests.test_chat import with_preview
 from tests.test_menu_chat import tap
 from tests.test_waiter import ask
 
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
+
 KEY = "a-secret-key"
 HOME = "77 Secret Street"
 MP3 = b"ID3 a sound"

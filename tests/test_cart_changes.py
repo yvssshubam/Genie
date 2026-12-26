@@ -7,9 +7,12 @@ import pytest
 
 from app.db.models import Dish
 from app.db.session import transaction
-from tests.helpers import Assistant, FakeAI, changed, open_chat
+from tests.helpers import TWO_DOSAS, Assistant, FakeAI, changed, only_version, open_chat
 from tests.test_chat import DOSA, VADA, add, count_orders, items_of, with_preview
 from tests.test_waiter import ask, buttons, last_search, look, shown, text_of
+
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
 
 
 def put(chat, **quantities) -> None:
@@ -61,7 +64,7 @@ def test_the_two_counts_once(server, play):
     chat = open_chat(server)
     ask(chat, play, "make it two")
     ask(chat, play, "the Mysore masala dosa", [add(DOSA)])
-    ask(chat, play, "and a vada", [add(VADA)])
+    ask(chat, play, "and a medu vada", [add(VADA)])
     assert cart(chat) == {DOSA: 2, VADA: 1}
 
 
@@ -77,9 +80,9 @@ def test_the_two_is_kept_after_a_tap_on_a_button(server, play):
 @pytest.mark.parametrize(
     ("text", "sent", "expected"),
     [
-        ("three masala dosas", 3, 3),  # another number wins
-        ("just one masala dosa", 1, 1),
-        ("the masala dosa", 1, 2),
+        ("three mysore masala dosas", 3, 3),  # another number wins
+        ("just one mysore masala dosa", 1, 1),
+        ("the mysore masala dosa", 1, 2),
     ],
 )
 def test_another_number_replaces_the_two(server, play, text, sent, expected):
@@ -93,7 +96,7 @@ def test_a_refused_dish_does_not_use_up_the_two(server, play):
     chat = open_chat(server, allergies=["peanut"])
     ask(chat, play, "make it two")
     ask(chat, play, "bhel puri", [add("D2701")])  # it lists peanut
-    ask(chat, play, "then the masala dosa", [add(DOSA)])
+    ask(chat, play, "then the mysore masala dosa", [add(DOSA)])
     assert cart(chat) == {DOSA: 2}
 
 
@@ -104,7 +107,7 @@ def test_one_dish_becomes_two_and_never_four(server, play):
         ask(chat, play, text)
         assert cart(chat) == {DOSA: 2}
         assert text_of(chat) == (
-            "That's 2 Mysore Masala Dosa now.\nHere is your order. Shall I place it for ₹686?"
+            f"That's 2 Mysore Masala Dosa now.\nHere is your order. {TWO_DOSAS}"
         )
     assert count_orders(chat) == 0
 
@@ -142,7 +145,7 @@ def test_two_versions_of_a_dish_get_different_buttons(server, play):
 def test_the_dish_that_genie_just_added(server, play):
     chat = open_chat(server)
     put(chat, D0001=1)
-    ask(chat, play, "a vada too", [add(VADA)])
+    ask(chat, play, "a medu vada too", [add(VADA)])
     ask(chat, play, "make it two")
     assert cart(chat) == {DOSA: 1, VADA: 2}
     assert text_of(chat).startswith("That's 2 Medu Vada")
@@ -151,7 +154,7 @@ def test_the_dish_that_genie_just_added(server, play):
 def test_after_another_message_it_is_not_just_added_any_more(server, play):
     chat = open_chat(server)
     put(chat, D0001=1)
-    ask(chat, play, "a vada too", [add(VADA)])
+    ask(chat, play, "a medu vada too", [add(VADA)])
     ask(chat, play, "hello", "Hello!")
     ask(chat, play, "make it two")
     assert "Which one" in text_of(chat)
@@ -160,7 +163,7 @@ def test_after_another_message_it_is_not_just_added_any_more(server, play):
 
 def test_two_dishes_added_at_once_and_a_question(server, play):
     chat = open_chat(server)
-    ask(chat, play, "a dosa and a vada", [add(complete=False), add(VADA)])
+    ask(chat, play, "a mysore masala dosa and a medu vada", [add(complete=False), add(VADA)])
     ask(chat, play, "make it two")
     assert "Which one" in text_of(chat)
 
@@ -189,7 +192,7 @@ def test_a_total_above_a_price_they_named(server, play):
     ask(chat, play, "make it two")
     assert text_of(chat) == (
         "That's 2 Mysore Masala Dosa now.\n₹686 is more than the ₹350 you named.\n"
-        "Here is your order. Shall I place it for ₹686?"
+        f"Here is your order. {TWO_DOSAS}"
     )
 
 
@@ -200,7 +203,7 @@ def test_a_total_above_the_budget_is_said_once(server, play):
     ask(chat, play, "make it two")
     assert text_of(chat) == (
         "That's 2 Mysore Masala Dosa now.\nHere is your order. "
-        "This order is above your budget of ₹350. Shall I place it for ₹686?"
+        f"This order is above your budget of ₹350. {TWO_DOSAS}"
     )
     chat.say("yes")
     assert count_orders(chat) == 0  # above the budget it needs the second yes
@@ -305,7 +308,7 @@ def test_the_last_one_takes_its_place(paneer_chat, play, sent):
     assert cart(chat) == {"D0605": 2}
     assert text_of(chat) == (
         "I swapped Kadai Paneer for Dal Makhani. The total went up from ₹544 to ₹682.\n"
-        "Here is your order. Shall I place it for ₹682?"
+        "Here is your order. Shall I order 2 Dal Makhani from Dosa Co 25 for ₹682?"
     )
     assert count_orders(chat) == 0
 
@@ -373,7 +376,8 @@ def test_nothing_is_less_spicy(server, play):
     assert cart(chat) == {"D0451": 1} and shown(chat) == []
     ask(chat, play, "keep it")  # typed or tapped: no AI
     assert text_of(chat) == (
-        "OK, your cart stays as it is.\nHere is your order. Shall I place it for ₹286?"
+        "OK, your cart stays as it is.\nHere is your order. "
+        "Shall I order 1 Veg Hakka Noodles from Royal Co 19 for ₹286?"
     )
 
 
@@ -520,7 +524,9 @@ def test_the_ai_cannot_choose_the_new_dish(paneer_chat, play):
     # Neither a dish that was on the screen before, nor a pick right after the search.
     ask(chat, play, text, [*swap(), *direct], "Which one?")
     assert cart(chat) == {PANEER: 2}
-    ask(chat, play, "the cheaper one of them", direct)  # this is a pick
+    ask(chat, play, "the cheaper one of them", direct)  # two cost the same, so we ask
+    assert cart(chat) == {PANEER: 2} and len(shown(chat)) == 2
+    ask(chat, play, "the dal makhani", direct)  # this is a pick
     assert cart(chat) == {"D0605": 2}
 
 
@@ -570,7 +576,8 @@ def test_less_spicy_after_a_list_is_about_the_list(paneer_chat, play):
 def test_less_spicy_after_adding_a_dish_is_about_that_dish(server, play):
     chat = open_chat(server, diet="veg")
     put(chat, D0606=1)
-    ask(chat, play, "and the kadai paneer", [add(PANEER)])
+    with only_version(PANEER):
+        ask(chat, play, "and the kadai paneer", [add(PANEER)])
     ask(chat, play, "hmm, something less spicy", look(last="change", spice_max=2))
     assert text_of(chat).startswith("Less spicy than Kadai Paneer")
 

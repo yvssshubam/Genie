@@ -6,9 +6,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, defer
 
 from app.db.models import Dish, Profile, Restaurant
+from app.policy.dish_names import MenuNames
 from app.policy.location import CITY_POINTS, distance_km, eta_minutes
 from app.policy.lookup import did_you_mean, find_by_name
-from app.policy.picks import choose_picks
+from app.policy.picks import Picks, choose_picks
 from app.policy.query_words import Asked, read_query, stricter_diet
 from app.policy.ranking import Option, pick_dishes, rank
 from app.policy.restaurant_text import clean_name
@@ -172,6 +173,80 @@ def search_restaurants(
         named_restaurant=show_restaurant(named) if named else None,
         restaurant_not_found=not_found,
         no_match=no_match,
+    )
+
+
+def menu_names(db: Session) -> MenuNames:
+    """For app/policy/dish_names.py, which finds the names in a message."""
+    dishes = {base_name(name) for name in db.scalars(select(Dish.name).distinct())}
+    places = db.scalars(select(Restaurant.name).distinct())
+    return MenuNames(tuple(sorted(dishes)), tuple(sorted(places)))
+
+
+def dish_and_place(db: Session, dish_id: str) -> tuple[str, str, str] | None:
+    """The name of the dish, and the id and the name of its restaurant."""
+    query = select(Dish.name, Restaurant.id, Restaurant.name)
+    row = db.execute(
+        query.join(Restaurant, Dish.restaurant_id == Restaurant.id).where(Dish.id == dish_id)
+    ).first()
+    return tuple(row) if row else None
+
+
+def names_at(db: Session, restaurant_id: str) -> tuple[str, ...]:
+    return tuple(db.scalars(select(Dish.name).where(Dish.restaurant_id == restaurant_id)))
+
+
+def find_place(db: Session, name: str) -> str | None:
+    """The id of the restaurant with exactly this name."""
+    return db.scalar(select(Restaurant.id).where(Restaurant.name == name))
+
+
+def is_sold(db: Session, name: str, restaurant_id: str | None, city: str) -> bool:
+    """Is it on the menu there, in any size, also when it can't be ordered now?"""
+    where = Dish.restaurant_id == restaurant_id if restaurant_id else Restaurant.city == city
+    query = select(Dish.name).join(Restaurant, Dish.restaurant_id == Restaurant.id).where(where)
+    return name in {base_name(one) for one in db.scalars(query.distinct())}
+
+
+def show_again(db: Session, profile: Profile, dish_ids: list[str]) -> SearchAnswer:
+    """Dishes that were on the screen, in the same order and with today's facts. One that can't be
+    ordered any more is left out."""
+    options = load_options(db, profile, Dish.id.in_(dish_ids))
+    there = {option.dish.id: option for option in options if can_order(option)}
+    return show_picks(profile, Picks([there[one] for one in dish_ids if one in there]))
+
+
+def versions_of(db: Session, profile: Profile, name: str, search: dict) -> list[Option]:
+    """All sizes of one dish at one restaurant that can be ordered and keep the limits."""
+    limits = replace(make_wishes(search), query=None, cuisine=None, prefer=None)
+    at = Restaurant.name == search["restaurant_name"]
+    options = load_options(db, profile, at, veg_only=bool(search.get("veg_only")))
+    same = [one for one in options if base_name(one.dish.name) == base_name(name)]
+    return matching([one for one in same if can_order(one)], limits)
+
+
+def show_picks(profile: Profile, chosen: Picks, place: Restaurant | None = None) -> SearchAnswer:
+    """The answer of a search, for dishes that our own code has chosen."""
+    options = chosen.options
+    return SearchAnswer(
+        city=options[0].restaurant.city if options else profile.city,
+        in_your_city=True,
+        city_note=None,
+        allergy_note=allergy_note(options),
+        picks=[
+            show_dish_with_restaurant(option, chosen.labels.get(option.dish.id))
+            for option in options
+        ],
+        picks_are=chosen.kind,
+        more=chosen.more,
+        picks_note=chosen.note,
+        restaurants=[],
+        restaurant_count=len({option.restaurant.id for option in options}),
+        dish_count=len(options) + chosen.more,
+        list_is_shortened=chosen.more > 0,
+        named_restaurant=show_restaurant(place) if place else None,
+        restaurant_not_found=None,
+        no_match=None,
     )
 
 

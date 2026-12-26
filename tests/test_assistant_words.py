@@ -6,7 +6,19 @@ import pytest
 
 from app.mcp.server import INSTRUCTIONS
 from app.policy.approval import above_saved_budget
-from tests.helpers import Assistant, FakeAI, eval_token, new_browser, open_chat, set_up, sign_up
+from tests.helpers import (
+    ONE_DOSA,
+    Assistant,
+    FakeAI,
+    eval_token,
+    new_browser,
+    open_chat,
+    set_up,
+    sign_up,
+)
+
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
 
 DOSA = "D0001"  # 343 rupees, in R001, Bengaluru
 ONE = {"dish_id": DOSA, "quantity": 1}
@@ -192,8 +204,8 @@ def test_genie_keeps_its_own_words(server, play):
     chat = open_chat(server, budget=150)
     preview = [("preview_order", {})]
     ai = play(FakeAI([("search_restaurants", {"query": "dosa"})], [("add_to_cart", ONE)], preview))
-    chat.say("a dosa please, up to 500 is fine")
-    assert chat.last()["text"].endswith("Shall I place it for ₹343?")
+    chat.say("a mysore masala dosa please, up to 500 is fine")
+    assert chat.last()["text"].endswith(ONE_DOSA)
     assert len(ai.requests) == 3
     for word in ("budget_note", "tell_the_customer", "saved budget"):
         assert word not in str(ai.requests)

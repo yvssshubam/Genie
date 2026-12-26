@@ -38,8 +38,15 @@ SENTENCES = {
         "{place} ki sabse achhi rating wali dishes, jo aapke liye sahi hain, sab {words}:"
     ),
     "Which one would you like?": "Kaunsi chahiye?",
+    "I'm not sure which one you mean:": "Mujhe pakka nahi pata ki aap kaunsi chahte hain:",
     "Which ones would you like?": "Kaun kaunsi chahiye?",
     "Shall I add it to your cart?": "Cart mein daal doon?",
+    "There is no {name} at {place}.": "{place} mein {name} nahi hai.",
+    "There is no {name} in {place}.": "{place} mein {name} nahi hai.",
+    "No {name} at {place} fits right now.": "{place} mein abhi koi sahi {name} nahi hai.",
+    "No {name} in {place} fits right now.": "{place} mein abhi koi sahi {name} nahi hai.",
+    "This is the closest:": "Sabse kareeb yeh hai:",
+    "These are the closest:": "Sabse kareeb yeh hain:",
     "Would you like one of these?": "Inmein se koi chahiye?",
     "Or choose one of these:": "Ya inmein se chuniye:",
     "You could have one of these instead:": "Iski jagah inmein se kuch le sakte hain:",
@@ -287,8 +294,15 @@ SENTENCES = {
     "That's {n} {name} now.": "Ab {name}: {n}.",
     "₹{n} is more than the ₹{m} you named.": "₹{n} aapke bataye ₹{m} se zyada hai.",
     "Here is your order.": "Yeh raha aapka order.",
-    "Shall I place it for ₹{n}?": "₹{n} mein order kar doon?",
-    "Shall I place it for exactly ₹{n}?": "Poore ₹{n} mein order kar doon?",
+    "Shall I order {names} from {place} for ₹{n}?": (
+        "Kya main {place} se {names} ₹{n} mein order kar doon?"
+    ),
+    "Shall I order {names} from {place} for exactly ₹{n}?": (
+        "Kya main {place} se {names} poore ₹{n} mein order kar doon?"
+    ),
+    "Your order is {names} from {place} for ₹{n}.": (
+        "Aapka order hai {names}, {place} se, ₹{n} mein."
+    ),
     "This order is above your budget of ₹{n}.": "Yeh order aapke ₹{n} ke budget se zyada hai.",
     "This order is above your budget.": "Yeh order aapke budget se zyada hai.",
     "This order is above ₹2,000.": "Yeh order ₹2,000 se zyada ka hai.",
@@ -414,6 +428,7 @@ SENTENCES = {
     "Cancelled your order": "Order cancel kar diya",
     "Looked at what I can offer you": "Dekha ki aapko kya de sakte hain",
     "Not ready to order yet": "Abhi order ke liye ready nahi",
+    "Not added yet: you choose the dish": "Abhi nahi daala: dish aap chuniye",
     "Not changed: you choose the new dish": "Nahi badla: nayi dish aap chuniye",
     "That didn't work": "Yeh nahi ho paya",
     "Done": "Ho gaya",

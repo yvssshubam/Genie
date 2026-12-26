@@ -21,6 +21,7 @@ from app.genie.swap import find_instead
 from app.genie.words import (
     ASK_ELSEWHERE,
     NOT_ON_THE_MENU,
+    NOT_SURE_WHICH,
     OPINIONS,
     WHICH_ONE,
     dish_line,
@@ -45,13 +46,22 @@ from app.policy.chat_words import (
     narrows,
     wants_more,
 )
+from app.policy.dish_names import is_inside, whole_names_in
 from app.policy.picks import DESSERTS, MILD, TAKES_LONGER
 from app.policy.restaurant_text import CUISINES
 from app.policy.wish_tags import WISH_FIELDS
 from app.policy.wishes import Wishes, read_cuisine, split_words
+from app.services.answers import CartAnswer
 from app.services.cart import view_cart
 from app.services.chat_state import ChatState, Choice, ShownDish
-from app.services.search import make_wishes, search_restaurants, which_can_be_found
+from app.services.search import (
+    is_sold,
+    make_wishes,
+    menu_names,
+    search_restaurants,
+    show_again,
+    which_can_be_found,
+)
 
 MILDLY_SPICY = {"spice_min": 2, "spice_max": 3}
 SPICY = {"spice_min": 4}
@@ -232,6 +242,7 @@ def run_choice(
             by_cuisine=choice.how == "anything",
         )
         find.answer = answer.model_dump(mode="json")
+        say_closest(db, find, choice.search.get("query") or "")
     add_choices(db, profile, memory, budget, find)
     return find, used_budget
 
@@ -435,6 +446,8 @@ def words_for_dishes(memory: ChatState, find: Find) -> tuple[list[str], str]:
 def heading(find: Find) -> str:
     answer = find.answer
     picks, place = answer["picks"], answer["named_restaurant"]
+    if find.words:
+        return find.words
     if answer["picks_are"] == "versions":
         return f"{place['name']} has more than one version:"
     if find.old:
@@ -533,6 +546,47 @@ def refused_find(memory: ChatState, error: dict) -> Find:
         "no_match": no_match,
     }
     return Find(memory.last_search or {}, swap=memory.swap, answer=answer)
+
+
+def say_closest(db: Session, find: Find, *texts: str) -> None:
+    """They named one dish, and the search found only one with a longer name. That is another dish,
+    so we say it and ask. `texts`: the message, and the dish that the AI searched for."""
+    answer = find.answer
+    names, menu = [dish["name"] for dish in answer["picks"]], menu_names(db)
+    wanted = [name for text in texts for name in whole_names_in(text, menu)]
+    missing = [one for one in wanted if names and all(is_inside(one, name) for name in names)]
+    if not missing:
+        return
+    place = answer["named_restaurant"]
+    where = f"at {place['name']}" if place else f"in {answer['city']}"
+    if is_sold(db, missing[0], place and place["restaurant_id"], answer["city"]):
+        why = f"No {missing[0]} {where} fits right now."  # sold out, too expensive, an allergy
+    else:
+        why = f"There is no {missing[0]} {where}."
+    find.words = f"{why} {'These are' if len(names) > 1 else 'This is'} the closest:"
+    find.for_choosing = True
+
+
+def list_again(
+    db: Session, profile: Profile, memory: ChatState, cart: CartAnswer, dish_ids: list[str]
+) -> Find | None:
+    """More than one dish on the screen fits what they said, so they see those and choose. None:
+    none of them can be ordered any more."""
+    answer = show_again(db, profile, dish_ids).model_dump(mode="json")
+    if not answer["picks"]:
+        return None
+    swap = memory.swap
+    old = next((item for item in cart.items if swap and item.dish_id == swap.dish_id), None)
+    return Find(
+        memory.last_search or {},
+        excluded=dish_ids,  # so none of them is called the best one
+        is_more=True,
+        refusals=memory.refusals,
+        words=NOT_SURE_WHICH if len(answer["picks"]) > 1 else "",
+        swap=swap if old else None,
+        old=old,
+        answer=answer,
+    )
 
 
 def words_for_no_swap(memory: ChatState, find: Find) -> tuple[list[str], str]:

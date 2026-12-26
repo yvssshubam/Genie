@@ -29,8 +29,14 @@ from app.services.cart_rows import (
 from app.services.chat_rows import add_our_words, last_messages, newest_conversation
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
+from app.services.order_answers import PreviewAnswer
 from app.services.orders import approve_and_place, count_active_orders, order_of
-from app.services.previews import ASK_ADDRESS, ApprovalMethod, require_open_preview
+from app.services.previews import (
+    ASK_ADDRESS,
+    ApprovalMethod,
+    require_open_preview,
+    show_preview,
+)
 from app.services.profiles import require_profile
 
 SHOWN_MESSAGES = 100
@@ -236,18 +242,23 @@ def ask_about_the_order_again(db: Session, conversation: Conversation, budget: i
     ]
     if "OVER_BUDGET" in approval_reasons(preview.total, budget):
         words.append(above_budget(budget))
-    words.append(order_question(preview.question, preview.total))
+    words.append(order_question(show_preview(preview, "human")))
     language = read_state(conversation).language
     add_our_words(db, conversation.id, language, " ".join(words), preview_id=preview.id)
 
 
-def order_question(question: str | None, total: int) -> str:
-    """The last words under an order: the yes, or first the address."""
+def order_question(order: PreviewAnswer, exactly: bool = False) -> str:
+    """The last words under an order: the yes, or first the address. They always name the dishes,
+    the restaurant and the price, so nobody says yes to something they didn't read."""
+    *before, last = [f"{item.quantity} {item.name}" for item in order.items]
+    names = f"{', '.join(before)} and {last}" if before else last
+    what = f"{names} from {order.restaurant_name}"
+    if order.question is None:
+        return f"Shall I order {what} for {'exactly ' if exactly else ''}₹{order.total}?"
     # A missing address is asked here only. The card has just the box for it. An address typed
     # in the chat would go to the AI, so we say where to type it.
-    if question == ASK_ADDRESS:
-        question += " Please type it in the box below."
-    return question or f"Shall I place it for ₹{total}?"
+    where = " Please type it in the box below." if order.question == ASK_ADDRESS else ""
+    return f"Your order is {what} for ₹{order.total}. {order.question}{where}"
 
 
 def above_budget(budget: int | None) -> str:
@@ -316,7 +327,7 @@ def ask_again(
         db,
         message.conversation_id,
         language,
-        f"{' '.join(words)} Shall I place it for exactly ₹{preview.total}?",
+        f"{' '.join(words)} {order_question(show_preview(preview, 'human'), exactly=True)}",
         preview_id=preview.id,
         asks_again=True,
     )

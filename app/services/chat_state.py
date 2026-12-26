@@ -70,6 +70,7 @@ class ChatState(BaseModel):
     pending_quantity: int | None = None  # "make it two" with an empty cart: for the next dish
     swap: Swap | None = None  # `results` are offered in the place of this dish
     asked_to_clear: bool = False  # our last message asked to clear another restaurant's food
+    clear_for: list[str] = []  # ids of the dishes that we asked it for
     order_waits: bool = False  # an order was shown, and nothing has replaced it yet
     # "Should I save it?" The allergies themselves are on the cart, not here. These are only
     # about the question: see app/genie/allergy_question.py.

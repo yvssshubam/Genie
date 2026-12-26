@@ -18,6 +18,9 @@ from tests.test_hinglish_chat import cart, count_orders, order_one_dosa, send, t
 from tests.test_menu_chat import tap
 from tests.test_waiter import ask, look
 
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
+
 SRC = Path(__file__).parent.parent / "web" / "src"
 READ = """
 import { answerAloud } from './voice/answerAloud.js'

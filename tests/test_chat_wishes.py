@@ -13,6 +13,9 @@ from tests.test_cart_changes import PANEER, put, swap
 from tests.test_chat import DOSA, add, count_orders, with_preview
 from tests.test_waiter import ask, buttons, last_search, look, shown, text_of
 
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
+
 
 def tags(chat) -> list[str]:
     return [wish["label"] for wish in chat.page()["wishes"]]
@@ -72,7 +75,7 @@ def test_an_order_ends_the_wishes(server, play, how):
     chat = open_chat(server)
     ask(chat, play, "something under 350", look(max_price=350))
     assert chat.page()["budget"] == 350 and tags(chat) == ["Under ₹350"]
-    ask(chat, play, "the masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
     message = chat.last()
     if how == "typed":
         chat.say("yes")
@@ -103,7 +106,7 @@ def test_an_answer_to_the_budget_question_stays_after_an_order(server, play):
     ask(chat, play, "something spicy", look(spice_min=4))
     assert "another limit for this chat" in text_of(chat)
     ask(chat, play, "400", look(last="change", max_price=400))
-    ask(chat, play, "the masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
     chat.say("yes")
     assert count_orders(chat) == 1 and chat.page()["budget"] == 400
 
@@ -114,7 +117,7 @@ def test_the_make_it_two_ends_with_the_order(server, play):
     put(chat, D0001=1)  # on the website, so the two is still open
     preview_id = chat.browser.post("/api/previews").json()["confirmation_id"]
     chat.browser.post(f"/api/previews/{preview_id}/approve")
-    ask(chat, play, "a masala dosa", [add(DOSA)])
+    ask(chat, play, "a mysore masala dosa", [add(DOSA)])
     assert chat.browser.get("/api/cart").json()["item_count"] == 1
 
 
@@ -214,7 +217,7 @@ def test_a_tag_in_the_middle_of_a_swap(server, play):
 def test_no_tags_beside_an_order(server, play):
     chat = open_chat(server)
     ask(chat, play, "something under 350", look(max_price=350))
-    ask(chat, play, "the masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
     assert chat.last()["preview_id"] and tags(chat) == []
 
 
@@ -233,7 +236,7 @@ def test_a_wish_that_does_not_exist_or_is_not_yours(server, play):
 
 def test_an_allergy_stays_after_an_order(server, play):
     chat = open_chat(server)
-    ask(chat, play, "no peanuts, the masala dosa", [add(DOSA, avoid_allergens=["peanuts"])])
+    ask(chat, play, "no peanuts, the mysore masala dosa", [add(DOSA, avoid_allergens=["peanuts"])])
     chat.say("yes")
     assert count_orders(chat) == 1
     ask(chat, play, "bhel puri", [add("D2701")])
@@ -243,7 +246,7 @@ def test_an_allergy_stays_after_an_order(server, play):
 
 def test_i_can_eat_peanuts_now(server, play):
     chat = open_chat(server)
-    ask(chat, play, "no peanuts, the masala dosa", [add(DOSA, avoid_allergens=["peanuts"])])
+    ask(chat, play, "no peanuts, the mysore masala dosa", [add(DOSA, avoid_allergens=["peanuts"])])
     ask(chat, play, "I can eat peanuts now")  # no AI reads it
     assert text_of(chat) == (
         "I still leave out every dish with peanut. To change that, remove it on the cart page."
@@ -267,6 +270,6 @@ def test_an_allergy_from_the_profile(server, play):
 
 def test_an_allergy_in_both_places(server, play):
     chat = open_chat(server, allergies=["peanut"])
-    ask(chat, play, "no peanuts, the masala dosa", [add(DOSA, avoid_allergens=["peanuts"])])
+    ask(chat, play, "no peanuts, the mysore masala dosa", [add(DOSA, avoid_allergens=["peanuts"])])
     ask(chat, play, "remove the peanut allergy")
     assert text_of(chat).endswith("remove it on the cart page and in My food rules.")

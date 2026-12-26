@@ -6,6 +6,7 @@ Genie uses the same /mcp as Claude and Cursor, with a token of the person that l
 import json
 from copy import deepcopy
 from dataclasses import replace
+from typing import NoReturn
 
 import httpx2
 import pydantic_ai
@@ -40,6 +41,13 @@ from app.genie.lines import (
     read_error,
     short_problem,
 )
+from app.genie.named import (
+    Refused,
+    names_a_pick,
+    say_not_there,
+    show_all_versions,
+    why_not_add,
+)
 from app.genie.swap import plan_swap, swap_words
 from app.genie.turn import Turn
 from app.genie.waiter import (
@@ -47,6 +55,7 @@ from app.genie.waiter import (
     needs_the_person,
     plan,
     refused_find,
+    say_closest,
     tool_inputs,
 )
 from app.genie.words import NOT_ON_THE_MENU
@@ -240,8 +249,9 @@ OUR_FIELDS = {
             "type": "boolean",
             "description": (
                 "true only when they named exactly what to order, dish and restaurant, or "
-                "several dishes at once, and you add it next. Otherwise false: the page then "
-                "shows them the dishes and asks."
+                "several dishes at once, and you add it next. Otherwise false, also when they "
+                "leave the choice to you or to a restaurant: the page then shows them the "
+                "dishes and asks."
             ),
         },
         "last_search": {
@@ -311,6 +321,8 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
             turn.failed_calls.add(context.tool_call_id)
             finish_step(turn, context.tool_call_id, "Not changed: you choose the new dish")
             raise ToolFailed(reason)
+        if refused := await to_thread.run_sync(check_add, turn, arguments):
+            refuse_to_add(context, arguments, refused)
         as_they_said(turn, arguments)
     if name in ("add_to_cart", "cancel_order"):
         turn.preview = None  # an older preview is not what the person will see
@@ -324,6 +336,7 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
             turn.left_out = REFUSED
         if error.get("code") == "CART_RESTAURANT_CONFLICT":
             turn.memory.asked_to_clear = True  # the AI asks it now
+            turn.memory.clear_for.append(arguments["dish_id"])
         if error.get("code") == "DISH_NOT_IN_CART":
             turn.memory.swap = None  # the old dish was removed on the cart page
         if name == "add_to_cart" and error.get("code") == "DISH_BLOCKED":
@@ -348,6 +361,8 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
             find.for_choosing = not ("query" in find.search and len(answer["picks"]) == 1)
         if not answer["picks"]:
             turn.left_out = NOT_FOUND
+        else:
+            await to_thread.run_sync(check_picks, turn, find)
         await note_find(context, find)
     if name == "get_menu" and answer["dishes"]:
         turn.list_note = answer["allergy_note"]
@@ -376,6 +391,38 @@ def why_no_swap(turn: Turn, arguments: dict) -> str | None:
     return None
 
 
+def check_add(turn: Turn, arguments: dict) -> Refused | None:
+    with transaction() as db:
+        return why_not_add(db, turn, arguments)
+
+
+def check_picks(turn: Turn, find: Find) -> None:
+    """The person chooses, unless they named one of these dishes."""
+    with transaction() as db:
+        show_all_versions(db, turn, find)
+        say_closest(db, find, turn.text, find.search.get("query") or "")
+        say_not_there(db, turn, find)
+        find.for_choosing = find.for_choosing or not names_a_pick(db, turn, find)
+
+
+def refuse_to_add(context: RunContext[Turn], arguments: dict, refused: Refused) -> NoReturn:
+    """The cart stays as it is. With dishes to choose from, our question comes after the last
+    change, and the AI is not asked again."""
+    turn = context.deps
+    turn.failed_calls.add(context.tool_call_id)
+    finish_step(turn, context.tool_call_id, "Not added yet: you choose the dish")
+    if find := refused.find:
+        quantity = arguments.get("quantity") or 1
+        if quantity > 1 and not only_gives(turn.text):  # "two dosas": of the one they pick
+            turn.memory.pending_quantity = quantity
+        find.for_choosing, turn.left_out = True, refused.reason
+        for finds in (turn.finds, turn.refused):
+            if not any(one is find for one in finds):
+                finds.append(find)
+        explain_refusals(context)
+    raise ToolFailed(refused.reason)
+
+
 def as_they_said(turn: Turn, arguments: dict) -> None:
     """What the person said before counts, also when the AI has forgotten it: the number of "make
     it two", the dish to be replaced, and that nobody said its restaurant's food can go."""
@@ -399,7 +446,8 @@ def note_change(turn: Turn, arguments: dict, now: CartAnswer) -> None:
     if arguments.get("quantity") == 0:
         return
     turn.changed.append(arguments["dish_id"])
-    turn.memory.pending_quantity = None
+    if not turn.left_out:  # else it can be the number of a dish that they still choose
+        turn.memory.pending_quantity = None
     names = {item.dish_id: item.name for item in (*before.items, *now.items)}
     old, new = arguments.get("replaces_dish_id"), arguments["dish_id"]
     if old in names and old != new:
@@ -413,7 +461,10 @@ def explain_refusals(context: RunContext[Turn]) -> None:
     turn = context.deps
     calls = answers_so_far(context)[-1].tool_calls
     if turn.refused and calls[-1].tool_call_id == context.tool_call_id:
-        turn.finds = turn.refused  # the other searches were only to add something
+        # The other searches were only to add something, unless they choose there too.
+        refused = [id(find) for find in turn.refused]
+        others = [one for one in turn.finds if one.for_choosing and id(one) not in refused]
+        turn.finds = [*others, *turn.refused]
         turn.asks_now, turn.last_call = True, context.tool_call_id
 
 

@@ -10,12 +10,13 @@ from contextlib import contextmanager
 from fastapi.testclient import TestClient
 from pydantic_ai.messages import ModelMessagesTypeAdapter
 from pydantic_ai.models.function import DeltaToolCall
-from sqlalchemy import select
+from sqlalchemy import select, update
 
-from app.db.models import Profile, User
+from app.db.models import Dish, Profile, User
 from app.db.session import transaction
 from app.main import app
 from app.policy.location import CITY_POINTS
+from app.policy.safety import base_name
 
 SITE = "http://localhost:5173"
 PASSWORD = "correct horse battery"
@@ -101,6 +102,28 @@ def changed(model, row_id: str, **values):
                 setattr(row, name, value)
 
 
+@contextmanager
+def only_version(*dish_ids: str):
+    """The restaurant has no other version of these dishes. A named dish with several versions is
+    never added at once: Genie asks which one."""
+    with transaction() as db:
+        others = []
+        for dish_id in dish_ids:
+            dish = db.get_one(Dish, dish_id)
+            same = select(Dish).where(Dish.restaurant_id == dish.restaurant_id, Dish.available)
+            others += [
+                one.id
+                for one in db.scalars(same)
+                if base_name(one.name) == base_name(dish.name) and one.id not in dish_ids
+            ]
+        db.execute(update(Dish).where(Dish.id.in_(others)).values(available=False))
+    try:
+        yield
+    finally:
+        with transaction() as db:
+            db.execute(update(Dish).where(Dish.id.in_(others)).values(available=True))
+
+
 # Calling /mcp
 
 MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
@@ -146,6 +169,10 @@ class Assistant:
 
 
 # Chatting with Genie
+
+# The question under an order of D0001, our dish in most tests
+ONE_DOSA = "Shall I order 1 Mysore Masala Dosa from Chaat Hub 1 for ₹343?"
+TWO_DOSAS = "Shall I order 2 Mysore Masala Dosa from Chaat Hub 1 for ₹686?"
 
 
 class FakeAI:

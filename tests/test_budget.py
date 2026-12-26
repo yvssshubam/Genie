@@ -5,8 +5,11 @@ import pytest
 
 from app.genie.find import Find
 from app.genie.waiter import tool_inputs
-from tests.helpers import FakeAI, open_chat
+from tests.helpers import ONE_DOSA, FakeAI, open_chat
 from tests.test_chat import count_orders, with_preview
+
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
 
 
 def save_rules(chat, budget, **changes):
@@ -120,7 +123,7 @@ def test_a_smaller_budget_for_the_chat_needs_a_second_yes(server, play):
     set_for_chat(chat, 200)
     assert chat.last()["text"] == (
         "Your budget for this chat is ₹200 now. This order is above your budget of ₹200. "
-        "Shall I place it for ₹343?"
+        f"{ONE_DOSA}"
     )
     chat.say("yes")
     assert count_orders(chat) == 0 and chat.last()["asks_again"]
@@ -146,9 +149,7 @@ def test_a_bigger_budget_for_the_chat_needs_one_yes(server, play):
     chat = open_chat(server, budget=300)
     with_preview(chat, play)
     set_for_chat(chat, 600)
-    assert chat.last()["text"] == (
-        "Your budget for this chat is ₹600 now. Shall I place it for ₹343?"
-    )
+    assert chat.last()["text"] == (f"Your budget for this chat is ₹600 now. {ONE_DOSA}")
     chat.say("yes")
     assert count_orders(chat) == 1
 

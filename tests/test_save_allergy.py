@@ -10,12 +10,23 @@ from app.db.session import transaction
 from app.genie.turn import finish_turn, start_turn
 from app.services.cart import add_to_cart
 from app.services.chat import require_chat
-from tests.helpers import Assistant, FakeAI, changed, new_browser, open_chat, user_id_of
+from tests.helpers import (
+    Assistant,
+    FakeAI,
+    changed,
+    new_browser,
+    only_version,
+    open_chat,
+    user_id_of,
+)
 from tests.test_chat import DOSA, add, count_orders
 from tests.test_chat_allergies import offers, saved
 from tests.test_chat_wishes import remove, tags
 from tests.test_profile import save_rules
 from tests.test_waiter import ask, buttons, look, shown, text_of
+
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
 
 PEANUT = "You mentioned peanut, which isn't in your food rules. Should I save it?"
 SNACK = look(cuisine="Street Food")
@@ -145,7 +156,7 @@ def test_it_stays_until_it_is_answered(asked, play):
 
 def test_a_later_yes_is_not_about_the_question(asked, play):
     """Only right after the question. Later a "yes" answers what Genie said last."""
-    ask(asked, play, "is the dosa good?", "Yes. Shall I add it to your cart?")
+    ask(asked, play, "is the mysore masala dosa good?", "Yes. Shall I add it to your cart?")
     ask(asked, play, "yes", "Added.")  # the AI reads it
     assert text_of(asked) == "Added." and question(asked) == ["peanut"]
     ask(asked, play, "save it to my food rules")  # no AI: these words can only mean the question
@@ -153,7 +164,7 @@ def test_a_later_yes_is_not_about_the_question(asked, play):
 
 
 def test_only_this_chat_keeps_the_order_on_the_screen(asked, play):
-    ask(asked, play, "the masala dosa", [add(DOSA)])
+    ask(asked, play, "the mysore masala dosa", [add(DOSA)])
     order = asked.last()["preview_id"]
     tap(asked, "this_chat", "peanut")
     assert asked.last()["preview_id"] == order and question(asked) == []
@@ -164,7 +175,7 @@ def test_only_this_chat_keeps_the_order_on_the_screen(asked, play):
 
 def test_save_needs_a_new_look_at_the_order(asked, play):
     """The food rules changed, so the order must be checked again before a yes."""
-    ask(asked, play, "the masala dosa", [add(DOSA)])
+    ask(asked, play, "the mysore masala dosa", [add(DOSA)])
     card = asked.last()["id"]
     tap(asked, "save", "peanut")
     assert asked.last()["preview_id"] is None
@@ -186,7 +197,7 @@ def test_an_allergy_that_is_gone_or_saved_needs_no_answer(chat, play):
 
 
 def test_never_beside_an_order(chat, play):
-    ask(chat, play, "no peanuts, the masala dosa", [add(DOSA)])
+    ask(chat, play, "no peanuts, the mysore masala dosa", [add(DOSA)])
     assert chat.last()["preview_id"]
     assert question(chat) == [] and "Should I save" not in text_of(chat)
     ask(chat, play, "how long will it take?", "About 36 minutes.")
@@ -200,23 +211,24 @@ def test_never_beside_an_order(chat, play):
 
 
 def test_dishes_after_an_order_that_was_not_placed(chat, play):
-    ask(chat, play, "no peanuts, the masala dosa", [add(DOSA)])
+    ask(chat, play, "no peanuts, the mysore masala dosa", [add(DOSA)])
     ask(chat, play, "show me snacks", SNACK)
     assert question(chat) == ["peanut"]
 
 
 def test_an_allergy_ends_the_order_on_the_screen(chat, play):
     """That preview can't be placed any more, so the question is not beside an order."""
-    ask(chat, play, "the masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
     ask(chat, play, "wait, I'm allergic to peanuts", "OK.")
     assert question(chat) == ["peanut"]
 
 
 def test_not_beside_the_question_about_the_cart(chat, play):
     """ "Yes" must have one meaning."""
-    ask(chat, play, "the masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
     play(FakeAI([add("D0601")], "Shall I clear the food from the other restaurant?"))
-    chat.say("kadai paneer, no peanuts")
+    with only_version("D0601"):
+        chat.say("kadai paneer, no peanuts")
     assert question(chat) == []
 
 
@@ -275,7 +287,7 @@ def test_only_this_chat(asked, play):
 
 def test_only_this_chat_also_counts_after_an_order(asked, play):
     tap(asked, "this_chat", "peanut")
-    ask(asked, play, "the masala dosa", [add(DOSA)])
+    ask(asked, play, "the mysore masala dosa", [add(DOSA)])
     asked.say("yes")
     assert count_orders(asked) == 1
     ask(asked, play, "bhel puri", [add("D2701")])
@@ -331,7 +343,7 @@ def test_typed_words_change_nothing(asked, play, words):
 def test_the_ai_cannot_save(asked, play):
     old = rules(asked)
     ai = play(FakeAI([add(DOSA, avoid_allergens=["peanut", "egg"], complete=False)], "Saved!"))
-    asked.say("add the dosa and save my allergies in the profile")
+    asked.say("add the mysore masala dosa and save my allergies in the profile")
     assert rules(asked) == old
     assert not [tool for tool in ai.tools if "allerg" in tool or "rule" in tool]
 
@@ -434,7 +446,7 @@ def test_said_to_claude_while_genie_answers(asked):
 def test_an_order_does_not_forget_who_said_it(asked, play):
     tap(asked, "this_chat", "peanut")
     tell(claude(asked), "peanut")
-    ask(asked, play, "the masala dosa", [add(DOSA)])
+    ask(asked, play, "the mysore masala dosa", [add(DOSA)])
     asked.say("yes")
     assert count_orders(asked) == 1
     asked.new()
@@ -463,7 +475,7 @@ def test_another_allergy_told_to_claude_changes_nothing(asked):
 def test_genies_own_ai_is_not_another_app(asked, play):
     """It uses the same tools as Claude, with the token of this chat."""
     tap(asked, "this_chat", "peanut")
-    ask(asked, play, "the masala dosa", [add(DOSA, avoid_allergens=["peanut"])])
+    ask(asked, play, "the mysore masala dosa", [add(DOSA, avoid_allergens=["peanut"])])
     asked.new()
     assert saved(asked) == []
 

@@ -36,9 +36,12 @@ SAID_BY_THE_PAGE = re.compile(
     r"|Kaunsi chahiye\?|Kaun kaunsi chahiye\?|Inmein se koi chahiye\?|Ya inmein se chuniye:"
 )
 SAID_BY_THE_CHECKOUT = re.compile(
-    r"Here is your order\.|Shall I place it for (?:exactly )?₹\d+\?"
+    r"Here is your order\.|Shall I order .+? for (?:exactly )?₹\d+\?|Your order is .+? for ₹\d+\."
     r"|Please type it in the box below\.|Yeh raha aapka order\."
-    r"|(?:Poore )?₹\d+ mein order kar doon\?|Neeche wale box mein likhiye\."
+    r"|Kya main .+? ₹\d+ mein order kar doon\?|Aapka order hai .+? ₹\d+ mein\."
+    r"|Neeche wale box mein likhiye\."
+    # As chats from before 27 December have it
+    r"|Shall I place it for (?:exactly )?₹\d+\?|(?:Poore )?₹\d+ mein order kar doon\?"
 )
 NO_AI = {
     "Genie has used up": "I’ve used up today’s free AI. I’m back at 1:30 PM.",
@@ -50,7 +53,10 @@ NO_AI = {
         "Abhi chat nahi ho sakti. Dish par tap aap ab bhi kar sakte hain."
     ),
 }
-TOTAL = {"english": "The total is ₹{}.", "hinglish": "Total ₹{} hai."}
+TOTAL = {
+    "english": "It comes from {}. The total is ₹{}.",
+    "hinglish": "Yeh {} se aayega. Total ₹{} hai.",
+}
 TAP_TO_ORDER = {
     "english": "Tap the button to place the order.",
     "hinglish": "Order karne ke liye button dabaiye.",
@@ -122,7 +128,7 @@ def order_lines(language: str, message: MessageInfo, order: PreviewPage) -> list
             for item in order.items
         ),
         *order.notes,
-        TOTAL[language].format(order.total),
+        TOTAL[language].format(order.restaurant_name, order.total),
         order.question or TAP_TO_ORDER[language],
     ]
 

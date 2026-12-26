@@ -1,14 +1,27 @@
 """The "New chat" button. It ends what was said in the chat, and keeps the food rules, the cart and
 the orders."""
 
+import pytest
+
 from app.db.session import transaction
 from app.services.cart import add_to_cart
-from tests.helpers import Assistant, new_browser, open_chat, set_up, sign_up, user_id_of
+from tests.helpers import (
+    Assistant,
+    new_browser,
+    only_version,
+    open_chat,
+    set_up,
+    sign_up,
+    user_id_of,
+)
 from tests.test_chat import DOSA, add, count_orders
 from tests.test_chat_allergies import offers, saved
 from tests.test_chat_wishes import tags
 from tests.test_profile import save_rules
 from tests.test_waiter import ask, look, shown
+
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
 
 
 def cart_of(chat) -> list[tuple[str, int]]:
@@ -35,7 +48,7 @@ def test_it_clears_what_was_said(server, play):
 
 def test_the_cart_and_the_orders_stay(server, play):
     chat = open_chat(server)
-    ask(chat, play, "the masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
     chat.say("yes")
     with transaction() as db:
         add_to_cart(db, user_id_of(chat.browser), DOSA, 2)
@@ -45,7 +58,7 @@ def test_the_cart_and_the_orders_stay(server, play):
 
 def test_an_order_that_waits_for_its_yes_is_cancelled(server, play):
     chat = open_chat(server)
-    ask(chat, play, "the masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
     card = chat.last()
     assert card["preview_id"]
     chat.new()
@@ -59,7 +72,8 @@ def test_an_order_that_waits_for_its_yes_is_cancelled(server, play):
 
 def test_a_dish_in_the_cart_is_checked_against_the_food_rules_again(server, play):
     chat = open_chat(server, diet="nonveg")
-    ask(chat, play, "bhel puri", [add("D2701")])
+    with only_version("D2701"):
+        ask(chat, play, "bhel puri", [add("D2701")])
     chat.new()
     assert cart_of(chat) == [("D2701", 1)]
     assert save_rules(chat.browser, diet="nonveg", allergies=["peanut"]).status_code == 200

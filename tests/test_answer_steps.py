@@ -17,6 +17,9 @@ from tests.test_chat import ADD, PREVIEW, with_preview
 from tests.test_chat_pages import shown_page
 from tests.test_waiter import look
 
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
+
 WEB = Path(__file__).parent.parent / "web"
 READ = """
 import { talk } from './menu/talk.js'
@@ -73,7 +76,7 @@ def test_the_words_come_sentence_by_sentence(server, play):
 def test_every_step_shows_and_the_newest_is_last(server, play):
     chat = open_chat(server)
     play(FakeAI([("view_cart", {})], ADD, PREVIEW))
-    seen = shown_live(chat.say("a masala dosa please"))
+    seen = shown_live(chat.say("a mysore masala dosa please"))
     steps = without_repeats([one["steps"] for one in seen])
     assert ["Looking at your cart..."] in steps  # while it runs
     assert ["Looked at your cart: 0 items, ₹0", "Changing your cart..."] in steps

@@ -13,6 +13,7 @@ NOT_ON_THE_MENU = {
 }
 
 WHICH_ONE = "Which one would you like?"
+NOT_SURE_WHICH = "I'm not sure which one you mean:"
 ASK_ELSEWHERE = "Keep it, or shall I look at another restaurant?"
 
 COMPARED = {"less_spicy": "less spicy", "spicier": "spicier", "cheaper": "cheaper"}

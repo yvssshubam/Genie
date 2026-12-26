@@ -31,7 +31,7 @@ export function blocksOf(text) {
 const LONGEST_TITLE = 120
 
 // The line to show large: normally the first one. A question at the end is more important:
-// "Shall I place it?" beside an order, and "Should I save it?".
+// "Shall I order ...?" beside an order, and "Should I save it?".
 export function titleOf(blocks, asksAtEnd) {
   const lines = blocks.filter((block) => block.kind === 'text')
   const title = asksAtEnd ? lines.at(-1) : lines[0]

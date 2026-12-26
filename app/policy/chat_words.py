@@ -140,6 +140,17 @@ CHOICE = re.compile(
 
 def chosen_number(text: str, shown: int) -> int | None:
     """ "the second one" is 2. None when it isn't clear, or when we showed fewer dishes."""
+    numbers = all_numbers(text, shown)
+    number = numbers.pop() if len(numbers) == 1 else 0
+    return number if 1 <= number <= shown else None
+
+
+def chosen_numbers(text: str, shown: int) -> set[int]:
+    """ "The first and the third" is 1 and 3. Only the dishes that we showed."""
+    return {number for number in all_numbers(text, shown) if 1 <= number <= shown}
+
+
+def all_numbers(text: str, shown: int) -> set[int]:
     numbers = set()
     for match in CHOICE.finditer(same_spelling(text).casefold()):
         if match["hindi"]:
@@ -150,10 +161,7 @@ def chosen_number(text: str, shown: int) -> int | None:
             continue
         word = match["word"]
         numbers.add(int(match["digit"]) if word is None else ORDINALS.get(word, shown))
-    if len(numbers) != 1:
-        return None
-    number = numbers.pop()
-    return number if 1 <= number <= shown else None
+    return numbers
 
 
 # "Make it two"
@@ -202,6 +210,15 @@ def read_quantity(text: str) -> int | None:
 
 def number_in_words(number: int) -> str:
     return NUMBERS[number - 1] if number <= len(NUMBERS) else str(number)
+
+
+ONE_MORE = re.compile(
+    r"\b(?:one|two|three|\d+) more\b|\banother (?:one|plate)\b|\b(?:ek|1) aur\b|\baur ek\b"
+)
+
+
+def wants_one_more(text: str) -> bool:
+    return bool(ONE_MORE.search(plain_words(text)))
 
 
 def wants_only_one(text: str) -> bool:

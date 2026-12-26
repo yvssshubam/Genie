@@ -159,9 +159,9 @@ def test_not_jain_is_a_normal_message(server, play):
     assert shown(chat) and SET_JAIN not in text_of(chat)
 
 
-def test_jain_closes_the_preview_before_it(server, play):
+def test_jain_closes_the_preview_before_it(server, one_version, play):
     chat = open_chat(server, diet="veg")
-    ask(chat, play, "masala dosa", [add("D0001")])
+    ask(chat, play, "mysore masala dosa", [add("D0001")])
     assert chat.last()["preview_id"]
     ask(chat, play, "is it jain?")
     assert text_of(chat) == SET_JAIN and chat.last()["preview_id"] is None
@@ -502,7 +502,7 @@ def test_a_menu_that_the_ai_lists_has_the_allergy_line(server, play):
     assert "No listed peanut" not in ai.everything_sent()  # so the AI doesn't say it too
 
 
-def test_a_menu_that_was_read_only_to_add_a_dish_has_no_list(server, play):
+def test_a_menu_that_was_read_only_to_add_a_dish_has_no_list(server, one_version, play):
     chat = open_chat(server, allergies=["peanut"])
     menu = [("get_menu", {"restaurant_id": "R001"})]
     ask(chat, play, "medu vada from there", menu, [add("D0006", complete=False)], "It's in.")
@@ -598,10 +598,18 @@ def test_versions_at_one_restaurant(server, play):
 
 def test_a_price_decides_which_version(server, play):
     chat = open_chat(server)
+    upma = {"query": "rava upma", "restaurant_name": "Chaat Hub 1", "max_price": 250}
+    ask(chat, play, "Rava Upma under 250 from Chaat Hub 1", look(True, **upma), [add("D0009")])
+    assert cart_of(chat) == ["D0009"]
+    assert "Shall I order 1 Rava Upma (Regular) from Chaat Hub 1" in text_of(chat)
+
+
+def test_a_price_that_leaves_two_versions(server, play):
+    """Both cost less than 300, so the person chooses."""
+    chat = open_chat(server)
     upma = {"query": "rava upma", "restaurant_name": "Chaat Hub 1", "max_price": 300}
-    ask(chat, play, "Rava Upma under 300 from Chaat Hub 1", look(True, **upma), [add("D0004")])
-    assert cart_of(chat) == ["D0004"]
-    assert "Shall I place it" in text_of(chat)
+    ask(chat, play, "Rava Upma under 300 from Chaat Hub 1", look(True, **upma))
+    assert cart_of(chat) == [] and set(shown(chat)) == {"D0004", "D0009"}
 
 
 # When nothing matches

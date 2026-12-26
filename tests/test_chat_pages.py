@@ -15,6 +15,9 @@ from tests.test_chat import with_preview
 from tests.test_menu_chat import tap
 from tests.test_waiter import ask, look
 
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
+
 CHAT = Path(__file__).parent.parent / "web" / "src" / "chat"
 READ = """
 import { pageFromChat } from './pageFromChat.js'
@@ -194,3 +197,25 @@ def test_a_failed_answer_shows_our_words(server, play):
     play(FakeAI(*[[("view_cart", {})]] * 30))
     chat.say("hello")
     assert shown_page(chat)["line"] == stream.FAILED
+
+
+def test_the_page_asks_which_version(server, play):
+    """The Add buttons alone don't say that they have to choose."""
+    chat = open_chat(server)
+    ask(chat, play, "one rava upma from Chaat Hub 1", [("add_to_cart", {"dish_id": "D0003"})])
+    page = shown_page(chat)
+    assert page["line"] == "Chaat Hub 1 has more than one version. Which one would you like?"
+    assert [(dish["price"], dish["spice"]) for dish in page["dishes"]] == [
+        (343, 1),
+        (286, 1),
+        (228, 2),
+    ]
+
+
+def test_the_page_says_that_the_dish_is_not_there(server, play):
+    chat = open_chat(server)
+    search = look(True, query="masala dosa")
+    ask(chat, play, "one masala dosa from Dosa Junction 7", search)
+    assert shown_page(chat)["line"] == (
+        "There is no Masala Dosa at Dosa Junction 7. These restaurants have it"
+    )

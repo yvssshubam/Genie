@@ -76,11 +76,12 @@ from app.services.chat import (
     say_yes,
 )
 from app.services.chat_rows import add_message, add_our_words, last_messages
-from app.services.chat_state import ChatState, Choice, read_state, save_state
+from app.services.chat_state import ChatState, Choice, ShownDish, read_state, save_state
 from app.services.errors import AppError
 from app.services.flags import save_flag
+from app.services.order_answers import PreviewAnswer
 from app.services.orders import status_of
-from app.services.previews import preview_order
+from app.services.previews import preview_order, show_preview
 from app.services.profiles import require_profile
 from app.services.tokens import create_token, end_token
 
@@ -112,6 +113,8 @@ class Turn:
     quantity: int | None = None  # "make it two" from before: for the dish they pick now
     cart: CartAnswer | None = None  # as it is now: kept up to date after each change
     offered: list[str] = field(default_factory=list)  # ids of the dishes they could pick from
+    shown: list[ShownDish] = field(default_factory=list)  # and those dishes themselves
+    clear_for: list[str] = field(default_factory=list)  # with may_clear: ids of the new dishes
     may_clear: bool = False  # we asked if another restaurant's food can go, and this answers it
 
     # Filled in while the AI works
@@ -198,7 +201,9 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         was_asked_to_save, state.asked_to_save = state.asked_to_save, False
         has_question = bool(open_question(db, user_id, state))
         turn.offered = [dish.dish_id for dish in state.results]
+        turn.shown = list(state.results)
         turn.may_clear, state.asked_to_clear = state.asked_to_clear, False
+        turn.clear_for, state.clear_for = state.clear_for, []
         save_state(db, conversation, state)
 
     # Anything said after the preview closes it.
@@ -342,7 +347,7 @@ def answer_and_change_nothing(
         shown = None
         if on_screen and not is_changed and words != EMERGENCY:
             shown = db.get_one(Preview, on_screen.preview_id)
-            words = f"{beside_an_order(words)}\n{order_question(shown.question, shown.total)}"
+            words = f"{beside_an_order(words)}\n{order_question(show_preview(shown, 'human'))}"
         elif words != EMERGENCY:
             words = with_question(turn, words)
         save_state(db, require_chat(db, user_id, conversation_id), old)
@@ -524,11 +529,12 @@ def ask_for_a_tap(turn: Turn, on_screen: ChatMessage) -> None:
     """A spoken yes places nothing. The same order and the same question stay open."""
     turn.answered = True
     with transaction() as db:
+        order = show_preview(db.get_one(Preview, on_screen.preview_id), "human")
         add_our_words(
             db,
             turn.conversation_id,
             turn.memory.language,
-            TAP_TO_ORDER,
+            f"{TAP_TO_ORDER} {order_question(order, exactly=on_screen.asks_again)}",
             preview_id=on_screen.preview_id,
             asks_again=on_screen.asks_again,
         )
@@ -592,11 +598,12 @@ def closing_words(turn: Turn) -> str:
     "yes" can only be an answer to exactly this question."""
     if turn.preview:
         turn.memory.order_waits = True
-        total, question = turn.preview["total"], turn.preview["question"]
-        words = [] if question else ["Here is your order."]
+        order = PreviewAnswer.model_validate(turn.preview)
+        total = order.total
+        words = [] if order.question else ["Here is your order."]
         if turn.budget and total > turn.budget:
             words.append(above_budget(turn.budget))
-        words.append(order_question(question, total))
+        words.append(order_question(order))
         lines = [turn.aside, *turn.notes, *turn.swapped, " ".join(words)]
         return "\n".join(line for line in lines if line)
     words = [turn.aside] if turn.aside else []

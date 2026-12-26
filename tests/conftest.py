@@ -21,7 +21,7 @@ from app.genie import agent
 from app.main import app
 from app.seed import seed
 from app.services import accounts
-from tests.helpers import FakeAI, new_browser, set_up, sign_up
+from tests.helpers import FakeAI, new_browser, only_version, set_up, sign_up
 
 try:
     # Same server and login as DATABASE_URL, but always the twiggy_test database.
@@ -101,3 +101,10 @@ def play(monkeypatch):
         return ais[0]
 
     return start
+
+
+@pytest.fixture
+def one_version(server):
+    """Chaat Hub 1 has only our Mysore Masala Dosa and our Medu Vada, so naming one is enough."""
+    with only_version("D0001", "D0006"):
+        yield

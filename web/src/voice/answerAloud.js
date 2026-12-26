@@ -36,7 +36,7 @@ function linesOf(answer, chat, order) {
 function orderLines(answer, chat, order) {
   if (order?.problem) return [answer.line, order.problem.message]
   if (!order?.preview) return [chat.messages.at(-1).text] // it has the total too
-  const { items, notes, total, question } = order.preview
+  const { items, notes, total, question, restaurant_name: place } = order.preview
   const say = talkLines(chat.language)
   return [
     answer.line,
@@ -45,7 +45,7 @@ function orderLines(answer, chat, order) {
       return `${item.quantity} ${dishLine(dish)}`
     }),
     ...notes,
-    say.total(total),
+    say.total(place, total),
     question ?? say.tapToOrder,
   ]
 }

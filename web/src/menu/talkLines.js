@@ -21,7 +21,7 @@ const ENGLISH = {
   cartStays: (count) => `Your cart still has ${count} ${count === 1 ? 'dish' : 'dishes'}.`,
   showAgain: (allergies) => `I don’t leave out ${allergies} any more.`,
   // only read aloud
-  total: (amount) => `The total is ₹${amount}.`,
+  total: (place, amount) => `It comes from ${place}. The total is ₹${amount}.`,
   tapToOrder: 'Tap the button to place the order.',
 }
 
@@ -44,7 +44,7 @@ const HINGLISH = {
   newChat: 'Nayi chat.',
   cartStays: (count) => `Cart mein ab bhi ${count} ${count === 1 ? 'dish' : 'dishes'} hain.`,
   showAgain: (allergies) => `Ab ${allergies} wali dishes bhi dikhengi.`,
-  total: (amount) => `Total ₹${amount} hai.`,
+  total: (place, amount) => `Yeh ${place} se aayega. Total ₹${amount} hai.`,
   tapToOrder: 'Order karne ke liye button dabaiye.',
 }
 

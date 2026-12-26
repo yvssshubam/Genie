@@ -10,10 +10,15 @@ from pathlib import Path
 
 import pytest
 
-from tests.helpers import FakeAI, open_chat
+from app.db.models import Dish
+from app.db.session import transaction
+from tests.helpers import FakeAI, only_version, open_chat
 from tests.test_answer_steps import needs_packages
 from tests.test_chat import with_preview
 from tests.test_waiter import ask, look
+
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
 
 SRC = Path(__file__).parent.parent / "web" / "src"
 DOSA, OTHER, THIRD = "D0001", "D0005", "D0006"  # from one restaurant
@@ -91,10 +96,10 @@ def after(chat, shown: dict | None, path: str = "/cart") -> dict:
     return in_node(AFTER, **given)
 
 
-def genie_does(chat, play, *calls) -> None:
+def genie_does(chat, play, *calls, text="please change my order") -> None:
     """The AI only answers in words after it, so the server shows no new order in the chat."""
     play(FakeAI(*([call] for call in calls), "Done."))
-    chat.say("please change my order")
+    chat.say(text)
 
 
 def set_to(dish: str, quantity: int):
@@ -114,7 +119,10 @@ def set_to(dish: str, quantity: int):
 def test_the_cart_page_shows_the_new_cart_after_a_text_answer(server, play, calls):
     chat = open_chat(server, address_text="1 Test Street")
     shown = open_checkout(chat, DOSA, OTHER)
-    genie_does(chat, play, *calls)
+    with transaction() as db:
+        third = db.get_one(Dish, THIRD).name
+    with only_version(THIRD):
+        genie_does(chat, play, *calls, text=f"please change my order, with a {third}")
     cart = chat.browser.get("/api/cart").json()
     assert cart["version"] > shown["cart"]["version"]
     now = after(chat, shown)
@@ -218,4 +226,4 @@ console.log(signals)
 def test_the_page_hears_of_a_change_while_the_answer_still_comes(server, play):
     chat = open_chat(server)
     play(FakeAI([("add_to_cart", {"dish_id": DOSA})], [set_to(DOSA, 3)], "Done."))
-    assert in_node(SIGNAL, answer=chat.say("a dosa, no, three")) == 2
+    assert in_node(SIGNAL, answer=chat.say("a mysore masala dosa, no, three")) == 2

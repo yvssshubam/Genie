@@ -11,6 +11,9 @@ from tests.test_cart_changes import cart
 from tests.test_chat import DOSA, VADA, add, count_orders, with_preview
 from tests.test_waiter import ask, last_search, look, shown, text_of
 
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
+
 OTHER_PLACE = "D2707"  # not in the restaurant of DOSA and VADA
 
 
@@ -231,7 +234,7 @@ def test_a_spoken_yes_to_the_second_question_does_not_order_either(server, play)
 def test_other_spoken_words_work_like_typed_ones(server, play):
     chat = open_chat(server)
     ai = play(FakeAI([add()]))
-    send(chat, "a masala dosa please", "spoken")
+    send(chat, "a mysore masala dosa please", "spoken")
     assert len(ai.requests) == 1 and cart(chat) == {DOSA: 1}
 
 

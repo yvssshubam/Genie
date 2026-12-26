@@ -10,8 +10,12 @@ const OTHERS = ['Not these', 'Show more']
 // These say what a page shows anyway. The second half of each is the same in Hinglish.
 const SAID_BY_THE_PAGE =
   /^(Which ones? would you like\?|Would you like one of these\?|Or choose one of these:|Kaunsi chahiye\?|Kaun kaunsi chahiye\?|Inmein se koi chahiye\?|Ya inmein se chuniye:)$/
+// Only here the page asks it too: they named a dish, and more than one fits or theirs isn't there.
+const HAS_TO_ASK =
+  /has more than one version|not sure which one you mean:|the closest:$|ek se zyada version hain|kaunsi chahte hain:|Sabse kareeb yeh hain?:$/
+// The last two are how chats from before 27 December have it.
 const SAID_BY_THE_CHECKOUT =
-  /Here is your order\.|Shall I place it for (exactly )?₹\d+\?|Please type it in the box below\.|Yeh raha aapka order\.|(Poore )?₹\d+ mein order kar doon\?|Neeche wale box mein likhiye\./g
+  /Here is your order\.|Shall I order .+? for (exactly )?₹\d+\?|Your order is .+? for ₹\d+\.|Please type it in the box below\.|Yeh raha aapka order\.|Kya main .+? ₹\d+ mein order kar doon\?|Aapka order hai .+? ₹\d+ mein\.|Neeche wale box mein likhiye\.|Shall I place it for (exactly )?₹\d+\?|(Poore )?₹\d+ mein order kar doon\?/g
 
 // Shorter words for when no AI can answer. The server's words speak of the old page.
 const NO_AI = [
@@ -155,7 +159,10 @@ function readWords(page, last) {
 
   const choices = page.choices.filter((label) => !OTHERS.includes(label))
   if (hasDishes) {
-    const line = texts.join(' ').replace(/:$/, '')
+    const heading = texts.join(' ')
+    const asks = blocks.findLast((block) => SAID_BY_THE_PAGE.test(block.text ?? ''))?.text
+    const line =
+      asks && HAS_TO_ASK.test(heading) ? `${heading.replace(/:$/, '.')} ${asks}` : heading.replace(/:$/, '')
     return { line, asksToSave, isNewList: true, suggestions: choices.length > 0 ? page.choices : null }
   }
   if (choices.length > 0) {

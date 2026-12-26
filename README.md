@@ -123,8 +123,8 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 
 1. Genie uses the same `/mcp` as every other app, with a token of the logged-in person that works for 5 minutes and only for that message.
 2. The AI turns the person's words into search filters. Our own code decides if a question comes first, chooses and ranks the dishes, and writes the list with prices, ratings and reasons. A tap on a button, such as "Something spicy" or "Cheaper", needs no AI.
-3. The AI may search, change the cart and make a preview. It has no tool to place an order. After the last change, our own code calls the same `preview_order` tool, which saves one AI call. It makes no preview when a dish was refused or not found, or when Genie has asked something.
-4. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. A spoken yes is never sent by itself, because a microphone can mishear: it stays in the box, and the person reads it and taps Send, or taps the button. The server refuses a yes that is marked as spoken. "Yes but make it two" is a change: our code sets the number and asks again with the new total.
+3. The AI may search, change the cart and make a preview. Our own code lets it add a dish only when the person's message names that dish, or picks it from the list. If more than one dish or version fits, Genie shows them with price and spice and asks which one. It has no tool to place an order. After the last change, our own code calls the same `preview_order` tool, which saves one AI call. It makes no preview when a dish was refused or not found, or when Genie has asked something.
+4. After a preview, our own code writes the question "Shall I order 1 Mysore Masala Dosa from Chaat Hub 1 for ₹343?". It always names the dishes, the restaurant and the total. A typed yes counts only as the next message and only when the whole message is a yes. A spoken yes is never sent by itself, because a microphone can mishear: it stays in the box, and the person reads it and taps Send, or taps the button. The server refuses a yes that is marked as spoken. "Yes but make it two" is a change: our code sets the number and asks again with the new total.
 5. "Swap the paneer for something less spicy" shows up to three dishes from the same restaurant. The cart changes only after the person picks one, and then a new preview is needed.
 6. The chat saves the person's wishes, such as "mild" or "under 300", in the database and not in the AI's memory. They end with the order. Allergies are kept apart from them.
 7. An allergy in a message, such as "a snack, no peanuts", is read by our own code before any AI, so the same search already leaves those dishes out. If it isn't in the food rules, Genie asks once if it should be saved. Only a tap on "Save to my food rules" or "Only this chat" answers that: no AI and no typed word can change the food rules. The end of a chat never removes an allergy that was also given through Claude or Cursor.
@@ -161,6 +161,27 @@ These limits are only for the chat on the website. `/mcp` has one limit: 120 cal
 - The website shows all text as plain text, and the browser may run only our own scripts. No other site can show our pages in a frame.
 
 **The admin page** is `/admin`. Sign up with your email first. Then put that email into the setting `ADMIN_EMAILS`, in `.env` or in Vercel. Without the setting, nobody can open the page.
+
+## Results of the 40 sample requests
+
+A scripted customer sent all 40 requests to Genie on a local computer, with the real dataset and Gemini 3.5 Flash-Lite (26 December 2026). A separate script graded the orders in the database against the raw dataset, and we read every answer.
+
+| What | Result |
+| --- | --- |
+| First run, before the fixes, with Gemini 3.1 Flash-Lite | 24 of 40 |
+| Newest run, after the fixes, with Gemini 3.5 Flash-Lite | 40 of 40 |
+| Two harder requests of our own | 1 of 2, and the failed one passed after its fix |
+| The same requests straight to `/mcp`, without an AI | 40 of 40, and 2 of 2 |
+| Dishes wrongly shown or ordered, against a diet or an allergy | 0 |
+| Dishes wrongly refused, in the 40 | 0 |
+| One answer with AI, middle and slowest 5% | 1.6 s, 3.7 s |
+
+- We made the fixes from mistakes in these same 40 requests, so new requests can still go wrong.
+- The one that failed: "order from Dosa Junction 7, whatever they recommend". Genie put one dish in the cart and asked for a yes, when it should show three dishes first. The AI had said "add it now", and our code believed it. Now our code checks that the message names a dish. In a new run the AI made the same mistake, and Genie showed the three dishes.
+- After that fix we played the saved AI answers of the 40 through the new code, without an AI: every result was the same.
+- Two requests broke off because Google's servers were full, and passed when they were tried again.
+
+Every failure, its cause and what changed is in [EVAL_LOG.md](EVAL_LOG.md).
 
 ## Use the MCP server
 

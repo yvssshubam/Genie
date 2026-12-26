@@ -5,11 +5,14 @@ import pytest
 
 from app.db.models import Dish
 from app.db.session import transaction
-from tests.helpers import FakeAI, open_chat
+from tests.helpers import FakeAI, only_version, open_chat
 from tests.test_chat import DOSA, PREVIEW, add, count_orders
 from tests.test_chat_wishes import dishes
 from tests.test_menu_chat import tap
 from tests.test_waiter import ask, look, shown, text_of
+
+# The messages here name our two dishes. With several versions, Genie would ask which one.
+pytestmark = pytest.mark.usefixtures("one_version")
 
 DABELI = "D2718"  # it lists peanut and gluten
 
@@ -101,7 +104,8 @@ def test_an_old_preview_ends(server, play):
     """The dish was in the cart before the allergy. So the yes to the old question can't count."""
     chat = open_chat(server, diet="nonveg")
     play(FakeAI([add(DABELI)], PREVIEW))
-    chat.say("a dabeli")
+    with only_version(DABELI):
+        chat.say("a dabeli")
     assert chat.last()["preview_id"]
     ask(chat, play, "wait, I'm allergic to peanuts", "OK.")
     chat.confirm(chat.messages()[1]["id"])
@@ -128,7 +132,7 @@ def test_the_profile_stays_as_it_is(server, play):
 
 def test_a_dish_name_is_no_allergy(server, play):
     chat = open_chat(server, diet="nonveg")
-    ask(chat, play, "no, the masala dosa", [add(DOSA)])
+    ask(chat, play, "no, the mysore masala dosa", [add(DOSA)])
     ask(chat, play, "butter chicken", look(query="butter chicken"))
     assert saved(chat) == []
 
