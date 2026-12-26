@@ -224,10 +224,18 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (isCart) return () => forgetOrder(null)
   }, [isCart, forgetOrder])
 
-  // While the person was away, on Browse or in another app, something may have changed.
+  // While the person was away, on Browse or in another app, something may have changed. And again
+  // after a new allergy, new food rules or an order, so the first two pages never show an old dish.
+  const chatAllergies = cart?.avoid_allergens.join()
   useEffect(() => {
-    callServer('GET', '/api/menu').then(setFirst).catch(() => {})
-  }, [])
+    let isOld = false // a slow answer never replaces a newer one
+    callServer('GET', '/api/menu')
+      .then((page) => !isOld && setFirst(page))
+      .catch(() => {})
+    return () => {
+      isOld = true
+    }
+  }, [chatAllergies, user.profile, orders.live.length])
 
   useEffect(() => {
     function onKey(event) {
@@ -317,6 +325,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       onAdd: add,
       onAsk: ask,
       onNext: turn(true),
+      onSeeAll: () => goTo('/orders'),
       onChangeRules: () => goTo('/food-rules'),
     })
   }

@@ -4,6 +4,8 @@ They only read. Every dish went through the same checks as in search_restaurants
 can be a dish that the cart would refuse.
 """
 
+from datetime import UTC, datetime
+
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -14,7 +16,9 @@ from app.policy.restaurant_text import CUISINES, clean_name
 from app.policy.safety import base_name
 from app.policy.wishes import Wishes, matching
 from app.services.answers import DishWithRestaurant, show_dish_with_restaurant
+from app.services.home_dishes import HomePicks, OrderedBefore, ordered_before, pick_for_home
 from app.services.no_match import can_order
+from app.services.past_orders import ordered_lines
 from app.services.search import allergy_note, load_options
 from app.services.usuals import Usuals, find_usuals
 
@@ -32,7 +36,10 @@ class FirstPage(BaseModel):
     dishes: list[DishToAskFor]
     cuisines: list[str]  # those with at least one dish for this person, whatever it costs
     open_restaurants: int
-    usuals: Usuals | None  # None: no delivered order yet
+    ordered: OrderedBefore  # the first page
+    picks: HomePicks  # the second page. Without a dish it shows `dishes`
+    # With the reason when a usual can't be ordered. None: no delivered order yet
+    usuals: Usuals | None
 
 
 class CuisinePage(BaseModel):
@@ -41,11 +48,15 @@ class CuisinePage(BaseModel):
     note: str | None  # what we can truly say about the allergens
 
 
-def first_page(db: Session, profile: Profile) -> FirstPage:
-    ranked = dishes_that_fit(db, profile)
+def first_page(db: Session, profile: Profile, now: datetime | None = None) -> FirstPage:
+    now = now or datetime.now(UTC)
+    options = load_options(db, profile, Restaurant.city == profile.city)
+    ranked = rank([option for option in options if can_order(option)])
+    affordable = within_budget(profile, ranked)
+    lines = ordered_lines(db, profile.user_id, now)
     has_a_dish = {option.restaurant.cuisine for option in ranked}
     by_cuisine: dict[str, list[Option]] = {}
-    for option in within_budget(profile, ranked):
+    for option in affordable:
         if option.restaurant.cuisine in CUISINES:
             by_cuisine.setdefault(option.restaurant.cuisine, []).append(option)
     is_open = select(func.count()).select_from(Restaurant).filter_by(is_open=True)
@@ -53,7 +64,9 @@ def first_page(db: Session, profile: Profile) -> FirstPage:
         dishes=by_turns(list(by_cuisine.values()))[:DISHES_ON_THE_FIRST_PAGE],
         cuisines=[name for name in CUISINES if name in has_a_dish],
         open_restaurants=db.scalar(is_open.filter_by(city=profile.city)),
-        usuals=find_usuals(db, profile),
+        ordered=ordered_before(lines, options, profile.city),
+        picks=pick_for_home(lines, affordable, now),
+        usuals=find_usuals(profile, lines, options),
     )
 
 

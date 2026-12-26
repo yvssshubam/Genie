@@ -1,9 +1,8 @@
 // The two pages of the open menu, for each thing it can show. All of them go into <OpenMenu>.
 import { Dish } from '../pieces/Dishes.jsx'
-import { EmptyOrder, Note, TryPage, WelcomePage } from '../pieces/MenuPages.jsx'
-
-// "Usual" only after two orders. Never "popular": we don't know what others order.
-const USUAL_LINES = { usual: 'Up for your usual?', last_time: 'Last time you had this. Again?' }
+import HomePage from '../pieces/HomePage.jsx'
+import { EmptyOrder, Note, TryPage } from '../pieces/MenuPages.jsx'
+import PicksPage from '../pieces/PicksPage.jsx'
 
 const PICTURE_ONLY = [{ name: 'Veg Thali' }] // when no dish fits, the page still needs a picture
 
@@ -42,31 +41,42 @@ function NothingFits() {
   )
 }
 
-export function firstPages({ first, name, foodRules, address, onAdd, onAsk, onNext, onChangeRules }) {
-  const dishes = toAskFor(first.dishes)
-  const { usuals } = first
-  const isKnown = Boolean(usuals)
+// Page 1: what this person ordered before. Page 2: dishes picked for them. The server chooses both.
+export function firstPages({ first, name, foodRules, address, onAdd, onAsk, onNext, onSeeAll, onChangeRules }) {
+  const usuals = first.ordered.usuals.map((dish) => dishForThePage(dish))
+  const orderAgain = first.ordered.order_again.map((dish) => dishForThePage(dish))
+  const isKnown = usuals.length + orderAgain.length > 0
+  const { title, reason, note } = first.picks
+  const picked = first.picks.dishes.map((dish) => dishForThePage(dish))
+  const others = toAskFor(first.dishes)
+  const nextPage =
+    picked.length > 0
+      ? { title, dishes: picked }
+      : { title: isKnown ? 'Or try something new' : 'See what’s good', dishes: others.length > 0 ? others : PICTURE_ONLY }
   return {
     left: (
-      <WelcomePage
+      <HomePage
         name={name}
-        usuals={(usuals?.dishes ?? []).map((dish) => dishForThePage(dish))}
-        usualLine={usuals && (usuals.message ?? USUAL_LINES[usuals.kind])}
-        usualNote={usuals?.allergy_note}
+        usuals={usuals}
+        orderAgain={orderAgain}
+        hasMoreOrders={first.ordered.has_more}
         foodRules={foodRules}
         address={address}
-        tryDishes={dishes.length > 0 ? dishes : PICTURE_ONLY}
+        picks={nextPage}
         onAdd={onAdd}
+        onSeeAll={onSeeAll}
         onChangeRules={onChangeRules}
         onNext={onNext}
       />
     ),
     right:
-      dishes.length > 0 ? (
+      picked.length > 0 ? (
+        <PicksPage title={title} reason={reason} note={note} dishes={picked} onAdd={onAdd} />
+      ) : others.length > 0 ? (
         <TryPage
           title={isKnown ? 'Or try something new' : 'Try one of these'}
           phoneTitle={isKnown ? 'Something new' : undefined}
-          dishes={dishes}
+          dishes={others}
           onAsk={onAsk}
         />
       ) : first.cuisines.length > 0 ? (

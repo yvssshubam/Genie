@@ -52,24 +52,6 @@ export function Dish({ dish, look = 'row', showPlace = true, onAdd }) {
   )
 }
 
-// "Up for your usual?" One line for each usual dish.
-export function UsualDish({ dish, onAdd }) {
-  return (
-    <div className="usual">
-      <div>
-        <p className="usual-name">{splitName(dish.name).name}</p>
-        <p className="small">
-          {dish.restaurant}, {dish.minutes} min
-        </p>
-      </div>
-      <span className="usual-price">₹{dish.price}</span>
-      <button className="add-quiet" onClick={() => onAdd(dish)} aria-label={`Add ${dish.name}`}>
-        Add
-      </button>
-    </div>
-  )
-}
-
 // Pictures of dishes to ask for. A tap does not add anything: it sends the dish's name to the chat.
 export function AskDishes({ dishes, onAsk }) {
   return (

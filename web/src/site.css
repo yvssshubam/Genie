@@ -61,9 +61,6 @@ html { overscroll-behavior-x: none; }
 /* allergies from the chat, on an empty order page */
 .empty-order .fact { width: 100%; margin-top: 1.25rem; text-align: left; }
 
-/* what was checked for "your usual" */
-.welcome-words > .usual-note { margin: 0; padding: 0.625rem 0; border-top: 1px solid var(--line); font-size: 0.8125rem; line-height: 1.4; }
-
 /* What Twiggy did for an answer: small lines that sit on top of the talk box, as if it grew up over
    the page. So the page behind never moves. */
 .steps-list { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; font-weight: 500; line-height: 1.35; }

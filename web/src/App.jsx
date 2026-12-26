@@ -50,10 +50,11 @@ async function fetchUser() {
 
 // The pictures that are in view when the menu opens. It doesn't wait for them.
 function loadPictures(first) {
-  const [usual] = first.usuals?.dishes ?? []
-  const names = [usual, ...first.dishes].filter(Boolean).map((dish) => dish.name)
-  const inView = isWide() ? names : names.slice(0, 1)
-  for (const name of inView) new Image().src = dishPicture(name)
+  const ordered = [...first.ordered.usuals, ...first.ordered.order_again]
+  const picked = first.picks.dishes.length > 0 ? first.picks.dishes : first.dishes
+  const [big = picked[1] ?? picked[0]] = ordered // as in HomePage
+  const inView = isWide() ? [...ordered, ...picked] : [big].filter(Boolean)
+  for (const { name } of inView) new Image().src = dishPicture(name)
   return first
 }
 

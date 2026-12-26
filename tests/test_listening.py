@@ -51,6 +51,9 @@ def gnani(monkeypatch, seeded):
     """gnani("Haan.") puts a fake in the place of Gnani. The waiting between two calls is off."""
     monkeypatch.setenv("GNANI_API_KEY", KEY)
     monkeypatch.setattr(listening, "wait_for_our_turn", lambda: None)
+    # The normal limits, whatever this computer has in its .env
+    monkeypatch.setenv("VOICE_CLIPS_PER_DAY", "60")
+    monkeypatch.setenv("GNANI_CALLS_PER_DAY", "500")
     reset_count(listening.DAY_KEY)
 
     def start(*script) -> FakeGnani:

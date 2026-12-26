@@ -233,7 +233,7 @@ def test_the_demo_has_a_usual_that_fits_its_food_rules(seeded, rules):
     assert found["kind"] == "usual" and found["message"] is None
     assert 1 <= len(found["dishes"]) <= 2
     orders = browser.get("/api/orders").json()["orders"]
-    assert {one["status"] for one in orders} == {"DELIVERED"} and len(orders) <= 4
+    assert {one["status"] for one in orders} == {"DELIVERED"} and len(orders) <= 8
     dish = found["dishes"][0]
     assert browser.post("/api/cart/add", json={"dish_id": dish["dish_id"]}).status_code == 200
 

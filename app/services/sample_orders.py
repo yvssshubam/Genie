@@ -1,15 +1,16 @@
-"""A few past orders for "Try the demo", so that the visitor sees "your usual".
+"""A few past orders for "Try the demo", so that the visitor sees what a known guest sees.
 
-They are samples: nobody ordered or cooked them. They are made from dishes that fit the food rules
-that the visitor just saved, and they are already delivered.
+They are samples: nobody ordered or cooked them. They fit the food rules that the visitor just
+saved, and they are already delivered.
 """
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.db.models import Preview, Profile
+from app.policy.day_parts import INDIA
 from app.policy.ranking import Option
 from app.policy.restaurant_text import clean_name
 from app.policy.safety import base_name
@@ -17,23 +18,54 @@ from app.services.cart_rows import lock_cart
 from app.services.menu_pages import dishes_that_fit, within_budget
 from app.services.orders import save_order
 
+# Priya's orders: the dish, how many days ago, and the time in India. A part of the day with two or
+# more orders has only cuisines that fit it anyway, so "You might like" follows the clock.
+MASALA_DOSA = "D2118"  # (Large), Sweet Corner 85
+KADAI_PANEER = "D1815"  # (Regular), Tadka Cafe 73
+PANI_PURI = "D2721"  # (Special), Urban Junction 109
+HAKKA_NOODLES = "D0472"  # (Regular), Royal Co 19
+GULAB_JAMUN = "D0751"  # Biryani Express 31
+PRIYAS_ORDERS = [
+    (PANI_PURI, 1, time(17, 30)),
+    (MASALA_DOSA, 2, time(9, 0)),
+    (KADAI_PANEER, 3, time(20, 0)),
+    (MASALA_DOSA, 5, time(9, 30)),
+    (HAKKA_NOODLES, 6, time(13, 0)),
+    (KADAI_PANEER, 8, time(13, 30)),
+    (MASALA_DOSA, 9, time(8, 45)),
+    (GULAB_JAMUN, 12, time(22, 0)),
+]
+
+# With other food rules or in another city: two dishes by turns, so each one was ordered twice.
 LIKED = ("Masala Dosa", "Kadai Paneer")  # when they fit. Else the best rated dishes
-DAYS_AGO = (3, 5, 9, 12)  # the two dishes by turns, so each one was ordered twice
+OTHER_ORDERS = [(3, time(20, 0)), (5, time(9, 0)), (9, time(13, 0)), (12, time(17, 30))]
 NO_ADDRESS = "Sample address"
 
 
 def add_sample_orders(db: Session, profile: Profile) -> None:
-    dishes = pick_dishes(within_budget(profile, dishes_that_fit(db, profile)))
-    if not dishes:
+    orders = choose_orders(within_budget(profile, dishes_that_fit(db, profile)))
+    if not orders:
         return
     cart = lock_cart(db, profile.user_id)
-    for turn, days_ago in enumerate(DAYS_AGO[: 2 * len(dishes)]):
-        preview = sample_preview(profile, cart.id, dishes[turn % len(dishes)])
+    today = datetime.now(INDIA).date()
+    for option, days_ago, clock in orders:
+        preview = sample_preview(profile, cart.id, option)
         db.add(preview)
         db.flush()
         order = save_order(db, preview)
-        order.placed_at = func.now() - timedelta(days=days_ago)
+        order.placed_at = datetime.combine(today - timedelta(days=days_ago), clock, INDIA)
     db.flush()
+
+
+def choose_orders(ranked: list[Option]) -> list[tuple[Option, int, time]]:
+    by_id = {option.dish.id: option for option in ranked}
+    if all(dish_id in by_id for dish_id, _, _ in PRIYAS_ORDERS):
+        return [(by_id[dish_id], days_ago, clock) for dish_id, days_ago, clock in PRIYAS_ORDERS]
+    dishes = pick_dishes(ranked)
+    return [
+        (dishes[turn % len(dishes)], days_ago, clock)
+        for turn, (days_ago, clock) in enumerate(OTHER_ORDERS[: 2 * len(dishes)])
+    ]
 
 
 def pick_dishes(ranked: list[Option]) -> list[Option]:

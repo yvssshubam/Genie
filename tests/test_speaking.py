@@ -50,6 +50,9 @@ class FakeGnani:
 def gnani(monkeypatch, seeded):
     monkeypatch.setenv("GNANI_API_KEY", KEY)
     monkeypatch.setattr(listening, "wait_for_our_turn", lambda: None)
+    # The normal limits, whatever this computer has in its .env
+    monkeypatch.setenv("VOICE_ANSWERS_PER_DAY", "60")
+    monkeypatch.setenv("GNANI_ANSWERS_PER_DAY", "300")
     reset_count(speaking.DAY_KEY)
     speaking.kept.clear()
 

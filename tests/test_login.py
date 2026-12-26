@@ -296,10 +296,10 @@ def test_two_demo_visitors_never_share_a_cart(seeded):
     assert chats[0] != chats[1]
 
 
-def test_five_demos_a_day_from_one_address():
+def test_thirty_demos_a_day_from_one_address():
     ip = new_ip()
-    codes = [new_browser(ip).post("/api/demo").status_code for _ in range(6)]
-    assert codes == [201] * 5 + [429]
+    codes = [new_browser(ip).post("/api/demo").status_code for _ in range(31)]
+    assert codes == [201] * 30 + [429]
     assert "sign up" in new_browser(ip).post("/api/demo").json()["message"]
     assert new_browser().post("/api/demo").status_code == 201
 

@@ -26,9 +26,11 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | Restaurants and dishes in the database | working, also on the live site |
 | Sign up, log in, profile setup, food rules and delivery place | working, also on the live site |
 | Safety rules: is this dish allowed for this person? | working; menus and search use them |
-| The open menu: it opens like a book, with a first page within your budget, a bookmark for every cuisine that has a dish for you, and an Add button on every dish that fits | working on a local computer |
+| The open menu: it opens like a book, with a first page made for you, a bookmark for every cuisine that has a dish for you, and an Add button on every dish that fits | working on a local computer |
 | "Try the demo": a new sample guest for each visitor, with food rules you can change | working on a local computer |
-| "Your usual", from your own delivered orders. The demo's past orders are samples that we made | working on a local computer |
+| After log in, page 1: "Up for your usual?" (delivered twice or more) and dishes you had once, only when you can order them now | working on a local computer |
+| After log in, page 2: "You might like", up to three dishes you never ordered. Code picks them from your past orders, the time of the day in India and the ratings, within your food rules and budget. No AI is used | working on a local computer |
+| The demo's past orders are samples that we made. Nobody ordered or cooked them | working on a local computer |
 | Voice in: tap the microphone and speak English, Hindi or Hinglish. Gnani writes it down in English letters, and the message is sent after 2.5 seconds of silence. When Gnani doesn't answer, the browser listens. A spoken yes to an order is never sent by itself: it waits for a tap on Send | working on a local computer, tested in Chrome with a pretend microphone and a pretend Gnani |
 | Voice out: the speaker button reads Genie's answer, the dishes with price and spice, the allergy notes and the order total. Gnani speaks, and the browser's own voice is the backup. It is off at first, and never reads an address | working on a local computer, tested in Chrome with a pretend Gnani |
 | The cart page, the cart button and the total follow every change that Genie makes, without a refresh. An order that is out of date can't be placed | working on a local computer |
@@ -153,7 +155,7 @@ These limits are only for the chat on the website. `/mcp` has one limit: 120 cal
 | Messages that an AI reads | 25 a day for each person. A yes, a button, "make it two", "where is my order?" and "cancel my order" need no AI and always work |
 | One message | 1,000 letters. In a longer one, up to 4,000, an allergy is still read and saved |
 | Tool calls for one message | 8 |
-| "Try the demo" | 5 a day from one IP address |
+| "Try the demo" | 30 a day from one IP address |
 | Orders from the chat that are still on the way | 5 |
 
 - Messages about code, essays or homework, and attempts to change Genie's role, get one fixed answer. After three in ten minutes, only messages about food reach the AI for ten minutes. No account is ever blocked.

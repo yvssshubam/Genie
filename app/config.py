@@ -109,7 +109,7 @@ def messages_per_day() -> int:
 
 def demos_per_day() -> int:
     """How often "Try the demo" works from one IP address."""
-    return int(os.environ.get("DEMOS_PER_DAY") or 5)
+    return int(os.environ.get("DEMOS_PER_DAY") or 30)
 
 
 def ai_tool_calls() -> int:
