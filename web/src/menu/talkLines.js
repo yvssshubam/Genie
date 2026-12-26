@@ -14,6 +14,7 @@ const ENGLISH = {
   delivered: 'Enjoy your meal. Something sweet after?',
   oneRestaurant: (cart) => `Your order is from ${cart}. One order comes from one restaurant.`,
   startNew: (dish, restaurant) => `Start a new one with ${dish} from ${restaurant}?`,
+  tapSend: 'Tap Send to place the order',
   // only read aloud
   total: (amount) => `The total is ₹${amount}.`,
   tapToOrder: 'Tap the button to place the order.',
@@ -32,6 +33,7 @@ const HINGLISH = {
   delivered: 'Khane ka maza lijiye. Baad mein kuch meetha?',
   oneRestaurant: (cart) => `Aapka order ${cart} se hai. Ek order ek hi restaurant se aata hai.`,
   startNew: (dish, restaurant) => `${restaurant} se ${dish} ke saath naya order shuru karein?`,
+  tapSend: 'Order karne ke liye Send dabaiye',
   total: (amount) => `Total ₹${amount} hai.`,
   tapToOrder: 'Order karne ke liye button dabaiye.',
 }

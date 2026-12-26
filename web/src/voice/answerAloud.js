@@ -5,6 +5,15 @@ import { pageFromChat } from '../chat/pageFromChat.js'
 import { talkLines } from '../menu/talkLines.js'
 import { splitName } from '../pieces/splitName.js'
 
+// Stays on the screen, and is never read: it is long, and the same each time. The words are
+// ALLERGEN_NOTE in app/policy/safety.py, and their Hinglish in in_hinglish.py. A test compares them.
+const ONLY_ON_THE_SCREEN = [
+  "This comes from the restaurant's allergen list.",
+  "We don't know if the food touches other food in the kitchen.",
+  'Yeh restaurant ki allergen list se hai.',
+  'Hamein nahi pata ki kitchen mein yeh khana doosre khane ko chhoota hai ya nahi.',
+]
+
 // `chat` is the answer of GET /api/chat. `order` is the order on the checkout page, from
 // useCheckout.js, or null. `address` is the saved one of this person.
 export function answerAloud({ chat, order, address }) {
@@ -51,6 +60,7 @@ function dishLine({ name: fullName, price, spice }) {
 function forTheEar(text, language, addresses) {
   const [rupees, place] = language === 'hinglish' ? ['rupaye', 'aapka address'] : ['rupees', 'your address']
   let words = text
+  for (const sentence of ONLY_ON_THE_SCREEN) words = words.replaceAll(sentence, '')
   for (const address of addresses) {
     // Genie may repeat an address that the person typed. Other people may be listening.
     if (address?.trim()) words = words.replace(exactly(address.trim()), place)
@@ -60,6 +70,8 @@ function forTheEar(text, language, addresses) {
     .replace(/(?:https?:\/\/|www\.)\S+/gi, '')
     .replace(/[*_`#]/g, '')
     .replace(/ {2,}/g, ' ')
+    .replace(/^ | $/gm, '')
+    .replace(/\n{2,}/g, '\n')
     .replace(/₹\s?(\d+(?:,\d{2,3})*)/g, (_, amount) => `${amount.replaceAll(',', '')} ${rupees}`)
 }
 

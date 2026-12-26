@@ -67,9 +67,10 @@ export function OrderDishes({ order, more, onLess, onMore, onAdd }) {
   )
 }
 
-export function OrderSummary({ order, more, isPlacing, onChangeAddress, onPlace, onShowMore, children }) {
+// isChecking: the cart has just changed, and this order is not checked again yet. It can't be placed.
+export function OrderSummary({ order, more, isPlacing, isChecking, onChangeAddress, onPlace, onShowMore, children }) {
   const isOver = Boolean(order.budgetLine)
-  const label = isPlacing ? 'Placing your order…' : isOver ? `Place it for exactly ₹${order.total}` : `Place order: ₹${order.total}`
+  const label = isPlacing ? 'Placing your order…' : isChecking ? 'Checking your order…' : isOver ? `Place it for exactly ₹${order.total}` : `Place order: ₹${order.total}`
   return (
     <div className="order-summary">
       <div className="arrival only-laptop">
@@ -111,7 +112,7 @@ export function OrderSummary({ order, more, isPlacing, onChangeAddress, onPlace,
           Total <b>₹{order.total}</b>
         </p>
         {isOver && <p className="warning">{order.budgetLine}</p>}
-        <button className="main-button" onClick={onPlace} disabled={isPlacing}>
+        <button className="main-button" onClick={onPlace} disabled={isPlacing || isChecking}>
           {label}
         </button>
       </div>

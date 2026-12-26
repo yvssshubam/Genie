@@ -29,8 +29,9 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | The open menu: it opens like a book, with a first page within your budget, a bookmark for every cuisine that has a dish for you, and an Add button on every dish that fits | working on a local computer |
 | "Try the demo": a new sample guest for each visitor, with food rules you can change | working on a local computer |
 | "Your usual", from your own delivered orders. The demo's past orders are samples that we made | working on a local computer |
-| Voice in: tap the microphone, see the words in the box, correct them, and tap Send. In a Hinglish chat it listens for Hindi. A spoken yes never places an order | working on a local computer, tested in Chrome with a pretend microphone |
+| Voice in: tap the microphone and speak, also with short pauses. The words show in the box, and the message is sent after 2.5 seconds of silence. In a Hinglish chat it listens for Hindi. A spoken yes to an order is never sent by itself: it waits for a tap on Send | working on a local computer, tested in Chrome with a pretend microphone |
 | Voice out: the speaker button reads Genie's answer, the dishes with price and spice, the allergy notes and the order total. It is off at first, and never reads an address | working on a local computer, tested in Chrome with a pretend voice |
+| The cart page, the cart button and the total follow every change that Genie makes, without a refresh. An order that is out of date can't be placed | working on a local computer |
 | Browse: restaurant list and menus, with blocked dishes and the reason | working on a local computer |
 | Search by dish, cuisine, price, time, spice and rating | working through the MCP tools, also on the live site |
 | Genie as the waiter: up to three dishes with a true reason, at most one question first, "not these", "show more", several versions of a dish, a restaurant that is not found | working on a local computer, also with a real AI |
@@ -123,7 +124,7 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 1. Genie uses the same `/mcp` as every other app, with a token of the logged-in person that works for 5 minutes and only for that message.
 2. The AI turns the person's words into search filters. Our own code decides if a question comes first, chooses and ranks the dishes, and writes the list with prices, ratings and reasons. A tap on a button, such as "Something spicy" or "Cheaper", needs no AI.
 3. The AI may search, change the cart and make a preview. It has no tool to place an order. After the last change, our own code calls the same `preview_order` tool, which saves one AI call. It makes no preview when a dish was refused or not found, or when Genie has asked something.
-4. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. A spoken yes never counts, because a microphone can mishear: the person taps the button. "Yes but make it two" is a change: our code sets the number and asks again with the new total.
+4. After a preview, our own code writes the question "Shall I place it for ₹343?". A typed yes counts only as the next message and only when the whole message is a yes. A spoken yes is never sent by itself, because a microphone can mishear: it stays in the box, and the person reads it and taps Send, or taps the button. The server refuses a yes that is marked as spoken. "Yes but make it two" is a change: our code sets the number and asks again with the new total.
 5. "Swap the paneer for something less spicy" shows up to three dishes from the same restaurant. The cart changes only after the person picks one, and then a new preview is needed.
 6. The chat saves the person's wishes, such as "mild" or "under 300", in the database and not in the AI's memory. They end with the order. Allergies are kept apart from them.
 7. An allergy in a message, such as "a snack, no peanuts", is read by our own code before any AI, so the same search already leaves those dishes out. If it isn't in the food rules, Genie asks once if it should be saved. Only a tap on "Save to my food rules" or "Only this chat" answers that: no AI and no typed word can change the food rules. The end of a chat never removes an allergy that was also given through Claude or Cursor.
@@ -136,6 +137,8 @@ The AI never gets the person's name, email or address. When one AI reaches its l
 
 - Voice uses only what the browser has built in: no key and no cost. Without a microphone or a voice in the browser, its button is not there, and typing always works. Some browsers send the sound to their own speech service; the page says so while it listens.
 - Spoken words go through the same chat and the same checks as typed ones. A Hindi microphone writes everything in Hindi letters, so "नो पीनट्स" and "तीन सौ के अंदर" are read by our own code too.
+- The microphone stays on through short pauses. When the browser ends by itself, it starts again and the words are kept. After 2.5 seconds of silence the message is sent, and after 10 seconds without a word it closes and sends nothing. Both times are in `web/src/voice/untilSilent.js`. A tap on the microphone, or typing, keeps the words in the box.
+- The general note about the restaurant's allergen list and the kitchen stays on the screen and is not read aloud. "No listed peanut" and every warning are read.
 - Only `web/src/voice/listen.js` and `web/src/voice/speak.js` know how the browser does it, so another speech service can be added there.
 
 ## Limits and misuse

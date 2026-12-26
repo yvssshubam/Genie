@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { callServer } from '../api.js'
 import { pageFromChat } from '../chat/pageFromChat.js'
-import { splitName } from '../pieces/splitName.js'
+import { makePreview, messageOf, otherDishes, readOrder } from './readOrder.js'
 
 // The order on the checkout page. The server checks the whole cart and saves an exact copy, the
 // preview. Only a yes to that copy places the order.
@@ -12,24 +12,12 @@ import { splitName } from '../pieces/splitName.js'
 //             the chat's words: only the chat knows a limit such as "under 300"
 //   more      other dishes of the same restaurant
 //   problem   why the cart can't be ordered. Then there is no preview
+//   isChecking  see orderNow() in readOrder.js
 export function useCheckout({ loadCart, loadUser }) {
+  const read = (chat) => readOrder({ chat, loadCart })
   const [order, setOrder] = useState(null)
   const [news, setNews] = useState(null) // said in the talk box
   const [isPlacing, setIsPlacing] = useState(false)
-
-  // The preview of the chat is used while it is still true. Else a new one is made.
-  async function read(chat) {
-    const cart = await loadCart()
-    if (cart.items.length === 0) return { cart, isEmpty: true }
-    const more = await otherDishes(cart)
-    const inChat = messageOf(pageFromChat(chat))
-    if (inChat) {
-      const preview = await callServer('GET', `/api/previews/${inChat.id}`)
-      const isOpen = !preview.problem && !preview.order_id && !preview.replaced_by
-      if (isOpen) return { cart, more, preview, message: inChat }
-    }
-    return { cart, more, ...(await makePreview()) }
-  }
 
   // Plus and minus. An older preview stops working by itself: the cart has a new version.
   async function setQuantity(line, quantity) {
@@ -78,28 +66,4 @@ export function useCheckout({ loadCart, loadUser }) {
   }
 
   return { order, set: setOrder, read, setQuantity, giveAddress, askForAnotherAddress, place, isPlacing, news, setNews }
-}
-
-const messageOf = ({ preview, line }) => preview && { ...preview, why: line }
-
-async function makePreview() {
-  try {
-    return { preview: await callServer('POST', '/api/previews'), message: null, problem: null }
-  } catch (problem) {
-    return { preview: null, message: null, problem }
-  }
-}
-
-// The best rated dishes of the same restaurant, each name once, and none that is in the cart.
-async function otherDishes({ restaurant, items }) {
-  const menu = await callServer('GET', `/api/restaurants/${restaurant.restaurant_id}/menu`)
-  const names = new Set(items.map((item) => splitName(item.name).name))
-  const others = []
-  for (const dish of menu.dishes) {
-    const { name } = splitName(dish.name)
-    if (names.has(name) || others.length === 6) continue
-    names.add(name)
-    others.push({ ...dish, restaurant })
-  }
-  return others
 }

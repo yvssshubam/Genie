@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import Icon, { Leaf } from './Icon.jsx'
 import CartButton from './CartButton.jsx'
 import { FoldedSteps, StepList, StepsButton } from './Steps.jsx'
@@ -18,7 +18,7 @@ const NO_STEPS = []
 // isWorking     the answer is still coming: every step shows, and `line` grows sentence by sentence
 // isSlim        the small box for checkout and order status
 // onMic         leave it out where the browser can't listen: then there is no microphone
-// voiceProblem  why nothing was heard, in one short line
+// voiceLine     about the spoken words, in one short line: why nothing was heard, or what to tap
 // onSpeaker     switches reading aloud on and off (`isSpeakerOn`). Leave it out where the browser can't speak
 // words         what is in the box, typed or heard. onWords(text) is called when the person types
 // onSend        onSend(text, isTap): `isTap` is true for a button, and false for what is in the box
@@ -27,7 +27,7 @@ const NO_STEPS = []
 export default function TalkBox({
   line, question, said, choices = [], suggestions = [], wishes = [], placeholder, isSlim, hasNews,
   steps = NO_STEPS, isWorking,
-  isListening, voiceProblem, words, onWords, onMic, isSpeakerOn, onSpeaker, onSend, onClose, onShowLog, cart, onCart,
+  isListening, voiceLine, words, onWords, onMic, isSpeakerOn, onSpeaker, onSend, onClose, onShowLog, cart, onCart,
 }) {
   const isLong = line.length > 120
   const isGrown = Boolean(question) || isLong
@@ -38,6 +38,12 @@ export default function TalkBox({
     <StepsButton steps={steps} isOpen={isOpen} onClick={() => setOpenSteps(isOpen ? null : steps)} />
   )
   const shownLine = isWorking ? <Sentences text={line} /> : line
+
+  // A long message doesn't fit in the box. While the person speaks, its newest words show.
+  const input = useRef(null)
+  useEffect(() => {
+    if (isListening) input.current.scrollLeft = input.current.scrollWidth
+  }, [isListening, words])
 
   function send(event) {
     event.preventDefault()
@@ -101,6 +107,7 @@ export default function TalkBox({
           )}
           <form className="talk-form" onSubmit={send}>
             <input
+              ref={input}
               value={words}
               onChange={(event) => onWords(event.target.value)}
               placeholder={isListening ? '' : placeholder}
@@ -124,12 +131,12 @@ export default function TalkBox({
           </form>
           {isListening && (
             <p className="talk-foot">
-              <b>Listening</b> <span>You can fix the words. Your browser may use its own speech service.</span>
+              <b>Listening</b> <span>I send it when you stop. Tap the mic to keep it here. Your browser may use its own speech service.</span>
             </p>
           )}
-          {voiceProblem && (
+          {voiceLine && (
             <p className="talk-foot" role="status">
-              {voiceProblem}
+              {voiceLine}
             </p>
           )}
           {!isGrown && !isListening && suggestions.length > 0 && (

@@ -93,9 +93,11 @@ export default function App() {
     return newUser
   }, [])
 
+  const lastAsked = useRef(0)
   const loadCart = useCallback(async () => {
+    const number = ++lastAsked.current
     const newCart = await callServer('GET', '/api/cart')
-    setCart(newCart)
+    if (number === lastAsked.current) setCart(newCart) // a slow answer never replaces a newer one
     return newCart
   }, [])
 

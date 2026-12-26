@@ -40,6 +40,17 @@ class NewMessage(BaseModel):
     how: Literal["typed", "tapped", "spoken"] = "typed"
 
 
+class SpokenWords(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    conversation_id: UUID
+    text: str = Field(min_length=1, max_length=LONGEST_READ)
+
+
+class YesToOrder(BaseModel):
+    is_yes: bool
+
+
 class Confirm(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -120,6 +131,14 @@ def send_message(body: NewMessage, user_id: CurrentUserId) -> StreamingResponse:
         raise AppError(422, "INVALID_INPUT", "Please type a message.")
     turn = start_turn(user_id, body.conversation_id, text, body.how)
     return StreamingResponse(stream_reply(turn), media_type="text/event-stream", headers=HEADERS)
+
+
+@router.post("/is-yes")
+def is_yes(body: SpokenWords, user_id: CurrentUserId) -> YesToOrder:
+    """Asked before spoken words are sent by themselves. It saves nothing and orders nothing."""
+    with transaction() as db:
+        conversation = chat.require_chat(db, user_id, body.conversation_id)
+        return YesToOrder(is_yes=chat.is_yes_to_order(db, conversation, clean(body.text)))
 
 
 @router.post("/confirm")

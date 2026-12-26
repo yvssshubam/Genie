@@ -9,11 +9,11 @@ import { dishForThePage } from './menuPages.jsx'
 const EMPTY = { isTogether: true, isWhole: true, left: null, right: null }
 
 // The two pages of the order. On a phone they are one, with more dishes on the page after it.
-export function checkoutPages({ checkout, twiggy, user, allergies, onAdd, onShowMore, onBack, onPlaced, onAskedAgain }) {
-  if (!checkout.order) return EMPTY // it comes in a moment
-  const { cart, preview, message, problem } = checkout.order
-  const more = checkout.order.more.map((dish) => dishForThePage(dish))
-  const order = preview ? fromPreview(checkout.order) : fromCart(cart)
+export function checkoutPages({ checkout, shown, twiggy, user, allergies, onAdd, onShowMore, onBack, onPlaced, onAskedAgain }) {
+  if (!shown) return EMPTY // it comes in a moment
+  const { cart, preview, message, problem, isChecking } = shown
+  const more = shown.more.map((dish) => dishForThePage(dish))
+  const order = isChecking ? whileChecking(shown) : preview ? fromPreview(shown) : fromCart(cart)
   const setQuantity = (line, quantity) => twiggy.run(() => checkout.setQuantity(line, quantity))
 
   const place = async () => {
@@ -25,12 +25,14 @@ export function checkoutPages({ checkout, twiggy, user, allergies, onAdd, onShow
   let right
   if (problem) {
     right = <CantOrder problem={problem} onRemove={(id) => setQuantity({ dish: { id } }, 0)}>{allergies}</CantOrder>
+  } else if (!preview) {
+    right = null // it is being checked
   } else if (preview.question) {
     right = (
       <AskAddress
         key={preview.confirmation_id}
         preview={preview}
-        busy={twiggy.busy}
+        busy={twiggy.busy || isChecking}
         onAddress={(address) => twiggy.run(() => checkout.giveAddress(address))}
       />
     )
@@ -40,6 +42,7 @@ export function checkoutPages({ checkout, twiggy, user, allergies, onAdd, onShow
         order={{ ...order, budgetLine: secondQuestion(order, message) }}
         more={more}
         isPlacing={checkout.isPlacing}
+        isChecking={isChecking}
         onChangeAddress={() =>
           preview.city === user.profile.city ? goTo('/address') : twiggy.run(checkout.askForAnotherAddress)
         }
@@ -63,7 +66,7 @@ export function checkoutPages({ checkout, twiggy, user, allergies, onAdd, onShow
       />
     ),
     right,
-    phoneNext: more.length > 0 && !problem && !preview.question && (
+    phoneNext: more.length > 0 && !problem && !preview?.question && (
       <MoreDishes restaurant={order.restaurant} dishes={more} onAdd={onAdd} onBack={onBack} />
     ),
   }
@@ -107,6 +110,12 @@ function fromCart(cart) {
     })),
     total: cart.total,
   }
+}
+
+// The new cart is known, and its preview is not here yet. Nothing about the dishes comes from the old
+// preview: only the address and the time.
+function whileChecking({ cart, preview }) {
+  return { ...(preview && fromPreview({ cart, preview })), ...fromCart(cart), allergyLine: cart.allergy_note ?? '', budgetLine: '' }
 }
 
 // Something in the cart doesn't fit any more: a new allergy, a closed restaurant, a sold out dish.

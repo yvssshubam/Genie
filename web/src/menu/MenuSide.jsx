@@ -14,10 +14,13 @@ import ChatAllergies, { afterRemoving } from '../browse/ChatAllergies.jsx'
 import { useIsWide } from '../useIsWide.js'
 import { useVoice } from '../useVoice.js'
 import { answerAloud } from '../voice/answerAloud.js'
+import { nextStep } from '../voice/nextStep.js'
 import { speak, stopSpeaking } from '../voice/speak.js'
 import { useSpeaker } from '../voice/useSpeaker.js'
+import { afterAnswer } from './afterAnswer.js'
 import { checkoutPages } from './CheckoutPages.jsx'
 import { cuisinePages, dishPages, emptyCartPages, firstPages } from './menuPages.jsx'
+import { orderNow } from './readOrder.js'
 import StatusPage from './StatusPage.jsx'
 import { talkLines } from './talkLines.js'
 import { useCheckout } from './useCheckout.js'
@@ -50,9 +53,11 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const [lastOrder, setLastOrder] = useState(null) // the order on the status page
   const isWide = useIsWide()
 
-  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer, onStart: stopSpeaking })
+  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer, onStart: stopSpeaking, onCart: loadAgain })
   const [words, setWords] = useState('') // in the box, not sent yet
   const [isSpoken, setIsSpoken] = useState(false) // at least a part of them came from the microphone
+  const [heard, setHeard] = useState(null) // { text, isFinished }: the microphone is off, and now?
+  const [yesToOrder, setYesToOrder] = useState(null) // spoken words that place the order after a tap on Send
   const chat = twiggy.page
   const voice = useVoice({
     language: chat.language,
@@ -61,10 +66,12 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       setWords(`${words} ${heard}`.trim())
       setIsSpoken(true)
     },
+    onEnd: (heard, isFinished) => setHeard({ text: `${words} ${heard}`.trim(), isFinished }),
   })
   const speaker = useSpeaker()
   const [newAnswer, setNewAnswer] = useState(null) // { chat, order }: the speaker reads it once
   const checkout = useCheckout({ loadCart, loadUser })
+  const order = orderNow(checkout.order, cart) // on the checkout page
   const answer = pageFromChat(chat)
   const lastId = chat.messages.at(-1)?.id
 
@@ -91,31 +98,25 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     setNewAnswer({ chat: newChat, order })
   }
 
-  // After each answer: the page that belongs to it. A reload shows the same one.
-  async function showAnswer(newPage) {
-    const now = window.location.pathname
-    const next = pageFromChat(newPage)
-    const show = (order = null) => {
-      showChat(newPage, order)
-      setClosed(null)
-    }
+  // While Genie works, and when an answer broke off. A problem here only means an older number.
+  function loadAgain() {
     loadCart().catch(() => {})
-    if (next.show === 'status') {
-      orders.loadOrders().catch(() => {})
-      return move(`/orders/${next.orderId}`, show)
+    orders.loadOrders().catch(() => {})
+  }
+
+  // After each answer: the page that belongs to it. A reload shows the same one.
+  async function showAnswer(newChat) {
+    const { loadOrders } = orders
+    const now = window.location.pathname
+    const next = await afterAnswer({ chat: newChat, path: now, shown: checkout.order, loadCart, loadOrders })
+    const show = () => {
+      showChat(newChat, next.order)
+      setClosed(null)
+      if (next.path !== '/cart') return
+      checkout.set(next.order)
+      setAnswerPath('/cart')
     }
-    if (next.show === 'checkout') {
-      const order = await checkout.read(newPage)
-      return move('/cart', () => {
-        show(order)
-        checkout.set(order)
-        setAnswerPath('/cart')
-      }, { looksTheSame: now === '/cart' })
-    }
-    const staysHere = now === '/cart' && !next.isNewList
-    if (staysHere) setAnswerPath('/cart')
-    const looksTheSame = staysHere || (!next.isNewList && (now === '/chat' || (now === '/' && next.show === 'menu')))
-    move(staysHere ? now : '/chat', show, { looksTheSame })
+    move(next.path, show, { looksTheSame: next.looksTheSame })
   }
 
   // The pages that need an answer from the server first. It comes before the paper turns.
@@ -161,6 +162,14 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (needsOrder) checkout.read(chat).then(checkout.set).catch(twiggy.setProblem)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [needsCuisine, needsOrder, cuisine])
+
+  // The cart is newer than the order on the page, for example because an answer broke off.
+  const isOld = isCart && Boolean(order?.isChecking || (order?.isEmpty && !checkout.order.isEmpty))
+  const isFree = !twiggy.busy && !twiggy.isAnswering // else the order is read again at the end of that
+  useEffect(() => {
+    if (isOld && isFree) checkout.read(chat).then(checkout.set).catch(twiggy.setProblem)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOld, isFree, cart?.version])
 
   // An order that was checked before must not be shown again later: the cart may be another one.
   const forgetOrder = checkout.set
@@ -225,11 +234,12 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const allergies = <ChatAllergies names={cart?.avoid_allergens ?? []} choices={choices} onRemove={removeAllergy} />
 
   let pages
-  if (isCart && checkout.order?.isEmpty) {
+  if (isCart && order?.isEmpty) {
     pages = emptyCartPages({ first, onAsk: ask, allergies })
   } else if (isCart) {
     pages = checkoutPages({
       checkout,
+      shown: order,
       twiggy,
       user,
       allergies,
@@ -303,13 +313,14 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
 
   function toggleMic() {
     stopSpeaking() // or the microphone hears our own voice
+    forgetHeard()
     voice.toggle()
   }
 
   // Switching it on reads the answer that is on the screen.
   function toggleSpeaker() {
     const isShown = showsAnswer && closed !== lastId && chat.messages.length > 0
-    speaker.toggle(isShown ? toRead({ chat, order: isCart ? checkout.order : null }) : null)
+    speaker.toggle(isShown ? toRead({ chat, order: isCart ? order : null }) : null)
   }
 
   // ---------- the talk box ----------
@@ -348,7 +359,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         onRemove: () => twiggy.removeWish(wish.name),
       }))
     }
-    if (isCart && !checkout.order?.isEmpty) {
+    if (isCart && !order?.isEmpty) {
       page.line = lines.more
       page.placeholder = 'Add or change a dish'
       page.suggestions = []
@@ -405,18 +416,51 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     return lines.looking(first.open_restaurants)
   }
 
+  // ---------- spoken words ----------
+
+  function forgetHeard() {
+    setHeard(null)
+    setYesToOrder(null)
+  }
+
+  // They are sent by themselves after some silence, but never while another answer still comes, and
+  // never when they would place an order. The server checks that once more.
+  useEffect(() => {
+    if (!heard || !isFree) return
+    let isGone = false // typed, tapped or sent meanwhile
+    const isYes = async (text) => {
+      const body = { conversation_id: chat.conversation_id, text }
+      return (await callServer('POST', '/api/chat/is-yes', body)).is_yes
+    }
+    const orderWaits = Boolean(chat.messages.at(-1)?.preview_id)
+    nextStep({ ...heard, orderWaits, isYes }).then((step) => {
+      if (isGone) return
+      setHeard(null)
+      if (step === 'order') setYesToOrder(heard.text)
+      if (step === 'send') send(heard.text, false)
+    })
+    return () => {
+      isGone = true
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [heard, isFree])
+
   function type(newWords) {
     voice.cancel() // the person corrects what was heard
+    forgetHeard()
     loadTalk().catch(() => {}) // it will be needed in a moment. say() sees a problem
     setWords(newWords)
     if (!newWords) setIsSpoken(false)
   }
 
   // Every button and every message comes here. A shortcut needs no AI. Words from the microphone
-  // are marked: the server never takes them as a yes to an order.
+  // are marked: the server never takes them as a yes to an order. Only when the page asked for a tap
+  // on Send, and the person has read the words and tapped, they count as typed.
   function send(text, isTap) {
-    const how = isTap ? 'tapped' : isSpoken ? 'spoken' : 'typed'
+    if (!isTap && !isFree) return // the words stay in the box until this answer is there
+    const how = isTap ? 'tapped' : isSpoken && text !== yesToOrder ? 'spoken' : 'typed'
     voice.cancel()
+    forgetHeard()
     setWords('')
     setIsSpoken(false)
     const choice = isTap && asking?.choices.find((one) => one.label === text)
@@ -435,7 +479,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   }
 
   const isGrown = Boolean(talk.question) || talk.line.length > 120
-  const isSlim = (isStatus || (isCart && !checkout.order?.isEmpty)) && !isGrown
+  const isSlim = (isStatus || (isCart && !order?.isEmpty)) && !isGrown
   return (
     <>
       <TopBar
@@ -476,7 +520,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         words={words}
         onWords={type}
         isListening={voice.isListening}
-        voiceProblem={voice.problem}
+        voiceLine={voice.problem ?? (yesToOrder && lines.tapSend)}
         onMic={voice.toggle && toggleMic}
         isSpeakerOn={speaker.isOn}
         onSpeaker={speaker.toggle && toggleSpeaker}

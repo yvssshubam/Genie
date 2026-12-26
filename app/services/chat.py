@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 from app.config import ACTIVE_ORDERS
 from app.db.models import ChatMessage, Conversation, Preview, Profile
 from app.policy.approval import REASON_IN_WORDS, approval_reasons
+from app.policy.chat_words import is_clear_yes
 from app.policy.hinglish import Language
+from app.policy.scope import read_scope
 from app.policy.wish_tags import WishTag, wish_tags, without_wish
 from app.services import profiles
 from app.services.answers import CartAnswer
@@ -266,6 +268,16 @@ def say_yes(db: Session, user_id: UUID, message: ChatMessage, method: ApprovalMe
         ask_again(db, message, preview, reasons, budget)
         return
     approve_and_place(db, user_id, confirmation_id, method, reasons)
+
+
+def is_yes_to_order(db: Session, conversation: Conversation, text: str) -> bool:
+    """Would these words, if they were typed, be a yes to the order that waits in this chat? It only
+    reads. The page asks this about spoken words, so that it never sends such a yes by itself."""
+    last = last_messages(db, conversation.id, 1)
+    preview = db.get(Preview, last[0].preview_id) if last and last[0].preview_id else None
+    if preview is None or preview.question:  # without an address nothing can be placed
+        return False
+    return is_clear_yes(read_scope(text).food_part or text)
 
 
 def is_newest_question(db: Session, message: ChatMessage) -> bool:

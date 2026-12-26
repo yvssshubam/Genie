@@ -27,7 +27,7 @@ const headers = { 'Content-Type': 'text/event-stream' }
 globalThis.fetch = async () => new Response(body, { headers })
 const seen = []
 const onMessage = (one) => seen.push(liveAnswer(one))
-await talk({ conversationId: 'c', text: 'hi', how: 'typed', onMessage })
+await talk({ conversationId: 'c', text: 'hi', how: 'typed', onMessage, onCart: () => {} })
 console.log(JSON.stringify(seen.map((one) => ({ ...one, label: stepsLabel(one.steps) }))))
 """
 SPICY = look(spice_min=4)

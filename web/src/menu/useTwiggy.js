@@ -12,7 +12,8 @@ const NOTHING_YET = { steps: [], line: '' }
 //
 // onAnswer(newPage) is called when a new answer is saved. It shows the new page with setPage.
 // onStart() is called for each new message, and for each button that changes something.
-export function useTwiggy({ firstPage, onAnswer, onStart }) {
+// onCart() is called when the cart may be another one: while Genie works, and when an answer broke off.
+export function useTwiggy({ firstPage, onAnswer, onStart, onCart }) {
   const [page, setPage] = useState(firstPage)
   const [problem, setProblem] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -47,9 +48,10 @@ export function useTwiggy({ firstPage, onAnswer, onStart }) {
     try {
       const { talk } = await loadTalk()
       const onMessage = (message) => setLive({ ...liveAnswer(message), said: text })
-      await talk({ conversationId: id, text, how, onMessage })
+      await talk({ conversationId: id, text, how, onMessage, onCart })
       await loadAnswer()
     } catch (error) {
+      onCart()
       setProblem(readError(error))
     }
     setIsAnswering(false)
