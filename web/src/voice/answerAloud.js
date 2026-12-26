@@ -1,6 +1,7 @@
 // What the speaker reads: the answer that is on the screen, a short list of its dishes, the allergy
 // notes, and the total of an order. Never the steps, a link or an address.
-// tests/test_voice.py tries it with real chats.
+// These words are for the browser's voice. For Gnani, our server makes the same ones itself, in
+// app/services/aloud.py: change both together. tests/test_voice.py compares them with real chats.
 import { pageFromChat } from '../chat/pageFromChat.js'
 import { talkLines } from '../menu/talkLines.js'
 import { splitName } from '../pieces/splitName.js'
@@ -28,11 +29,8 @@ function linesOf(answer, chat, order) {
   const dishes = answer.isNewList
     ? [...answer.dishes.map((dish, index) => `${index + 1}, ${dishLine(dish)}`), ...answer.notes]
     : [] // they were read with the answer that brought them
-  const question = [answer.question, answer.tip]
-  // "Should I save it?" is about the allergy, so it comes after the dishes, as on the screen.
-  return answer.asksToSave
-    ? [...dishes, answer.line, ...question]
-    : [answer.line, ...dishes, ...question]
+  // "Should I save it?" is about the allergy, so it comes at the end, as on the screen.
+  return [answer.line, ...dishes, answer.question, answer.tip, answer.asksToSave]
 }
 
 function orderLines(answer, chat, order) {

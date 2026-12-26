@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from app.policy.ranking import Option, pick_dishes, rank
+from app.policy.restaurant_text import clean_name
 from app.policy.safety import base_name
 from app.policy.wishes import LIMITS, Wishes, split_words
 
@@ -20,6 +21,8 @@ Kind = Literal["dishes", "restaurants", "versions"]
 
 DESSERTS = "Desserts"  # the cuisine. No other restaurant sells a dessert
 ONLY_DESSERTS = "Only desserts match."
+# Under quick picks: which of them are not within 5 minutes of the fastest dish.
+TAKES_LONGER = ("This one takes longer: ", "These take longer: ")
 ALL_SEEN = "You have seen every restaurant that has it. These are other sizes."
 
 
@@ -30,6 +33,7 @@ class Picks:
     more: int = 0  # how many more restaurants or versions there are
     note: str | None = None
     labels: dict[str, list[str]] = field(default_factory=dict)  # dish id to "cheapest" and so on
+    added: list[Option] = field(default_factory=list)  # the picks that are not among the fastest
 
 
 def choose_picks(
@@ -53,7 +57,36 @@ def choose_picks(
     ranked = rank(fitting, wishes.prefer)
     if by_cuisine:
         ranked = first_of_each(ranked, lambda option: option.restaurant.cuisine)
-    return Picks(pick_dishes(ranked, MOST_PICKS), note=note)
+    picks = pick_dishes(ranked, MOST_PICKS)
+    if wishes.prefer != "quick" or wishes.query:
+        return Picks(picks, note=note)
+    added = next_fastest(fitting, picks, by_cuisine)
+    note = " ".join(part for part in (note, longer_note(added)) if part) or None
+    return Picks([*picks, *added], note=note, added=added)
+
+
+def next_fastest(fitting: list[Option], picks: list[Option], by_cuisine: bool) -> list[Option]:
+    """ "Quick" can leave only one or two dishes. Then the next fastest ones come behind them, until
+    there are three different dishes. All of `fitting` keeps every limit and food rule, so nothing
+    is given up for it: when fewer fit, there are fewer."""
+    added = []
+    for option in sorted(rank(fitting), key=lambda one: one.eta_minutes):  # equal times: by rank
+        shown = [*picks, *added]
+        if len(shown) >= MOST_PICKS:
+            break
+        is_new = base_name(option.dish.name) not in {base_name(one.dish.name) for one in shown}
+        if by_cuisine:
+            is_new &= option.restaurant.cuisine not in {one.restaurant.cuisine for one in shown}
+        if is_new:
+            added.append(option)
+    return added
+
+
+def longer_note(added: list[Option]) -> str | None:
+    if not added:
+        return None
+    names = " and ".join(clean_name(option.dish.name) for option in added)
+    return f"{TAKES_LONGER[len(added) > 1]}{names}."
 
 
 def first_of_each(ranked: list[Option], key) -> list[Option]:

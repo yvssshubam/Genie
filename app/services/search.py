@@ -134,11 +134,11 @@ def search_restaurants(
 
     orderable = [option for option in without_refused(in_scope, wishes) if can_order(option)]
     fitting = matching(orderable, wishes)
-    ranked = rank(fitting, wishes.prefer)
-    matches = group_by_restaurant(ranked)
-    listed = matches[:MAX_RESTAURANTS]
     seen = [option for option in in_scope if option.dish.id in wishes.exclude_dish_ids]
     chosen = choose_picks(fitting, wishes, named is not None, seen, by_cuisine)
+    ranked = [*rank(fitting, wishes.prefer), *chosen.added]
+    matches = group_by_restaurant(ranked)
+    listed = matches[:MAX_RESTAURANTS]
 
     no_match = None
     if not ranked:

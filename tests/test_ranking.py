@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.policy.lookup import did_you_mean, find_by_name
+from app.policy.picks import choose_picks
 from app.policy.ranking import Option, pick_dishes, rank
 from app.policy.restaurant_text import clean_cuisine, clean_hours, clean_name
 from app.policy.safety import Status, Verdict
@@ -52,6 +53,70 @@ def test_quick_keeps_only_dishes_within_five_minutes_of_the_fastest():
     assert ids(rank(options, "quick")) == ["five more", "fastest"]
     assert ids(rank(options)) == ["too slow", "five more", "fastest"]
     assert rank([], "quick") == []
+
+
+QUICK = Wishes(prefer="quick")
+
+
+def quick_picks(options, wishes=QUICK, **more):
+    return choose_picks(options, wishes, in_one_restaurant=False, **more)
+
+
+def test_quick_adds_the_next_fastest_until_there_are_three_dishes():
+    options = [
+        option("best but slow", 5.0, eta=60),
+        option("next", 3.0, eta=31),
+        option("fastest", 3.0, eta=20),
+        option("near", 4.0, eta=25),
+        option("third", 5.0, eta=32),
+    ]
+    picks = quick_picks(options)
+    assert ids(picks.options) == ["near", "fastest", "next"]  # today's order, then the time
+    assert picks.note == "This one takes longer: next."
+
+
+def test_quick_adds_different_dishes_and_no_other_sizes():
+    options = [
+        option("1", eta=20, name="Puri"),
+        option("2", eta=26, name="Puri (Large)"),
+        option("3", eta=30, name="Rice (Large)"),
+        option("4", eta=31, name="Rice"),
+        option("5", eta=32, name="Dosa"),
+        option("6", eta=33, name="Idli"),
+    ]
+    picks = quick_picks(options)
+    assert ids(picks.options) == ["1", "3", "5"]
+    assert picks.note == "These take longer: Rice (Large) and Dosa."
+
+
+def test_quick_adds_nothing_to_three_dishes_and_shows_fewer_when_no_more_fit():
+    three = [option(name, eta=20 + place) for place, name in enumerate("abc")]
+    picks = quick_picks([*three, option("slow", 5.0, eta=40)])
+    assert ids(picks.options) == ["a", "b", "c"] and picks.note is None
+    assert ids(quick_picks([option("a", eta=20), option("b", eta=50)]).options) == ["a", "b"]
+    assert quick_picks([]).options == [] and quick_picks([]).note is None
+
+
+def test_quick_changes_nothing_for_a_named_dish():
+    options = [
+        option("1", eta=20, name="Jeera Rice"),
+        option("2", eta=40, name="Lemon Rice"),
+        option("3", eta=50, name="Fried Rice"),
+    ]
+    picks = quick_picks(options, Wishes(prefer="quick", query="rice"))
+    assert ids(picks.options) == ["1"] and picks.note is None
+
+
+def test_only_quick_adds_dishes():
+    options = [option("a", eta=20), option("b", eta=50)]
+    for wishes in (Wishes(), Wishes(prefer="cheapest")):
+        assert quick_picks(options, wishes).note is None
+
+
+def test_something_mild_and_quick_still_leaves_desserts_out():
+    options = [option("a", eta=20), option("sweet", eta=30)]
+    options[1].restaurant.cuisine = "Desserts"
+    assert ids(quick_picks(options, Wishes(prefer="quick", spice_max=2)).options) == ["a"]
 
 
 def test_cheapest_is_price_first_then_rating():

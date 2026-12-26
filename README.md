@@ -29,8 +29,8 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | The open menu: it opens like a book, with a first page within your budget, a bookmark for every cuisine that has a dish for you, and an Add button on every dish that fits | working on a local computer |
 | "Try the demo": a new sample guest for each visitor, with food rules you can change | working on a local computer |
 | "Your usual", from your own delivered orders. The demo's past orders are samples that we made | working on a local computer |
-| Voice in: tap the microphone and speak, also with short pauses. The words show in the box, and the message is sent after 2.5 seconds of silence. In a Hinglish chat it listens for Hindi. A spoken yes to an order is never sent by itself: it waits for a tap on Send | working on a local computer, tested in Chrome with a pretend microphone |
-| Voice out: the speaker button reads Genie's answer, the dishes with price and spice, the allergy notes and the order total. It is off at first, and never reads an address | working on a local computer, tested in Chrome with a pretend voice |
+| Voice in: tap the microphone and speak English, Hindi or Hinglish. Gnani writes it down in English letters, and the message is sent after 2.5 seconds of silence. When Gnani doesn't answer, the browser listens. A spoken yes to an order is never sent by itself: it waits for a tap on Send | working on a local computer, tested in Chrome with a pretend microphone and a pretend Gnani |
+| Voice out: the speaker button reads Genie's answer, the dishes with price and spice, the allergy notes and the order total. Gnani speaks, and the browser's own voice is the backup. It is off at first, and never reads an address | working on a local computer, tested in Chrome with a pretend Gnani |
 | The cart page, the cart button and the total follow every change that Genie makes, without a refresh. An order that is out of date can't be placed | working on a local computer |
 | Browse: restaurant list and menus, with blocked dishes and the reason | working on a local computer |
 | Search by dish, cuisine, price, time, spice and rating | working through the MCP tools, also on the live site |
@@ -135,11 +135,14 @@ The AI never gets the person's name, email or address. When one AI reaches its l
 
 ## Voice
 
-- Voice uses only what the browser has built in: no key and no cost. Without a microphone or a voice in the browser, its button is not there, and typing always works. Some browsers send the sound to their own speech service; the page says so while it listens.
-- Spoken words go through the same chat and the same checks as typed ones. A Hindi microphone writes everything in Hindi letters, so "नो पीनट्स" and "तीन सौ के अंदर" are read by our own code too.
+- Gnani listens (Prisma v3) and speaks (Timbre v3). Only our server calls it, with `GNANI_API_KEY`. Without the key, or when Gnani is busy, slow or fails, the browser's own listening and voice take over. Typing always works.
+- Only a logged-in person or the demo can use it, with limits for one person and for the whole site in a day. The sound of a person is never saved or logged.
+- The page can't choose what our server speaks. It only names Genie's newest answer, and the server makes the words from its own saved chat. An answer is asked for once, and played again from memory.
+- Gnani gets the dish names in Hindi letters, such as छोले भटूरे, because it says them better. The list is in `app/policy/hindi_names.py`. The screen, the database and the tools keep the English letters.
+- Spoken words go through the same chat and the same checks as typed ones. Prices in words, such as "dhai sau", and allergies in Hindi or English letters are read by our own code.
 - The microphone stays on through short pauses. When the browser ends by itself, it starts again and the words are kept. After 2.5 seconds of silence the message is sent, and after 10 seconds without a word it closes and sends nothing. Both times are in `web/src/voice/untilSilent.js`. A tap on the microphone, or typing, keeps the words in the box.
 - The general note about the restaurant's allergen list and the kitchen stays on the screen and is not read aloud. "No listed peanut" and every warning are read.
-- Only `web/src/voice/listen.js` and `web/src/voice/speak.js` know how the browser does it, so another speech service can be added there.
+- `web/src/voice/startListening.js` and `web/src/voice/startSpeaking.js` choose between Gnani and the browser.
 
 ## Limits and misuse
 

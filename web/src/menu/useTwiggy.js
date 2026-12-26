@@ -85,9 +85,6 @@ export function useTwiggy({ firstPage, onAnswer, onStart, onCart }) {
     say,
     run,
     removeWish: (name) => runInChat('/api/chat/remove-wish', { name }),
-    // Only the allergens of the question on this screen, so the server never saves another one.
-    answerAllergy: (answer) =>
-      runInChat('/api/chat/allergy', { allergens: page.allergy_question, answer }),
   }
 }
 

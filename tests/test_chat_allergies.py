@@ -8,6 +8,7 @@ from app.db.session import transaction
 from tests.helpers import FakeAI, open_chat
 from tests.test_chat import DOSA, PREVIEW, add, count_orders
 from tests.test_chat_wishes import dishes
+from tests.test_menu_chat import tap
 from tests.test_waiter import ask, look, shown, text_of
 
 DABELI = "D2718"  # it lists peanut and gluten
@@ -45,15 +46,15 @@ def test_the_same_search_leaves_it_out(server, play, allergen, city, wish, searc
     assert shown(chat) and not offers(chat, allergen)
     assert "No listed " in text_of(chat)
 
-    # It stays on, also when the person doesn't say it again, and in a new chat.
+    # It stays on, also when the person doesn't say it again. "New chat" ends it.
     ask(chat, play, wish, look(**search))
     assert shown(chat) and not offers(chat, allergen)
     ask(chat, play, "show more", look(last="more"))
     assert not offers(chat, allergen)
     chat.new()
+    assert saved(chat) == []
     ask(chat, play, wish, look(**search))
-    assert shown(chat) and not offers(chat, allergen)
-    assert saved(chat) == [allergen]
+    assert offers(chat, allergen)
 
 
 @pytest.mark.parametrize(("allergen", "city", "wish", "search", "words"), SEARCHES)
@@ -68,13 +69,12 @@ def test_the_ai_cannot_add_such_a_dish(server, play, allergen, city, wish, searc
 
 
 def test_a_tapped_picture_leaves_it_out(server, play):
-    """The pictures on an empty page use no AI. The allergy from the chat before still counts."""
+    """A tapped picture or shortcut uses no AI. What was said before in this chat still counts."""
     chat = open_chat(server, diet="nonveg")
     chat.say("North Indian")
     assert offers(chat, "dairy")
     ask(chat, play, "I can't have milk", "OK.")
-    chat.new()
-    chat.say("North Indian")
+    tap(chat, play, "North Indian")
     assert shown(chat) and not offers(chat, "dairy")
     assert "No listed dairy." in text_of(chat)
 

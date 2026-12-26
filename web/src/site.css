@@ -87,3 +87,25 @@ html { overscroll-behavior-x: none; }
   .is-slim .talk-top > .steps-list { bottom: calc(100% - 1.25rem); border-radius: 1.25rem 1.25rem 0 0; }
   .is-asking .steps-list, .is-asking .steps-button { margin-left: 3.875rem; }
 }
+
+/* "You mentioned dairy. Save this?": one small line, on every page until a tap. It is inside
+   the box, so the page above gets shorter and nothing of it is covered. */
+.talk-save { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.5625rem; font-size: 0.9375rem; }
+.talk-save p { flex: 1 0 calc(100% - 8rem); min-width: 0; font-weight: 500; }
+.talk-save > button:not(.new-chat) { min-height: 2.375rem; padding: 0 0.875rem; border-radius: 1.1875rem; background: #fff; color: var(--leaf); font-size: 0.9062rem; font-weight: 600; white-space: nowrap; }
+
+/* "New chat": in the first line of the box on a laptop, else at its foot */
+.new-chat { display: flex; flex: none; align-items: center; gap: 0.3125rem; min-height: 2.25rem; padding: 0 0.875rem 0 0.625rem; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 1.125rem; color: #fff; font-size: 0.9062rem; font-weight: 600; white-space: nowrap; }
+.new-chat.in-foot { align-self: flex-start; }
+.talk-save button:disabled, .new-chat:disabled { opacity: 0.5; }
+@media (max-width: 819px) {
+  .new-chat.in-top { display: none; }
+}
+@media (min-width: 820px) {
+  .talk-top ~ .new-chat.in-foot, .talk-top ~ .talk-save .new-chat { display: none; }
+  .is-slim .talk-box .new-chat.in-foot { display: flex; align-self: center; }
+  .talk-save .new-chat { order: 1; margin-left: auto; }
+  .talk-save p { flex: 0 1 auto; }
+  .is-slim .talk-save { flex: 1 0 100%; order: 2; }
+  .is-slim .suggestions { order: 1; }
+}

@@ -1,10 +1,10 @@
-// Decides when a spoken message is over. The two times are only here.
+// Decides when a spoken message is over, while the browser listens. The two times are only here, and
+// listenWithGnani.js uses them too.
 import { listen } from './listen.js'
+import { NOTHING_HEARD } from './problems.js'
 
 export const SEND_AFTER = 2500 // milliseconds of silence after the last words. Then the message is sent
 export const GIVE_UP_AFTER = 10_000 // milliseconds without a single word. Then nothing is sent
-
-const NOTHING_HEARD = 'I didn’t hear anything. Try again, or type.'
 
 // Listens until the person has finished.
 //   onStart()                      as in listen.js

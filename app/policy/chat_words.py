@@ -7,8 +7,9 @@ not clear, the answer is "no" or None, and the person is asked again.
 import re
 
 from app.policy.food_rules import allergens_in
-from app.policy.hinglish import NUMBERS as HINDI_NUMBERS
-from app.policy.hinglish import same_spelling, with_digits
+from app.policy.hinglish import same_spelling
+from app.policy.numbers import NUMBERS as HINDI_NUMBERS
+from app.policy.numbers import with_digits
 
 # Is it a clear yes?
 
@@ -90,6 +91,12 @@ def read_budget(text: str, was_asked: bool = False) -> int | None:
     return one_amount(amounts)
 
 
+def price_said(text: str) -> int | None:
+    """The price limit for a search. A question can hold one too: "what do you have under 250?"
+    names no budget for the order, but the dishes may not cost more."""
+    return None if UNCLEAR.search(text.casefold()) else one_amount(limits_named(text))
+
+
 def limits_named(text: str) -> set[str]:
     """Every amount in the message that is said as a limit, in English or in Hinglish."""
     text = with_digits(same_spelling(text.casefold().replace("’", "'")))
@@ -119,9 +126,12 @@ ORDINALS = {"first": 1, "1st": 1, "second": 2, "2nd": 2, "third": 3, "3rd": 3}
 ORDINALS |= {"fourth": 4, "4th": 4, "fifth": 5, "5th": 5}
 HINDI_ORDINALS = {"pehla": 1, "pehli": 1, "doosra": 2, "doosri": 2, "dusra": 2, "dusri": 2}
 HINDI_ORDINALS |= {"teesra": 3, "teesri": 3, "tisra": 3, "tisri": 3}
+SPOKEN = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+SPOKEN |= {word: number for word, number in HINDI_NUMBERS.items() if number <= 5}
 CHOICE = re.compile(
     rf"(?<!one )\b(?P<word>{'|'.join(ORDINALS)}|last)\b"
     r"|(?:\b(?:option|number|no\.)\s*|#)(?P<digit>\d)\b"
+    rf"|\b(?:option|number) (?P<spoken>{'|'.join(SPOKEN)})\b"
     # "Doosra dikhao" is "show another one".
     rf"|(?<!koi )(?<!kuch )\b(?P<hindi>{'|'.join(HINDI_ORDINALS)})\b"
     r"(?! (?:kuch|koi|dikha\w*|bata\w*|option\w*|dish\w*))"
@@ -134,6 +144,9 @@ def chosen_number(text: str, shown: int) -> int | None:
     for match in CHOICE.finditer(same_spelling(text).casefold()):
         if match["hindi"]:
             numbers.add(HINDI_ORDINALS[match["hindi"]])
+            continue
+        if match["spoken"]:
+            numbers.add(SPOKEN[match["spoken"]])
             continue
         word = match["word"]
         numbers.add(int(match["digit"]) if word is None else ORDINALS.get(word, shown))
@@ -173,7 +186,7 @@ MAKE_IT_HINDI = re.compile(
 def read_quantity(text: str) -> int | None:
     """ "Make it two" is 2. Only when the whole message says this: "make the dosa two" names a
     dish, so it goes to the AI, which knows the cart."""
-    words = plain_words(text)
+    words = with_digits(plain_words(text))  # "make it twenty five"
     if match := MAKE_IT.fullmatch(words):
         word = match["number"]
     elif match := MAKE_IT_HINDI.fullmatch(words):
@@ -337,6 +350,20 @@ OTHER_LETTERS = re.compile(r"[\u0980-\u0dff\u0600-\u06ff]")  # such as Tamil, Be
 def mentions_spice(text: str) -> bool:
     """We can't read every language. There the AI is believed."""
     return bool(ABOUT_SPICE.search(plain_words(text)) or OTHER_LETTERS.search(text))
+
+
+# As with spice: words that only say that a time limit from the AI can be right.
+ABOUT_TIME = re.compile(
+    r"(?:\b|\d)(?:min|mins|minutes?|hours?|hrs?|ghant[aei]|baje|o'?clock)\b"
+    r"|\b(?:faster|quicker|sooner|earlier)\b|\b(?:by|before|till|until) \d"
+)
+
+
+def mentions_time(text: str, minutes: object) -> bool:
+    """ "In thirty" has the number alone. "Quick" is no time limit: it only changes the order."""
+    words = with_digits(plain_words(text))
+    is_said = str(minutes) in words.split() or ABOUT_TIME.search(words)
+    return bool(is_said or OTHER_LETTERS.search(text))
 
 
 def names_diet(text: str) -> bool:

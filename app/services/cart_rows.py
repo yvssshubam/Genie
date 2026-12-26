@@ -63,6 +63,12 @@ def save_chat_allergies(db: Session, cart: Cart, allergies: list[str]) -> None:
         db.flush()
 
 
+def close_previews(db: Session, cart: Cart) -> None:
+    """The locked cart gets a new version, so no yes to an earlier preview counts any more."""
+    cart.version += 1
+    db.flush()
+
+
 def cart_city(db: Session, cart: Cart) -> str | None:
     """The city of the restaurant in the cart. None when the cart is empty."""
     return db.scalar(select(Restaurant.city).filter_by(id=cart.restaurant_id))

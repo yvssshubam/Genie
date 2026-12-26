@@ -23,13 +23,14 @@ from app.policy.chat_words import (
 )
 from app.policy.emergency import is_emergency
 from app.policy.food_rules import exact_meaning
-from app.policy.hinglish import SPELLINGS, read_language, same_spelling, with_digits
+from app.policy.hinglish import SPELLINGS, read_language, same_spelling
 from app.policy.hinglish_rules import (
     limits_said,
     only_gives,
     says_no_in_hinglish,
     what_do_means_is_open,
 )
+from app.policy.numbers import with_digits
 from app.policy.reply_rules import checked_sentence
 from app.policy.scope import is_about_food, read_scope
 

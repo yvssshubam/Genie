@@ -65,5 +65,6 @@ def test_the_built_page_allows_only_its_own_script():
     assert len(scripts) == 1
     digest = base64.b64encode(hashlib.sha256(scripts[0].encode()).digest()).decode()
     assert f"script-src 'self' 'sha256-{digest}';" in rules
+    assert "media-src 'self' blob:" in rules  # Genie's voice comes as a file from our server
     assert "'unsafe-eval'" not in rules
     assert page.index("http-equiv") < page.index("<script>")  # it counts only for what comes after

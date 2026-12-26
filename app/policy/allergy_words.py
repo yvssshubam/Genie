@@ -245,9 +245,15 @@ TWO_MEANINGS = {"cheez", "aata"}  # "thing" or "cheese", "comes" or "flour"
 NO_FOOD_BEFORE = {"wali", "aisi", "koi", "kuch", "wo", "woh", "yeh", "ye", "har", "samajh"}
 
 
-def unclear_allergy(text: str) -> str | None:
+def unclear_allergy(text: str, is_spoken: bool = False) -> str | None:
     """The word that we can't read as one of the seven, or "" when they named none at all.
-    None: nothing is unclear. Only for Hinglish."""
+    None: nothing is unclear. A typed message only in Hinglish, a spoken one in English too: a
+    microphone can write another word than the person said."""
+    unclear = unclear_in_hinglish(text)
+    return misheard_allergy(text) if unclear is None and is_spoken else unclear
+
+
+def unclear_in_hinglish(text: str) -> str | None:
     if read_language(text) != "hinglish":
         return None
     words = split(text)
@@ -278,6 +284,74 @@ def unclear_allergy(text: str) -> str | None:
     return None
 
 
+# "I'm allergic to some things" names nothing.
+VAGUE = set("some many certain few lot lots something things stuff it that this them those".split())
+VAGUE |= {"these", "various", "different", "couple", "of"}
+HAS_ONE = re.compile(r"\b(?:i am|i'm|we are|we're) allergic\b|\b(?:i|we) (?:have|got|'ve)\b")
+
+
+def misheard_allergy(text: str) -> str | None:
+    """ "No glooten" and "I'm allergic to zorbans", from a microphone."""
+    words = split(text)
+    if ABOUT_THE_SETTING & set(words):
+        return None
+    said = allergies_said(text)
+    for place, word in enumerate(words[:-1]):
+        after = words[place + 1]
+        if is_allergy(word) and not is_denied(words, place):
+            if after == "to" and (unknown := unknown_after(words, place + 2, bool(said))):
+                return unknown if unknown not in VAGUE else ""
+            if sounds_like_one(words[place - 1]):
+                return words[place - 1]
+            if not said and after != "to" and HAS_ONE.search(text.casefold().replace("’", "'")):
+                return ""
+        elif word in NO | WITHOUT | NOT:
+            place += 1
+            while words[place] in SMALL | VERBS | {"the"}:
+                place += 1
+            if sounds_like_one(words[place]):
+                return words[place]
+        elif word in NAHI and sounds_like_one(words[place - 1]):
+            return words[place - 1]
+        elif word == "know" and words[place - 1] in (END, ","):  # it sounds as "no" does
+            if allergens_of(after) and not is_dish_name(words, place + 1):
+                return ""
+    return None
+
+
+def unknown_after(words: list[str], place: int, has_known: bool) -> str | None:
+    """The first word after "allergic to" that is no food we know. When an allergen is named too,
+    only a word that sounds like another one."""
+    while words[place] != END:
+        word = words[place]
+        if sounds_like_one(word):
+            return word
+        if allergens_of(word) or word in NOT_IN_THE_LISTS | AFTER_FOOD | JOINERS | AFTER_ALLERGY:
+            place += 1
+            continue
+        return None if has_known or words[place - 1] == "," else word
+    return None
+
+
+# Everyday words that sound nearly like an allergen.
+CLEAR_WORDS = set("pasta white creamy choose chose chooses whats cheat cases pairs waits".split())
+CLEAR_WORDS |= set("buffer outer utter basis panic".split())
+
+
+def sounds_like_one(word: str) -> bool:
+    """Wider than is_nearly(): "glooten" and "pinnot". It only decides that we ask."""
+    if len(word) < 5 or word in CLEAR_WORDS | NO_SUCH_TYPO | DISH_WORDS | NOT_IN_THE_LISTS:
+        return False
+    if allergens_of(word):
+        return False
+    heard = heard_as(word.removesuffix("s"))
+    return any(is_typo(heard, one) or heard == one for one in HEARD_AS)
+
+
+def heard_as(word: str) -> str:
+    return by_sound(word.replace("ea", "i")).replace("w", "v")
+
+
 def is_nearly(word: str) -> bool:
     """Nearly the name of an allergen: "mungfalee"."""
     if len(word) < 5 or word in NO_SUCH_TYPO | DISH_WORDS | OTHER_FOOD or allergens_of(word):
@@ -291,6 +365,9 @@ def by_sound(word: str) -> str:
     for letters, same in (("ee", "i"), ("oo", "u"), ("aa", "a"), ("ph", "f"), ("sh", "s")):
         word = word.replace(letters, same)
     return re.sub(r"(.)\1", r"\1", word)
+
+
+HEARD_AS = sorted({heard_as(word) for word in KNOWN})
 
 
 def named_before(words: list[str], place: int) -> list[str]:

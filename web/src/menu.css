@@ -582,6 +582,7 @@ body { margin: 0; }
 .talk-form input:placeholder-shown { text-overflow: ellipsis; }
 .mic-button, .send-button { display: grid; flex: none; place-items: center; width: 2.875rem; height: 2.875rem; margin-left: 0.4375rem; border-radius: 0.75rem; }
 .mic-button { background: var(--mango); color: var(--deep-leaf); }
+.mic-button:disabled { opacity: 0.5; }
 .send-button { background: var(--leaf); color: #fff; }
 .speaker-button { display: grid; flex: none; place-items: center; width: 2.125rem; height: 2.75rem; border-radius: 0.625rem; color: var(--grey); }
 .speaker-button[aria-pressed='true'] { background: #e6efe9; color: var(--leaf); }

@@ -1,7 +1,5 @@
-// Text to speech, with the browser's own voices: free, and without a key.
-//
-// This is the only file that knows how speaking works. To use another service, keep speak() and
-// stopSpeaking() as they are, and keep the browser as the backup.
+// Text to speech, with the browser's own voices: free, and without a key. It is the backup when Gnani
+// doesn't answer: see startSpeaking.js. This is the only file that knows how the browser speaks.
 const voices = window.speechSynthesis
 
 export const canSpeak = Boolean(voices && window.SpeechSynthesisUtterance)
@@ -42,6 +40,3 @@ function findVoice(languages) {
   }
   return null
 }
-
-// The voice belongs to the browser, so it would go on after the page is gone.
-if (canSpeak) window.addEventListener('pagehide', stopSpeaking)

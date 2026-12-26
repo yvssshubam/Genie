@@ -4,9 +4,6 @@
 import { blocksOf } from './answerLines.js'
 import { stepsOf, textOf } from './messages.js'
 
-export const SAVE_ALLERGY = 'Save to my food rules'
-export const ONLY_THIS_CHAT = 'Only this chat'
-
 // The buttons that ask for other dishes. The page has its own button for them: "Others".
 const OTHERS = ['Not these', 'Show more']
 
@@ -48,7 +45,7 @@ export function pageFromChat(page) {
     said: null,
     choices: [],
     suggestions: null, // null: the page has its own ones
-    asksToSave: false,
+    asksToSave: null, // "Should I save it?" of the last answer. The page shows it as a small line
     noAi: null,
     orderId: null,
     preview: null,
@@ -126,7 +123,7 @@ function notesOf(message, dishes) {
   const said = after
     .filter((block) => block.kind === 'text' && !isHeading(block.text))
     .map((block) => block.text)
-    .filter((text) => !SAID_BY_THE_PAGE.test(text) && !asksToSave(text))
+    .filter((text) => !SAID_BY_THE_PAGE.test(text) && !isAboutSaving(text))
   const withEgg = dishes.filter((dish) => dish.hasEgg).map((dish) => dish.name)
   // "Cheapest": what is different about the versions of one dish.
   const reasons = dishes
@@ -141,7 +138,7 @@ function notesOf(message, dishes) {
 }
 
 const isHeading = (text) => text.endsWith(':')
-const asksToSave = (text) => /(Should I save (it|them)|(Ise|Inhe) save kar doon)\?$/.test(text)
+const isAboutSaving = (text) => /(Should I save (it|them)|(Ise|Inhe) save kar doon)\?$/.test(text)
 
 function readWords(page, last) {
   const noAi = NO_AI.find(([words]) => words.test(last.text))?.[1] ?? null
@@ -153,24 +150,19 @@ function readWords(page, last) {
   const texts = (hasDishes ? blocks.slice(0, start) : blocks)
     .filter((block) => block.kind !== 'done')
     .map((block) => block.text)
+    .filter((text) => !isAboutSaving(text))
+  const asksToSave = blocks.findLast((block) => isAboutSaving(block.text ?? ''))?.text ?? null
 
-  if (page.allergy_question.length > 0) {
-    // After a typed answer the question is still open, but the words are "please tap a button".
-    const words = blocks.findLast((block) => asksToSave(block.text ?? ''))?.text ?? texts.join(' ')
-    const [line, question] = splitQuestion(words)
-    const buttons = [SAVE_ALLERGY, ONLY_THIS_CHAT]
-    return { line, question, choices: buttons, asksToSave: true, isNewList: hasDishes }
-  }
   const choices = page.choices.filter((label) => !OTHERS.includes(label))
   if (hasDishes) {
     const line = texts.join(' ').replace(/:$/, '')
-    return { line, isNewList: true, suggestions: choices.length > 0 ? page.choices : null }
+    return { line, asksToSave, isNewList: true, suggestions: choices.length > 0 ? page.choices : null }
   }
   if (choices.length > 0) {
     const [line, question, tip] = splitQuestion(texts.join(' '))
-    return { line, question, tip, choices: page.choices }
+    return { line, question, tip, asksToSave, choices: page.choices }
   }
-  return { line: texts.join(' ') }
+  return { line: texts.join(' ') || null, asksToSave }
 }
 
 // "Got it. What kind of food?" becomes "Got it." and "What kind of food?" Words after the question,

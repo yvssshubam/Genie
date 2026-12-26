@@ -8,6 +8,9 @@ import pytest
 
 from app.policy.in_hinglish import say_in
 from app.policy.safety import ALLERGEN_NOTE
+from app.services.aloud import NO_AI, answer_aloud
+from app.services.chat import ChatPage
+from app.services.order_answers import PreviewPage
 from tests.helpers import FakeAI, open_chat
 from tests.test_chat import with_preview
 from tests.test_chat_pages import shown_page
@@ -37,12 +40,21 @@ def aloud(chat, page: dict | None = None, order: dict | None = None) -> str:
         check=False,
     )
     assert done.returncode == 0, done.stderr
-    return json.loads(done.stdout)
+    words = json.loads(done.stdout)
+    shown = PreviewPage(**order["preview"]) if order else None
+    assert answer_aloud(ChatPage(**page), shown, HOME) == words  # Gnani reads the same
+    return words
 
 
 def order_on_screen(chat) -> dict:
     preview_id = chat.last()["preview_id"]
     return {"preview": chat.browser.get(f"/api/previews/{preview_id}").json()}
+
+
+def message(text: str, role: str = "genie", steps: list[str] = ()) -> dict:
+    empty = {"preview_id": None, "order_id": None, "asks_again": False}
+    when = "2026-12-26T12:00:00Z"
+    return {"id": 1, "role": role, "text": text, "steps": [*steps], "created_at": when} | empty
 
 
 # What is read
@@ -122,9 +134,7 @@ def test_a_link_and_an_address_in_the_words_of_the_ai_are_left_out(server):
     page = chat.page()
     text = f"I note *{HOME.lower()}*. See https://example.com/a?b=1 or [the menu](/menu)."
     text += " It is ₹2,000, not ₹200."
-    page["messages"].append(
-        {"id": 1, "role": "genie", "text": text, "steps": ["Looked"], "preview_id": None}
-    )
+    page["messages"].append(message(text, steps=["Looked"]))
     assert (
         aloud(chat, page)
         == "I note your address. See or the menu. It is 2000 rupees, not 200 rupees."
@@ -184,6 +194,61 @@ def test_the_hinglish_dishes_are_read_without_the_note(server, play):
     words = aloud(chat)
     assert "Listed nahi hai: peanut." in words
     assert "kitchen" not in words and "allergen list" not in words
+
+
+# The server and the page make the same words: aloud() compares them in each test
+
+
+@pytest.mark.parametrize("start", NO_AI)
+def test_without_an_ai_the_short_words_of_the_page_are_read(server, start):
+    page = open_chat(server).page()
+    page["messages"].append(message(f"{start} for today. Something long."))
+    assert aloud(None, page) == NO_AI[start]
+
+
+@pytest.mark.parametrize(
+    "wishes",
+    [
+        {"query": "chocolate brownie"},
+        {"query": "egg biryani"},
+        {"query": "rasmalai", "restaurant_name": "Urban Kitchen"},
+        {"prefer": "quick", "max_price": 250},
+        {"prefer": "cheapest"},
+        {"query": "sushi"},
+        {"query": "peanut chikki"},
+        {"spice_min": 5, "max_price": 60},
+    ],
+)
+@pytest.mark.parametrize("words", ["find it", "yeh dikhao"])
+def test_every_kind_of_answer_is_the_same_on_both_sides(server, play, wishes, words):
+    chat = open_chat(server, address_text=HOME, allergies=["peanut"], diet="nonveg")
+    ask(chat, play, words, look(**wishes))
+    assert aloud(chat)
+    ask(chat, play, "and more", look(last="more"))
+    assert aloud(chat)
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("Removed: Mild\nWhat now?", "What now?"),
+        ("Got it. Which food? You can add a price.", "Got it.\nWhich food?\nYou can add a price."),
+        ("Leave out soy.\nShould I save it?", "Leave out soy.\nShould I save it?"),
+        ("Go to 77 secret street, not 177 Secret Street.", "Go to your address, not 177 Secret"),
+    ],
+)
+def test_other_forms_of_an_answer(server, text, words):
+    page = open_chat(server).page()
+    page["messages"].append(message(text))
+    page["choices"] = ["Mild", "Sweet"]
+    assert aloud(None, page).startswith(words)
+
+
+def test_nothing_is_read_before_an_answer_is_there(server):
+    page = open_chat(server).page()
+    assert aloud(None, page) == ""
+    page["messages"].append(message("hello", role="user"))
+    assert aloud(None, page) == ""
 
 
 # A spoken yes is not sent by itself
@@ -274,3 +339,37 @@ def test_a_spoken_number_changes_the_quantity(server, play):
     send(chat, "तीन कर दो", "spoken")
     assert list(cart(chat).values()) == [3]
     assert count_orders(chat) == 0
+
+
+# The same in English letters: that is how our own listening writes them
+
+
+def test_a_misheard_allergy_is_asked_about_before_any_dish_shows(server, play):
+    chat = open_chat(server, allergies=[])
+    ai = play(FakeAI(look(spice_min=4)))
+    send(chat, "Something spicy, no glooten.", "spoken")
+    page = chat.page()
+    assert text_of(chat).startswith("This word is new to me: glooten.")
+    assert "Gluten" in page["choices"] and page["offered"] == [] and ai.requests == []
+    play(FakeAI(look(spice_min=4)))
+    send(chat, "Gluten", "tapped")
+    assert chat.browser.get("/api/cart").json()["avoid_allergens"] == ["gluten"]
+
+
+def test_a_spoken_price_in_words_is_a_limit(server, play):
+    chat = open_chat(server, address_text=HOME)
+    play(FakeAI(look(spice_min=4)))  # this AI ignores the price
+    send(chat, "Kuch teekha dikhao, dhai sau ke andar.", "spoken")
+    offered = chat.page()["offered"]
+    assert offered and all(dish["price"] <= 250 for dish in offered)
+
+
+@pytest.mark.parametrize("words", ["Haan, order kar do.", "Yes, please."])
+def test_a_spoken_yes_in_english_letters_asks_for_a_tap(server, play, words):
+    chat = open_chat(server, address_text=HOME)
+    with_preview(chat, play)
+    assert is_yes(chat, words)
+    send(chat, words, "spoken")
+    assert count_orders(chat) == 0
+    send(chat, words, "typed")  # after a tap on Send
+    assert count_orders(chat) == 1

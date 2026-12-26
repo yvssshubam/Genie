@@ -17,17 +17,23 @@ const NO_STEPS = []
 // steps         what Twiggy did for this answer, or is doing now, as short lines. A new answer needs a new list: it starts folded
 // isWorking     the answer is still coming: every step shows, and `line` grows sentence by sentence
 // isSlim        the small box for checkout and order status
-// onMic         leave it out where the browser can't listen: then there is no microphone
+// onMic         leave it out where nothing can listen: then there is no microphone
+// isWriting     the microphone is off, and the spoken words are not here yet
+// isBrowserMic  the browser itself listens, and not Gnani
 // voiceLine     about the spoken words, in one short line: why nothing was heard, or what to tap
 // onSpeaker     switches reading aloud on and off (`isSpeakerOn`). Leave it out where the browser can't speak
 // words         what is in the box, typed or heard. onWords(text) is called when the person types
 // onSend        onSend(text, isTap): `isTap` is true for a button, and false for what is in the box
 // onShowLog     opens "Our chat so far". Leave it out while there is nothing to read
+// toSave        { line, onSave, onOnlyHere }: an allergy that the person said. It stays on every page until a tap
+// onNewChat     starts a new chat. Leave it out while there is nothing to clear
+// isBusy        an answer is coming: these small buttons wait
 // cart          { count, total } or null. No cart button when it is empty
 export default function TalkBox({
   line, question, said, choices = [], suggestions = [], wishes = [], placeholder, isSlim, hasNews,
   steps = NO_STEPS, isWorking,
-  isListening, voiceLine, words, onWords, onMic, isSpeakerOn, onSpeaker, onSend, onClose, onShowLog, cart, onCart,
+  isListening, isWriting, isBrowserMic, voiceLine, words, onWords, onMic, isSpeakerOn, onSpeaker, onSend, onClose, onShowLog, cart, onCart,
+  toSave, onNewChat, isBusy,
 }) {
   const isLong = line.length > 120
   const isGrown = Boolean(question) || isLong
@@ -36,6 +42,9 @@ export default function TalkBox({
   const list = steps.length > 0 && (isWorking || isOpen) && <StepList steps={steps} isWorking={isWorking} />
   const fold = steps.length > 0 && !isWorking && (
     <StepsButton steps={steps} isOpen={isOpen} onClick={() => setOpenSteps(isOpen ? null : steps)} />
+  )
+  const newChatAtTheFoot = onNewChat && !isListening && (
+    <NewChatButton place="in-foot" onClick={onNewChat} isBusy={isBusy} />
   )
   const shownLine = isWorking ? <Sentences text={line} /> : line
 
@@ -102,6 +111,7 @@ export default function TalkBox({
                   <Icon name="chat" />
                 </button>
               )}
+              {onNewChat && !isSlim && <NewChatButton place="in-top" onClick={onNewChat} isBusy={isBusy} />}
               {cart && !isSlim && <CartButton place="in-talk" {...cart} onClick={onCart} />}
             </div>
           )}
@@ -121,7 +131,7 @@ export default function TalkBox({
               </button>
             )}
             {onMic && (
-              <button type="button" className="mic-button" onClick={onMic} aria-label={isListening ? 'Stop listening' : 'Speak to Twiggy'} title="Some browsers send the sound to their own speech service">
+              <button type="button" className="mic-button" onClick={onMic} disabled={isWriting} aria-label={isListening ? 'Stop listening' : 'Speak to Twiggy'} title="A speech service writes down what you say">
                 <Icon name="mic" size={25} />
               </button>
             )}
@@ -131,7 +141,12 @@ export default function TalkBox({
           </form>
           {isListening && (
             <p className="talk-foot">
-              <b>Listening</b> <span>I send it when you stop. Tap the mic to keep it here. Your browser may use its own speech service.</span>
+              <b>Listening</b> <span>I send it when you stop. Tap the mic to keep it here. {isBrowserMic ? 'Your browser may use its own speech service.' : 'Gnani writes down your words.'}</span>
+            </p>
+          )}
+          {isWriting && (
+            <p className="talk-foot" role="status">
+              <b>Got it</b>
             </p>
           )}
           {voiceLine && (
@@ -139,7 +154,7 @@ export default function TalkBox({
               {voiceLine}
             </p>
           )}
-          {!isGrown && !isListening && suggestions.length > 0 && (
+          {!isGrown && !isListening && !isWriting && suggestions.length > 0 && (
             <div className="suggestions">
               {wishes.map((wish) => (
                 <button key={wish.label} className="suggestion-wish" onClick={wish.onRemove} aria-label={`Remove ${wish.label}`}>
@@ -153,10 +168,29 @@ export default function TalkBox({
               ))}
             </div>
           )}
+          {toSave && (
+            <div className="talk-save" role="group" aria-label="Save this allergy?">
+              <p>{toSave.line}</p>
+              {newChatAtTheFoot}
+              <button onClick={toSave.onSave} disabled={isBusy}>Save to my food rules</button>
+              <button onClick={toSave.onOnlyHere} disabled={isBusy}>Only this chat</button>
+            </div>
+          )}
+          {!toSave && newChatAtTheFoot}
           {cart && isSlim && <CartButton place="in-talk" {...cart} onClick={onCart} />}
         </div>
       </section>
     </>
+  )
+}
+
+// In the first line of the box on a laptop, and at its foot on a phone and in a slim or grown box. There
+// it shares a row with "Save this?", so that the box stays low.
+function NewChatButton({ place, onClick, isBusy }) {
+  return (
+    <button type="button" className={`new-chat ${place}`} onClick={onClick} disabled={isBusy}>
+      <Icon name="plus" size={16} /> New chat
+    </button>
   )
 }
 

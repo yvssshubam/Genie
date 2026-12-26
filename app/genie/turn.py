@@ -70,6 +70,7 @@ from app.services.answers import CartAnswer, CartLine
 from app.services.chat import (
     above_budget,
     current_budget,
+    open_question,
     order_question,
     require_chat,
     say_yes,
@@ -193,8 +194,9 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         turn.named_price = None if was_asked else amount
         turn.last_changed, turn.quantity = state.last_changed, state.pending_quantity
         # The buttons and the dish just changed belong to the message before this one.
-        old_choices, old_question = state.choices, state.allergy_question
-        state.choices, state.last_changed, state.allergy_question = [], None, []
+        state.choices, state.last_changed = [], None
+        was_asked_to_save, state.asked_to_save = state.asked_to_save, False
+        has_question = bool(open_question(db, user_id, state))
         turn.offered = [dish.dish_id for dish in state.results]
         turn.may_clear, state.asked_to_clear = state.asked_to_clear, False
         save_state(db, conversation, state)
@@ -214,11 +216,13 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
     if choice is None and is_hinglish and what_do_means_is_open(text):
         words = WHAT_DOES_DO_MEAN  # the order on the screen stays open
         return answer_and_change_nothing(user_id, conversation_id, whole, old, on_screen, words)
-    if old_question and answers_the_save_question(text):  # typed: only a tap can answer it
-        turn.answered = True
-        state.choices, state.allergy_question = old_choices, old_question
-        save_answer(turn, TAP_A_BUTTON, [])
-        return turn
+    # Typed: only a tap can answer it. A "yes" is about it only right after we asked.
+    is_about_saving = answers_the_save_question(text) and (
+        was_asked_to_save or not is_clear_yes(text)
+    )
+    if has_question and is_about_saving:
+        words = TAP_A_BUTTON
+        return answer_and_change_nothing(user_id, conversation_id, whole, old, on_screen, words)
 
     if choice is None:
         with transaction() as db:
@@ -237,7 +241,7 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         turn.explained, turn.named_price = answer, read_budget(text)
         turn.aside = "" if answer else ONLY_THESE_SEVEN
     keep_allergies(turn, whole, turn.explained)
-    if turn.explained is None and ask_which_allergy(turn, whole):
+    if turn.explained is None and ask_which_allergy(turn, whole, is_spoken=how == "spoken"):
         return turn
     with transaction() as db:
         turn.budget = current_budget(db, require_chat(db, user_id, conversation_id), state)
@@ -291,10 +295,10 @@ def read_which_allergy(choice: Choice | None, text: str) -> list[str] | None:
     return [] if says_no_in_hinglish(text) else None
 
 
-def ask_which_allergy(turn: Turn, text: str) -> bool:
+def ask_which_allergy(turn: Turn, text: str, is_spoken: bool) -> bool:
     """ "Mujhe xyz se allergy hai": we never guess which one that is. No AI and no search runs
     before the answer, so no dish can be shown that may hurt the person."""
-    unclear = unclear_allergy(text)
+    unclear = unclear_allergy(text, is_spoken)
     if unclear is None and (not turn.memory.unclear_message or asks_about_order(text)):
         return False
     if unclear is not None:
@@ -479,7 +483,7 @@ def remove_wish(user_id: UUID, conversation_id: UUID, name: WishName) -> None:
         if label is None:
             return  # a second tap
         state.last_search, state.choices = without_wish(search, name), []
-        state.allergy_question = []  # its text is not under the last message any more
+        state.asked_to_save = False  # its text is not under the last message any more
         if name == "max_price" and state.budget_is_wish:  # the same words had set both
             state.budget, state.budget_is_wish = None, False
         turn = Turn(user_id, conversation_id, "", state)

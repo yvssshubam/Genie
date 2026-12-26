@@ -45,7 +45,7 @@ from app.policy.chat_words import (
     narrows,
     wants_more,
 )
-from app.policy.picks import DESSERTS, MILD
+from app.policy.picks import DESSERTS, MILD, TAKES_LONGER
 from app.policy.restaurant_text import CUISINES
 from app.policy.wish_tags import WISH_FIELDS
 from app.policy.wishes import Wishes, read_cuisine, split_words
@@ -401,8 +401,12 @@ def words_for_dishes(memory: ChatState, find: Find) -> tuple[list[str], str]:
         return words_for_nothing(memory, find)
 
     # The first pick is the best of all, unless some dishes were left out before it.
+    wishes = {} if find.old else find.search
+    if any(words in (answer["picks_note"] or "") for words in TAKES_LONGER):
+        # Not all are among the fastest. The note below them says which ones take longer.
+        wishes = {name: value for name, value in wishes.items() if name != "prefer"}
     reasons = [
-        reason_for(dish, {} if find.old else find.search, index == 0 and not find.excluded)
+        reason_for(dish, wishes, index == 0 and not find.excluded)
         for index, dish in enumerate(answer["picks"])
     ]
     first_line = heading(find)

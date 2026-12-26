@@ -3,8 +3,8 @@
 The allergy counts at once, whatever they answer. The question is only about later:
 - "Save to my food rules": it goes into the profile.
 - "Only this chat": it ends when they start a new chat. But if they gave it to Claude or Cursor
-  too, it stays like one without an answer.
-- No answer: it stays until they remove it on the cart page.
+  too, it stays until they remove it on the cart page.
+- No answer: the same, and the page keeps the two buttons until a tap. Genie says the question once.
 
 Only a tap on one of the two buttons can answer. No AI and no typed word can.
 """
@@ -14,11 +14,12 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.db.models import ChatMessage, Preview
 from app.genie.words import list_words
 from app.policy.food_rules import ALLERGENS
 from app.services.cart_rows import lock_cart, save_chat_allergies
-from app.services.chat import require_chat
-from app.services.chat_rows import add_our_words, note_genie_only
+from app.services.chat import open_question, order_question, require_chat
+from app.services.chat_rows import add_our_words, last_messages, note_genie_only
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
 from app.services.profiles import add_allergens
@@ -50,7 +51,8 @@ def ask_to_save(memory: ChatState) -> str:
         return ""
     memory.allergies_to_ask = []
     memory.allergies_asked += names
-    memory.allergy_question = names
+    memory.allergy_question = list(dict.fromkeys([*memory.allergy_question, *names]))
+    memory.asked_to_save = True
     words, are_many = in_words(names)
     if are_many:
         return f"You mentioned {words}, which aren't in your food rules. Should I save them?"
@@ -76,13 +78,14 @@ def answer_by_tap(
     cart = lock_cart(db, user_id)  # a second tap waits here, and then reads what the first one did
     db.refresh(conversation)
     memory = read_state(conversation)
-    if not allergens or allergens != memory.allergy_question:
+    if not allergens or allergens != open_question(db, user_id, memory):
         raise AppError(
             409,
             "QUESTION_CLOSED",
             "This question is not open any more. You can save allergies in My food rules.",
         )
     words, are_many = in_words(allergens)
+    order = None
     if answer == "save":
         # Into the profile and off the cart, together. So it is in one place, and never in none.
         add_allergens(db, user_id, allergens)
@@ -90,12 +93,25 @@ def answer_by_tap(
         save_chat_allergies(db, cart, left)
         note_genie_only(db, user_id, remove=allergens)
         text = f"Saved: {words} {'are' if are_many else 'is'} in My food rules now."
+        memory.order_waits = False  # with new food rules, an order must be checked again
     else:
-        memory.only_this_chat += allergens  # new_chat() takes them off the cart
         text = words_for_this_chat(allergens, lock_state(db, conversation).genie_only)
-    memory.allergy_question = []
+        order = order_on_screen(db, conversation_id)  # nothing about it has changed
+    memory.allergy_question, memory.asked_to_save = [], False
     save_state(db, conversation, memory)
-    add_our_words(db, conversation_id, memory.language, text)
+    if order is None:
+        add_our_words(db, conversation_id, memory.language, text)
+        return
+    preview = db.get_one(Preview, order.preview_id)
+    text = f"{text}\n{order_question(preview.question, preview.total)}"
+    more = {"preview_id": preview.id, "asks_again": order.asks_again}
+    add_our_words(db, conversation_id, memory.language, text, **more)
+
+
+def order_on_screen(db: Session, conversation_id: UUID) -> ChatMessage | None:
+    """The last message, when it shows an order that waits for its yes."""
+    last = last_messages(db, conversation_id, 1)
+    return last[0] if last and last[0].preview_id else None
 
 
 def words_for_this_chat(allergens: list[str], genie_only: list[str]) -> str:

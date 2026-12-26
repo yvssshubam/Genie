@@ -1,21 +1,20 @@
 // Speech to text, with the browser's own feature: free, and without a key. Some browsers send the
 // sound to their own speech service.
 //
-// This is the only file that knows how listening works. To use another service, keep the inputs and
-// the answer of listen() as they are, and keep the browser as the backup. When a message is over is
-// decided in untilSilent.js, for every service.
+// This is the backup: startListening.js uses it when Gnani doesn't answer. It is the only file that
+// knows how the browser listens. When a message is over is decided in untilSilent.js.
+import { BLOCKED, NO_ANSWER, NO_MICROPHONE } from './problems.js'
+
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition
 
 export const canListen = Boolean(Recognition)
 
 const LANGUAGES = { english: 'en-IN', hinglish: 'hi-IN' }
 
-const BLOCKED = 'The microphone is blocked. Please type.'
-const NO_ANSWER = 'I can’t listen right now. Please type.'
 const PROBLEMS = {
   'not-allowed': BLOCKED,
   'service-not-allowed': BLOCKED,
-  'audio-capture': 'I found no microphone. Please type.',
+  'audio-capture': NO_MICROPHONE,
 }
 
 // Chrome on Android ends after each sentence, also when we ask it to go on. And when we ask, it

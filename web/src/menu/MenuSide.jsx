@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { callServer } from '../api.js'
-import { NO_AI_WORDS, ONLY_THIS_CHAT, pageFromChat } from '../chat/pageFromChat.js'
+import { NO_AI_WORDS, pageFromChat } from '../chat/pageFromChat.js'
 import { goTo } from '../navigation.js'
 import { minutesLeft } from '../orderStatus.js'
 import { CUISINE_DISH, dishPicture } from '../pieces/dishPicture.js'
@@ -15,7 +15,7 @@ import { useIsWide } from '../useIsWide.js'
 import { useVoice } from '../useVoice.js'
 import { answerAloud } from '../voice/answerAloud.js'
 import { nextStep } from '../voice/nextStep.js'
-import { speak, stopSpeaking } from '../voice/speak.js'
+import { readAloud, stopReading, wakePlayer } from '../voice/startSpeaking.js'
 import { useSpeaker } from '../voice/useSpeaker.js'
 import { afterAnswer } from './afterAnswer.js'
 import { checkoutPages } from './CheckoutPages.jsx'
@@ -50,10 +50,11 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const [closed, setClosed] = useState(null) // the message whose question or long text was closed
   const [asking, setAsking] = useState(null) // our own question: { line, question, choices }
   const [isLogOpen, setIsLogOpen] = useState(false)
+  const [afterNewChat, setAfterNewChat] = useState(null) // what the first page says after "New chat"
   const [lastOrder, setLastOrder] = useState(null) // the order on the status page
   const isWide = useIsWide()
 
-  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer, onStart: stopSpeaking, onCart: loadAgain })
+  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer, onStart: beforeSending, onCart: loadAgain })
   const [words, setWords] = useState('') // in the box, not sent yet
   const [isSpoken, setIsSpoken] = useState(false) // at least a part of them came from the microphone
   const [heard, setHeard] = useState(null) // { text, isFinished }: the microphone is off, and now?
@@ -118,6 +119,52 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     }
     move(next.path, show, { looksTheSame: next.looksTheSame })
   }
+
+  // "Should I save it?" The answer shows on the page that is open. Only the allergens of the question
+  // on this screen are sent, so the server never saves another one.
+  const answerAllergy = (answer) =>
+    twiggy.run(async () => {
+      const body = { conversation_id: chat.conversation_id, allergens: chat.allergy_question, answer }
+      const newChat = await callServer('POST', '/api/chat/allergy', body)
+      if (answer === 'save') await loadUser() // the first page shows the food rules
+      const newOrder = isCart ? await checkout.read(newChat) : null // new rules need a new check
+      if (isCart) checkout.set(newOrder)
+      else loadAgain()
+      showChat(newChat, newOrder)
+      setAfterNewChat(null)
+      setClosed(null)
+      setAnswerPath(path)
+    })
+
+  // The dishes in the cart stay. The server ends the rest, and an order that waited for a yes.
+  const startNewChat = () =>
+    twiggy.run(async () => {
+      const before = cart?.avoid_allergens ?? []
+      const newChat = await callServer('POST', '/api/chat/new')
+      const newCart = await loadCart()
+      const counts = [...newCart.avoid_allergens, ...(user.profile.allergens ?? [])]
+      const ended = before.filter((name) => !counts.includes(name))
+      const say = talkLines(newChat.language)
+      const line = [
+        say.newChat,
+        newCart.items.length > 0 && say.cartStays(newCart.items.length),
+        ended.length > 0 && say.showAgain(inWords(ended)),
+      ]
+      voice.cancel()
+      forgetHeard()
+      const show = () => {
+        twiggy.setPage(newChat)
+        setAfterNewChat(line.filter(Boolean).join(' '))
+        setAnswerPath(null)
+      }
+      move('/', show, { direction: 'back', looksTheSame: path === '/' && !isTurned })
+    })
+
+  // "peanut and tree nuts"
+  const inWords = (names) =>
+    names
+      .map((name) => (choices.allergens.find((one) => one.value === name)?.label ?? name).toLowerCase())
+      .join(lines.and)
 
   // The pages that need an answer from the server first. It comes before the paper turns.
   async function openCuisine(name, direction) {
@@ -201,6 +248,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         const body = { conversation_id: chat.conversation_id, dish_id: dish.id, replace_cart: replaceCart }
         await callServer('POST', '/api/chat/add', body)
         setAsking(null)
+        setAfterNewChat(null)
         await loadCart()
         if (isCart) checkout.set(await checkout.read(chat))
       } catch (error) {
@@ -300,19 +348,34 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
 
   // ---------- reading aloud ----------
 
-  const toRead = (one) => ({ text: answerAloud({ ...one, address: user.profile.address_text }), language: one.chat.language })
+  // `answer` tells our server which answer it is. An order with a problem is known only on this page,
+  // so the browser reads that one.
+  const toRead = (one) => ({
+    text: answerAloud({ ...one, address: user.profile.address_text }),
+    language: one.chat.language,
+    answer: one.order?.problem ? null : {
+      conversation_id: one.chat.conversation_id,
+      message_id: one.chat.messages.at(-1)?.id,
+      preview_id: one.order?.preview?.confirmation_id ?? null,
+    },
+  })
+
+  // Each new message and each button stops the voice.
+  function beforeSending() {
+    stopReading()
+    if (speaker.isOn) wakePlayer()
+  }
 
   // The voice stops when the page changes, and then it reads what is new on the next page.
-  useEffect(() => stopSpeaking, [path])
+  useEffect(() => stopReading, [path])
   useEffect(() => {
-    if (!newAnswer || !speaker.isOn || voice.isListening) return
-    const { text, language } = toRead(newAnswer)
-    speak(text, language)
+    if (!newAnswer || !speaker.isOn || voice.isListening || voice.isWriting) return
+    readAloud(toRead(newAnswer))
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [newAnswer])
 
   function toggleMic() {
-    stopSpeaking() // or the microphone hears our own voice
+    stopReading() // or the microphone hears our own voice
     forgetHeard()
     voice.toggle()
   }
@@ -385,6 +448,9 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (twiggy.problem) return { ...page, line: twiggy.problem.message, hasNews: true }
     if (isCart && checkout.news) return { ...page, line: checkout.news, hasNews: true }
 
+    if (afterNewChat && path === '/' && chat.messages.length === 0) {
+      return { ...page, line: afterNewChat, hasNews: true }
+    }
     if (!showsAnswer || closed === lastId) return page
     const { steps } = answer
     const saysNothing = answer.line === null && !answer.question
@@ -467,9 +533,6 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (choice) return choice.run()
     setAsking(null)
     checkout.setNews(null)
-    if (isTap && answer.asksToSave && talk.question && answer.choices.includes(text)) {
-      return twiggy.answerAllergy(text === ONLY_THIS_CHAT ? 'this_chat' : 'save')
-    }
     twiggy.say(text, how)
   }
 
@@ -520,6 +583,8 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         words={words}
         onWords={type}
         isListening={voice.isListening}
+        isWriting={voice.isWriting}
+        isBrowserMic={voice.isBrowser}
         voiceLine={voice.problem ?? (yesToOrder && lines.tapSend)}
         onMic={voice.toggle && toggleMic}
         isSpeakerOn={speaker.isOn}
@@ -527,6 +592,13 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         onSend={send}
         onClose={close}
         onShowLog={chat.messages.length > 0 ? () => setIsLogOpen(true) : undefined}
+        toSave={chat.allergy_question.length > 0 && {
+          line: lines.save(inWords(chat.allergy_question)),
+          onSave: () => answerAllergy('save'),
+          onOnlyHere: () => answerAllergy('this_chat'),
+        }}
+        onNewChat={chat.messages.length > 0 ? startNewChat : undefined}
+        isBusy={!isFree}
       />
       {isLogOpen && <ChatLog messages={logOf(chat)} onClose={() => setIsLogOpen(false)} />}
     </>

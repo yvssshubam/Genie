@@ -231,12 +231,11 @@ def test_a_wish_that_does_not_exist_or_is_not_yours(server, play):
 # An allergy that was said in the chat
 
 
-def test_an_allergy_stays_after_an_order_and_in_a_new_chat(server, play):
+def test_an_allergy_stays_after_an_order(server, play):
     chat = open_chat(server)
     ask(chat, play, "no peanuts, the masala dosa", [add(DOSA, avoid_allergens=["peanuts"])])
     chat.say("yes")
     assert count_orders(chat) == 1
-    chat.new()
     ask(chat, play, "bhel puri", [add("D2701")])
     assert text_of(chat).startswith("Bhel Puri has peanut, so I can't offer it.")
     assert chat.browser.get("/api/cart").json()["items"] == []

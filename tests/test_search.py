@@ -124,6 +124,56 @@ def test_quick_rava_upma(db, city, prefer, dish_id, minutes):
     assert (pick.dish_id, pick.eta_minutes) == (dish_id, minutes)
 
 
+# "Quick" without the name of a dish: shubam's rule of 26 December
+
+
+def test_mild_and_quick_under_250(db):
+    """The real case. Only Pani Puri was within 5 minutes of the fastest."""
+    who = person(diet="veg", allergens=["peanut", "dairy"])
+    answer = search(db, who, spice_max=2, max_price=250, prefer="quick")
+    assert [(pick.name, pick.eta_minutes) for pick in answer.picks] == [
+        ("Pani Puri (Special)", 25),
+        ("Chole Bhature (Large)", 32),
+        ("Jeera Rice (Large)", 32),
+    ]
+    assert answer.picks_note == "These take longer: Chole Bhature (Large) and Jeera Rice (Large)."
+    assert answer.dish_count == 4  # two sizes of Pani Puri, and the two that were added
+    listed = {dish.dish_id for match in answer.restaurants for dish in match.dishes}
+    assert {pick.dish_id for pick in answer.picks} <= listed
+
+
+@pytest.mark.parametrize("city", ["Bengaluru", "Hyderabad", "Chennai", "Mumbai", "Pune"])
+@pytest.mark.parametrize("diet", ["veg", "nonveg"])
+@pytest.mark.parametrize(
+    "limits",
+    [
+        {"max_price": 200},
+        {"spice_max": 2, "max_price": 250},
+        {"spice_min": 4, "min_rating": 4.0},
+        {"spice_min": 5, "max_price": 150},
+        {"cuisine": "Street Food"},
+        {"max_eta_minutes": 30},
+        {"spice_min": 3, "max_eta_minutes": 25},
+    ],
+)
+def test_quick_never_loosens_a_limit_to_reach_three(db, city, diet, limits):
+    who = person(city, diet, allergens=["peanut", "dairy"])
+    answer = search(db, who, prefer="quick", **limits)
+    for pick in answer.picks:
+        assert not {"peanut", "dairy"} & {*pick.allergens}
+        assert diet == "nonveg" or pick.veg_type == "veg"
+        assert pick.price <= limits.get("max_price", 10_000)
+        assert limits.get("spice_min", 0) <= pick.spice_level <= limits.get("spice_max", 5)
+        assert pick.eta_minutes <= limits.get("max_eta_minutes", 1_000)
+        assert pick.restaurant.rating >= limits.get("min_rating", 0)
+        assert pick.restaurant.is_open and pick.restaurant.city == city
+        assert pick.restaurant.cuisine == limits.get("cuisine", pick.restaurant.cuisine)
+    # As many as fit, and at most three. "Mild" alone leaves desserts out, with or without "quick".
+    assert len(answer.picks) == len(search(db, who, **limits).picks)
+    names = [base_name(pick.name) for pick in answer.picks]
+    assert len(names) == len(set(names))
+
+
 @pytest.mark.parametrize("allergen", ["tree_nut", "gluten"])
 @pytest.mark.parametrize("city", ["Bengaluru", "Hyderabad", "Chennai", "Mumbai", "Pune"])
 def test_no_rava_upma_with_these_allergies(db, city, allergen):

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { canSpeak, speak, stopSpeaking } from './speak.js'
+import { canSpeak, readAloud, stopReading, wakePlayer } from './startSpeaking.js'
 
 const KEY = 'twiggy-speaks'
 
@@ -26,12 +26,13 @@ function remember(isOn) {
 export function useSpeaker() {
   const [isOn, setIsOn] = useState(() => canSpeak && wasOn())
 
-  // `answer` is what is on the screen now: { text, language } or null. Switching on reads it.
+  // `answer` is what is on the screen now, for readAloud(), or null. Switching on reads it.
   function toggle(answer) {
     setIsOn(!isOn)
     remember(!isOn)
-    if (isOn) stopSpeaking()
-    else if (answer) speak(answer.text, answer.language)
+    if (isOn) return stopReading()
+    wakePlayer()
+    if (answer) readAloud(answer)
   }
 
   return { isOn, toggle: canSpeak ? toggle : undefined }

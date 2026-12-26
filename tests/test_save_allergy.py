@@ -10,11 +10,11 @@ from app.db.session import transaction
 from app.genie.turn import finish_turn, start_turn
 from app.services.cart import add_to_cart
 from app.services.chat import require_chat
-from app.services.chat_state import read_state, save_state
 from tests.helpers import Assistant, FakeAI, changed, new_browser, open_chat, user_id_of
 from tests.test_chat import DOSA, add, count_orders
 from tests.test_chat_allergies import offers, saved
 from tests.test_chat_wishes import remove, tags
+from tests.test_profile import save_rules
 from tests.test_waiter import ask, buttons, look, shown, text_of
 
 PEANUT = "You mentioned peanut, which isn't in your food rules. Should I save it?"
@@ -90,11 +90,15 @@ def test_no_allergy_and_no_question(chat, play):
     assert question(chat) == [] and "Should I save" not in text_of(chat)
 
 
-def test_once_for_each_allergen_in_a_chat(asked, play):
+def test_said_once_for_each_allergen_in_a_chat(asked, play):
+    """The words come once. The two buttons stay until a tap, and are about all that is open."""
     ask(asked, play, "no peanuts please", SNACK)
-    assert question(asked) == [] and "Should I save" not in text_of(asked)
+    assert question(asked) == ["peanut"] and "Should I save" not in text_of(asked)
     ask(asked, play, "no peanuts and no egg", SNACK)
-    assert question(asked) == ["egg"]
+    assert question(asked) == ["peanut", "egg"]
+    assert text_of(asked).endswith(
+        "You mentioned egg, which isn't in your food rules. Should I save it?"
+    )
     asked.new()
     assert question(asked) == []
     ask(asked, play, "a snack, no peanuts", SNACK)
@@ -120,7 +124,65 @@ def test_it_is_asked_later_when_no_ai_could_answer(chat, play):
     assert question(chat) == ["peanut"]
 
 
-# Never beside an order
+# It stays until a tap
+
+
+def test_it_stays_until_it_is_answered(asked, play):
+    ask(asked, play, "something spicy", look(spice_min=4))
+    assert question(asked) == ["peanut"] and not offers(asked, "peanut")
+    ask(asked, play, "thanks", "You're welcome.")
+    asked.browser.get("/api/menu/cuisine", params={"name": "South Indian"})
+    asked.browser.post("/api/chat/add", json={"conversation_id": asked.id, "dish_id": DOSA})
+    asked.browser.get("/api/cart")
+    assert question(asked) == ["peanut"]
+    ask(asked, play, "show my order", [("preview_order", {})])
+    assert asked.last()["preview_id"] and question(asked) == ["peanut"]
+    asked.say("yes")
+    assert count_orders(asked) == 1 and question(asked) == ["peanut"]
+    tap(asked, "save", "peanut")
+    assert question(asked) == [] and rules(asked)["allergens"] == ["peanut"]
+
+
+def test_a_later_yes_is_not_about_the_question(asked, play):
+    """Only right after the question. Later a "yes" answers what Genie said last."""
+    ask(asked, play, "is the dosa good?", "Yes. Shall I add it to your cart?")
+    ask(asked, play, "yes", "Added.")  # the AI reads it
+    assert text_of(asked) == "Added." and question(asked) == ["peanut"]
+    ask(asked, play, "save it to my food rules")  # no AI: these words can only mean the question
+    assert "please tap" in text_of(asked) and rules(asked)["allergens"] == []
+
+
+def test_only_this_chat_keeps_the_order_on_the_screen(asked, play):
+    ask(asked, play, "the masala dosa", [add(DOSA)])
+    order = asked.last()["preview_id"]
+    tap(asked, "this_chat", "peanut")
+    assert asked.last()["preview_id"] == order and question(asked) == []
+    assert text_of(asked).startswith("OK, I leave out every dish with peanut, only in this chat.")
+    asked.say("yes")
+    assert count_orders(asked) == 1
+
+
+def test_save_needs_a_new_look_at_the_order(asked, play):
+    """The food rules changed, so the order must be checked again before a yes."""
+    ask(asked, play, "the masala dosa", [add(DOSA)])
+    card = asked.last()["id"]
+    tap(asked, "save", "peanut")
+    assert asked.last()["preview_id"] is None
+    answer = asked.browser.post("/api/chat/confirm", json={"message_id": card})
+    assert answer.status_code == 409 and count_orders(asked) == 0
+
+
+def test_an_allergy_that_is_gone_or_saved_needs_no_answer(chat, play):
+    ask(chat, play, "a snack, no nuts", SNACK)
+    assert question(chat) == ["peanut", "tree_nut"]
+    chat.browser.post("/api/cart/remove-allergy", json={"allergy": "tree_nut"})
+    assert question(chat) == ["peanut"]
+    assert save_rules(chat.browser, diet="nonveg", allergies=["peanut"]).status_code == 200
+    assert question(chat) == []
+    tap(chat, "save", "peanut", status=409)
+
+
+# Never asked beside an order
 
 
 def test_never_beside_an_order(chat, play):
@@ -222,22 +284,22 @@ def test_only_this_chat_also_counts_after_an_order(asked, play):
     assert saved(asked) == []
 
 
-def test_the_others_stay_when_the_chat_ends(asked, play):
+def test_all_that_were_said_only_here_end_with_the_chat(asked, play):
     tap(asked, "this_chat", "peanut")
     ask(asked, play, "a snack, no egg", SNACK)  # no answer to this one
     asked.new()
-    assert saved(asked) == ["egg"]
+    assert saved(asked) == [] and question(asked) == []
 
 
 # No answer
 
 
 def test_no_answer(asked, play):
+    """It counts in this chat, and ends with it: nothing went into the food rules."""
     ask(asked, play, "the first one", [add(shown(asked)[0])])
-    assert question(asked) == []
+    assert question(asked) == ["peanut"] and saved(asked) == ["peanut"]
     asked.new()
-    assert saved(asked) == ["peanut"] and rules(asked)["allergens"] == []
-    asked.browser.post("/api/cart/remove-allergy", json={"allergy": "peanut"})
+    assert saved(asked) == [] and rules(asked)["allergens"] == []
     ask(asked, play, "a snack", SNACK)
     assert offers(asked, "peanut")
 
@@ -246,7 +308,7 @@ def test_a_tag_of_a_wish_is_no_answer(chat, play):
     ask(chat, play, "a snack under 300, no peanuts", look(cuisine="Street Food", max_price=300))
     assert "Under ₹300" in tags(chat)
     remove(chat, "max_price")
-    assert question(chat) == [] and saved(chat) == ["peanut"] and not offers(chat, "peanut")
+    assert question(chat) == ["peanut"] and saved(chat) == ["peanut"] and not offers(chat, "peanut")
 
 
 # Only a tap
@@ -296,21 +358,6 @@ def test_only_the_person_and_only_our_page(server, asked):
     answer = asked.browser.post("/api/chat/allergy", json=body, headers=elsewhere)
     assert answer.status_code == 403
     assert rules(asked)["allergens"] == [] and rules(other)["allergens"] is None
-
-
-def test_the_buttons_are_not_beside_a_second_question_about_an_order(chat, play):
-    """An older card can still be tapped. Above 2,000 it asks again."""
-    ask(chat, play, "the masala dosa", [add(DOSA, quantity=6)])
-    card = chat.last()["id"]
-    ask(chat, play, "thanks", "You're welcome.")
-    with transaction() as db:  # as if the question had come between them
-        conversation = require_chat(db, user_id_of(chat.browser), chat.id)
-        state = read_state(conversation)
-        state.allergy_question = ["peanut"]
-        save_state(db, conversation, state)
-    assert question(chat) == ["peanut"]
-    chat.confirm(card)
-    assert chat.last()["asks_again"] and question(chat) == []
 
 
 # Claude and Cursor use the same cart. The end of a chat removes only what Genie's chat put there.
@@ -441,7 +488,7 @@ def test_removed_on_the_cart_page_and_then_told_to_claude(asked):
 
 def test_said_in_two_chats_and_answered_in_the_second(asked, play):
     asked.new()  # no answer in the first one
-    assert saved(asked) == ["peanut"]
+    assert saved(asked) == []
     ask(asked, play, "a snack, no peanuts", SNACK)
     tap(asked, "this_chat", "peanut")
     assert text_of(asked) == "OK, I leave out every dish with peanut, only in this chat."

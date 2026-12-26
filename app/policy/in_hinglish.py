@@ -52,6 +52,8 @@ SENTENCES = {
     "1 more version is on the menu.": "Menu mein 1 aur version hai.",
     "{n} more versions are on the menu.": "Menu mein {n} aur version hain.",
     "Only desserts match.": "Sirf desserts milte hain.",
+    "This one takes longer: {names}.": "Ismein zyada time lagega: {names}.",
+    "These take longer: {names}.": "Inmein zyada time lagega: {names}.",
     # The reason beside a dish
     "It has the spice level you asked for.": "Itna hi teekha, jitna aapne maanga.",
     "One of the fastest that fit.": "Sabse jaldi aane wali dishes mein se ek.",

@@ -75,10 +75,10 @@ class ChatState(BaseModel):
     # about the question: see app/genie/allergy_question.py.
     allergies_to_ask: list[str] = []  # named in this chat, and the question comes later
     allergies_asked: list[str] = []  # each one is asked once in a chat
-    allergy_question: list[str] = []  # the two buttons under the last message are about these
-    only_this_chat: list[str] = []  # they tapped "Only this chat"
-    # On the cart because of Genie's chat alone: Claude or Cursor never gave them. Only these may
-    # end with a chat. Written by note_genie_only() alone, and handed on to the next chat.
+    allergy_question: list[str] = []  # asked and not answered yet: the page shows two buttons
+    asked_to_save: bool = False  # our last message asked it, so "yes" alone is an answer
+    # On the cart because of Genie's chat alone: Claude or Cursor never gave them. Only these end
+    # with the chat. Written by note_genie_only() alone.
     genie_only: list[str] = []
     # The message with an allergy that we couldn't read. We asked which of the seven it is, and
     # show no dish before the answer. Then this message is read again.
@@ -99,7 +99,7 @@ def after_order(state: ChatState) -> ChatState:
         low_ratings_said=state.low_ratings_said,
         allergies_to_ask=state.allergies_to_ask,
         allergies_asked=state.allergies_asked,
-        only_this_chat=state.only_this_chat,
+        allergy_question=state.allergy_question,
         unclear_message=state.unclear_message,
     )
 

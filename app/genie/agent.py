@@ -24,7 +24,13 @@ from pydantic_ai.toolsets import AbstractToolset
 from app.config import ANSWER_TOKENS, AiChoice, ai_key, ai_tool_calls
 from app.db.session import transaction
 from app.genie.ai_state import usable_choices
-from app.genie.find import Find, is_given, without_empty_query, without_invented_spice
+from app.genie.find import (
+    Find,
+    is_given,
+    without_empty_query,
+    without_invented_spice,
+    without_invented_time,
+)
 from app.genie.limits import CountedModel, goes_to_the_next
 from app.genie.lines import (
     done_line,
@@ -52,10 +58,11 @@ from app.policy.chat_words import (
     leaves_it_open,
     names_swap,
     plain_words,
+    price_said,
     wants_only_one,
 )
 from app.policy.food_rules import allergens_in
-from app.policy.hinglish_rules import limits_said, only_gives
+from app.policy.hinglish_rules import limits_said, minutes_said, only_gives
 from app.policy.reply_rules import prices_in
 from app.services.answers import CartAnswer
 from app.services.profiles import require_profile
@@ -284,6 +291,10 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
     if name == "search_restaurants":
         try:
             if is_only_search(context):  # "do dosa 100 ke andar aur ek thali" has two
+                if price := price_said(turn.text):
+                    arguments["max_price"] = price  # whatever the AI made of it
+                if minutes := minutes_said(turn.text):
+                    arguments["max_eta_minutes"] = minutes
                 arguments |= limits_said(turn.text)
             find = read_search(turn, arguments)
         except ValidationError as error:
@@ -504,6 +515,7 @@ def read_search(turn: Turn, arguments: dict) -> Find:
     if turn.text:
         wishes = {**(turn.memory.last_search or {}), **(turn.memory.asked or {})}
         arguments = without_invented_spice(arguments, wishes, turn.text)
+        arguments = without_invented_time(arguments, wishes, turn.text)
     now = {name: value for name, value in arguments.items() if is_given(value)}
     now.pop("exclude_dish_ids", None)
     words = swap_out if isinstance(swap_out, str) else ""

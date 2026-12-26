@@ -7,7 +7,8 @@ import re
 
 from app.policy.allergy_words import allergies_said
 from app.policy.chat_words import limits_named, one_amount, plain_words
-from app.policy.hinglish import read_language, same_spelling, with_digits
+from app.policy.hinglish import read_language, same_spelling
+from app.policy.numbers import with_digits
 
 # "Do" is "two" or "give"
 
@@ -73,6 +74,11 @@ MINUTES = re.compile(
     rf"(\d+){BEFORE_LIMIT}(?:(?:ke |k |se )?(?:andar|under|kam|pehle|neeche)|mein|me|tak)\b"
     rf"|\b(?:under|within|in) (\d+){BEFORE_LIMIT}"
 )
+# "In 30 minutes" and "within half an hour": a hard limit, also when the AI forgets it.
+BEFORE_TIME = r"\b(?:in|within|under|less than|not more than|no more than|max|maximum)"
+ENGLISH_MINUTES = re.compile(rf"{BEFORE_TIME} (\d+)\s*(?:minutes?|mins?)\b")
+ENGLISH_HOURS = re.compile(rf"{BEFORE_TIME} (half an|an|one|1|two|2) hours?\b")
+IN_ENGLISH = {"half an": 30, "an": 60, "one": 60, "1": 60, "two": 120, "2": 120}
 HOURS = {
     "aadhe": 30,
     "adhe": 30,
@@ -106,6 +112,16 @@ HAS_MEAT = re.compile(
 )
 
 
+def minutes_said(text: str) -> int | None:
+    """The one time limit that the message names, in English or in Hinglish. None: no clear one."""
+    words = with_digits(plain_words(text))
+    minutes = {int(found[1] or found[2]) for found in MINUTES.finditer(words)}
+    minutes |= {int(found[1]) for found in ENGLISH_MINUTES.finditer(words)}
+    minutes |= {HOURS[found[1]] for found in IN_HOURS.finditer(words)}
+    minutes |= {IN_ENGLISH[found[1]] for found in ENGLISH_HOURS.finditer(words)}
+    return minutes.pop() if len(minutes) == 1 and 0 < min(minutes) <= 999 else None
+
+
 def limits_said(text: str) -> dict:
     """The inputs of the search that a Hinglish message names in clear words. The AI's own values
     for these don't count: it may read "andar" or "jaldi" in another way each time."""
@@ -115,10 +131,8 @@ def limits_said(text: str) -> dict:
     limits: dict = {}
     if price := one_amount(limits_named(same_spelling(text))):
         limits["max_price"] = price
-    minutes = {int(found[1] or found[2]) for found in MINUTES.finditer(words)}
-    minutes |= {HOURS[found[1]] for found in IN_HOURS.finditer(words)}
-    if len(minutes) == 1 and 0 < min(minutes) <= 999:
-        limits["max_eta_minutes"] = minutes.pop()
+    if minutes := minutes_said(text):
+        limits["max_eta_minutes"] = minutes
     is_quick = QUICK.search(words) and not NOT_QUICK.search(words)
     if bool(is_quick) != bool(CHEAP.search(words)):  # with both, the AI decides
         limits["prefer"] = "quick" if is_quick else "cheapest"

@@ -35,7 +35,7 @@ os.environ["DATABASE_URL"] = TEST_URL.render_as_string(hide_password=False)
 
 # No test may call a real AI: it would use up the free quota. A fake AI is still allowed.
 models.ALLOW_MODEL_REQUESTS = False
-for name in ("GEMINI_API_KEY", "GROQ_API_KEY", "AI_PROVIDER_ORDER"):
+for name in ("GEMINI_API_KEY", "GROQ_API_KEY", "AI_PROVIDER_ORDER", "GNANI_API_KEY"):
     os.environ[name] = ""
 
 

@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, field
 
 from app.policy.allergy_words import allergies_said
-from app.policy.chat_words import mentions_spice, names_diet
+from app.policy.chat_words import mentions_spice, mentions_time, names_diet
 from app.policy.query_words import Asked, read_query
 from app.policy.wishes import split_words
 from app.services.answers import CartLine
@@ -84,6 +84,15 @@ def without_invented_spice(now: dict, before: dict, text: str) -> dict:
         for name, value in now.items()
         if name not in SPICE_CLUES or before.get(name) == value
     }
+
+
+def without_invented_time(now: dict, before: dict, text: str) -> dict:
+    """The same for "in 30 minutes". An AI also reads the older messages, and may send a time that
+    was said for another order, or make one up for "quick"."""
+    minutes = now.get("max_eta_minutes")
+    if minutes in (None, before.get("max_eta_minutes")) or mentions_time(text, minutes):
+        return now
+    return {name: value for name, value in now.items() if name != "max_eta_minutes"}
 
 
 def combine(before: dict, now: dict) -> dict:

@@ -15,23 +15,24 @@ Language = Literal["english", "hinglish"]
 # app/policy/food_rules.py knows.
 SPELLINGS = {
     # Allergens
-    "peanut": "पीनट पीनट्स",
+    "peanut": "पीनट पीनट्स pinat pinats pinut pinuts pinnat pinnats",
     "moongphali": "मूंगफली मुंगफली मूगफली मुगफली मूंगफलियां mumfali moomfali moomphali mumphali मूंगफलि",
-    "singdana": "सिंगदाना शेंगदाना shengdana sengdana",
+    "singdana": "सिंगदाना शेंगदाना shengdana sengdana seengdana",
     "nut": "नट",
     "nuts": "नट्स",
     "kaju": "काजू काजु kaaju kajoo kaajoo",
     # "Mewa" are nuts and dried fruit. Only the nuts are an allergen, so it counts as one of them.
+    "almond": "aamand aamond",
     "badam": (
         "बादाम बदाम badaam baadam baadaam मेवा मेवे mewa mewe meva meve"
         " चिरौंजी chironji charoli चिलगोजा chilgoza"
     ),
-    "pista": "पिस्ता पिस्ते pistaa piste",
-    "akhrot": "अखरोट akhroot akhrod",
+    "pista": "पिस्ता पिस्ते pistaa piste pistey",
+    "akhrot": "अखरोट akhroot akhrod akhroat",
     "dairy": "डेयरी डेरी",
     "lactose": "लैक्टोज लेक्टोज",
-    "doodh": "दूध दुध dhoodh doodhh dhudh dhoodhh मिल्क",
-    "paneer": "पनीर पनिर panir panneer",
+    "doodh": "दूध दुध dhoodh doodhh dhudh dhoodhh dood मिल्क milak",
+    "paneer": "पनीर पनिर panir panneer paneeer",
     "dahi": "दही दहि dahee",
     "ghee": "घी ghi",
     "butter": "मक्खन मख्खन बटर makhan makkhan makhhan",
@@ -42,21 +43,23 @@ SPELLINGS = {
     "mawa": "मावा",
     "cheese": "छेना chhena chenna",
     "gluten": "ग्लूटेन ग्लूटन",
-    "wheat": "गेहूं गेहू गेंहू गेंहूं gehu gehun gehoon gehoo गेहुं गेहु genhu genhun genhoo दलिया daliya dalia",
+    "wheat": (
+        "vheat गेहूं गेहू गेंहू गेंहूं gehu gehun gehoon gehoo गेहुं गेहु genhu genhun genhoo दलिया daliya dalia"
+    ),
     "barley": "जौ jau",
     "maida": "मैदा मैदे maidaa maide",
     "atta": "आटा आटे",
     "suji": "सूजी सुजी सेवई सेवइयां seviyan sevai sewai semiya",
     "rava": "रवा",
-    "egg": "एग",
+    "egg": "एग agg",
     "anda": "अंडा अण्डा अन्डा andaa unda baida बैदा",
     "ande": "अंडे अंडों अण्डे अण्डों अन्डे anday andey andon unde",
     "soy": "सोय",
     "soya": "सोया soyaa",
     "soyabean": "सोयाबीन सोयाबिन soyabeen soyabin soybeen",
-    "tofu": "टोफू",
+    "tofu": "टोफू toffu",
     "shellfish": "शेलफिश",
-    "prawn": "प्रॉन प्रॉन्स प्रॉन्ज kolambi chingri chingdi चिंगड़ी",
+    "prawn": "pron prons प्रॉन प्रॉन्स प्रॉन्ज kolambi chingri chingdi चिंगड़ी",
     "jhinga": "झींगा झिंगा झींगे झिंगे झींगों jhingha jhinge jheenge jhingaa jinga zinga jhingi",
     "crab": "केकड़ा केकड़े kekda kekra kekde kekada kekdaa",
     "lobster": "लॉब्स्टर लोबस्टर",
@@ -126,7 +129,7 @@ SPELLINGS = {
     "haan": "हां हा haann",
     "haan ji": "haanji hanji हांजी",
     "ji": "जी",
-    "theek": "ठीक theekh",
+    "theek": "ठीक theekh teek",
     "ruko": "रुको रुकिए रुकिये rukho rukiye rukie",
     # Wishes
     "veg": "वेज",
@@ -171,7 +174,7 @@ SPELLINGS = {
     "don't": "डोंट डोन्ट",
     "eat": "ईट",
     "to": "टू तो",
-    "yes": "यस येस",
+    "yes": "यस येस yas",
     "ok": "ओके",
     "sure": "श्योर",
     "confirm": "कन्फर्म कंफर्म",
@@ -183,13 +186,13 @@ SPELLINGS = {
     "accha": "अच्छा",
     "abhi": "अभी",
     "rehne": "रहने",
-    "mangwa": "मंगवा",
+    "mangwa": "मंगवा mangva",
     "manga": "मंगा",
-    "mangwao": "मंगवाओ",
+    "mangwao": "मंगवाओ mangvao",
     "mangao": "मंगाओ",
     "bhej": "भेज",
-    "dijiye": "दीजिए दीजिये",
-    "kijiye": "कीजिए कीजिये",
+    "dijiye": "दीजिए दीजिये deejiye dijie deejie",
+    "kijiye": "कीजिए कीजिये keejiye kijie keejie",
     "isko": "इसको",
     "ise": "इसे",
     "yeh": "यह ये",
@@ -323,31 +326,3 @@ def read_language(text: str) -> Language | None:
     if hindi and hindi >= english:
         return "hinglish"
     return "english" if english else None
-
-
-# Numbers
-
-NUMBERS = {
-    **{"ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5, "chhe": 6},
-    **{"chhah": 6, "cheh": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10},
-}
-TENS = {"das": 10, "bees": 20, "tees": 30, "chalis": 40, "chaalis": 40, "pachas": 50, "pachaas": 50}
-PARTS = {"dedh": 1.5, "dhai": 2.5, "adhai": 2.5}
-BIG = {"sau": 100, "hazar": 1000, "hazaar": 1000, "hajar": 1000, "hajaar": 1000}
-
-BIG_NUMBER = re.compile(
-    rf"\b(?:(?P<times>{'|'.join([*NUMBERS, *PARTS])}|\d) )?(?P<big>{'|'.join(BIG)})\b"
-)
-SMALL_NUMBER = re.compile(rf"\b({'|'.join(TENS)})(?= (?:min|rupaye|rupees|rs|ke|se|tak|mein)\b)")
-
-
-def with_digits(text: str) -> str:
-    """ "Do sau ke andar" is "200 ke andar", and "bees min" is "20 min"."""
-
-    def read(found: re.Match) -> str:
-        times = found["times"] or "ek"
-        number = int(times) if times.isdigit() else NUMBERS.get(times) or PARTS[times]
-        return str(int(number * BIG[found["big"]]))
-
-    text = text.replace("minute", "min")
-    return SMALL_NUMBER.sub(lambda found: str(TENS[found[1]]), BIG_NUMBER.sub(read, text))

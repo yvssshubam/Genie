@@ -117,6 +117,37 @@ def ai_tool_calls() -> int:
     return int(os.environ.get("AI_TOOL_CALLS") or 8)
 
 
+# Listening: Gnani writes down what a person said to our page
+
+
+def gnani_key() -> str | None:
+    """Without it, the page listens with the browser's own feature."""
+    return os.environ.get("GNANI_API_KEY") or None
+
+
+def voice_clips_per_day() -> int:
+    """How many spoken messages of one person we send to Gnani in a day."""
+    return int(os.environ.get("VOICE_CLIPS_PER_DAY") or 60)
+
+
+def gnani_calls_per_day() -> int:
+    """And how many of all people together, because every second of sound costs money."""
+    return int(os.environ.get("GNANI_CALLS_PER_DAY") or 500)
+
+
+# Speaking: Gnani reads Genie's answers aloud, with the same key. Without it, the browser does it
+
+
+def voice_answers_per_day() -> int:
+    """How many answers Gnani reads to one person in a day."""
+    return int(os.environ.get("VOICE_ANSWERS_PER_DAY") or 60)
+
+
+def gnani_answers_per_day() -> int:
+    """And to all people together. Each letter costs money: about half a rupee for an answer."""
+    return int(os.environ.get("GNANI_ANSWERS_PER_DAY") or 300)
+
+
 # The admin page
 
 

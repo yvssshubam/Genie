@@ -20,7 +20,12 @@ from app.policy.wish_tags import WishTag, wish_tags, without_wish
 from app.services import profiles
 from app.services.answers import CartAnswer
 from app.services.cart import add_to_cart, view_cart
-from app.services.cart_rows import lock_cart, save_chat_allergies
+from app.services.cart_rows import (
+    chat_allergies,
+    close_previews,
+    lock_cart,
+    save_chat_allergies,
+)
 from app.services.chat_rows import add_our_words, last_messages, newest_conversation
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
@@ -55,7 +60,7 @@ class ChatPage(BaseModel):
     is_chat_budget: bool  # named in this chat, and not the profile's
     choices: list[str]  # the buttons under the last message, or the pictures on an empty page
     wishes: list[WishTag]  # what this chat remembers: the tags above the last dishes
-    allergy_question: list[str]  # "Should I save it?": the allergens its two buttons are about
+    allergy_question: list[str]  # "Should I save it?": shown on every page until a tap
     offered: list[OfferedDish]  # the last dishes in the chat, for their Add buttons
     swaps: str | None  # they are offered in the place of this dish in the cart
     language: Language  # for the sentences that the page itself says
@@ -73,25 +78,25 @@ def open_chat(db: Session, user_id: UUID) -> Conversation:
 
 
 def new_chat(db: Session, user_id: UUID) -> Conversation:
-    """An empty chat. The cart stays. A budget named in the old chat doesn't. An allergy goes only
-    if they tapped "Only this chat" there, and gave it to no other app."""
+    """An empty chat. The dishes in the cart, the food rules and the orders stay."""
     require_profile(db, user_id)
-    state = ChatState(genie_only=end_chat_allergies(db, user_id))
-    conversation = Conversation(user_id=user_id, state=state.model_dump())
+    if newest_conversation(db, user_id):  # else what is on the cart came from another app
+        end_chat(db, user_id)
+    conversation = Conversation(user_id=user_id, state=ChatState().model_dump())
     db.add(conversation)
     db.flush()
     return conversation
 
 
-def end_chat_allergies(db: Session, user_id: UUID) -> list[str]:
-    """Takes the "Only this chat" ones off the cart. Returns what is left of `genie_only`."""
-    if newest_conversation(db, user_id) is None:
-        return []  # their first chat: what is on the cart came from another app
+def end_chat(db: Session, user_id: UUID) -> None:
+    """The allergies that were said only in our chat end with it. One in the food rules stays there,
+    and one that Claude or Cursor gave stays on the cart. An order that waits for a yes is
+    cancelled: the person can't see any more what they would say yes to."""
     cart = lock_cart(db, user_id)
     state = lock_state(db, newest_conversation(db, user_id))  # read again, now nobody can add one
-    ending = [name for name in state.only_this_chat if name in state.genie_only]
-    save_chat_allergies(db, cart, [name for name in cart.avoid_allergens if name not in ending])
-    return [name for name in state.genie_only if name not in ending]
+    left = [name for name in cart.avoid_allergens if name not in state.genie_only]
+    save_chat_allergies(db, cart, left)
+    close_previews(db, cart)
 
 
 def require_chat(db: Session, user_id: UUID, conversation_id: UUID) -> Conversation:
@@ -131,11 +136,21 @@ def show_chat(db: Session, conversation: Conversation) -> ChatPage:
         is_chat_budget=state.budget is not None,
         choices=[choice.label for choice in state.choices],
         wishes=[] if beside_an_order else wish_tags(state.last_search or {}),
-        allergy_question=[] if beside_an_order else state.allergy_question,
+        allergy_question=open_question(db, conversation.user_id, state),
         offered=[OfferedDish(**dish.model_dump()) for dish in state.results],
         swaps=state.swap.dish_id if state.swap else None,
         language=state.language,
     )
+
+
+def open_question(db: Session, user_id: UUID, state: ChatState) -> list[str]:
+    """The allergies that we still ask about: "Should I save it?". One that was removed on the cart
+    page, or is in the food rules by now, needs no answer."""
+    if not state.allergy_question:
+        return []
+    on_cart = chat_allergies(db, user_id)
+    rules = require_profile(db, user_id).allergens or []
+    return [name for name in state.allergy_question if name in on_cart and name not in rules]
 
 
 def is_plain_answer(messages: list[ChatMessage]) -> bool:

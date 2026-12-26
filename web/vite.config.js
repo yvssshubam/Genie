@@ -37,6 +37,7 @@ const safetyRules = {
         'font-src https://fonts.gstatic.com',
         "img-src 'self' data:",
         "connect-src 'self'",
+        "media-src 'self' blob:", // Genie's voice
         "object-src 'none'",
         "base-uri 'none'",
         "form-action 'self'",

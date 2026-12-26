@@ -125,18 +125,26 @@ def test_a_placed_order_shows_its_status(server, play):
     assert page["dishes"] == []
 
 
-def test_the_allergy_question_has_its_two_buttons(server, play):
+def test_the_allergy_question_covers_no_dish(server, play):
+    """The page has its own small line with the two buttons, so the talk box doesn't grow."""
     chat = open_chat(server)
     ask(chat, play, "something spicy, no soy please", look(spice_min=4))
     page = shown_page(chat)
-    assert page["question"] == "Should I save it?" and page["asksToSave"]
-    assert page["line"] == "You mentioned soy, which isn't in your food rules."
-    assert page["choices"] == ["Save to my food rules", "Only this chat"]
+    assert page["question"] is None and page["choices"] == []
+    assert page["line"].startswith("Here are 3 dishes that fit")
+    asked = "You mentioned soy, which isn't in your food rules. Should I save it?"
+    assert page["asksToSave"] == asked and chat.page()["allergy_question"] == ["soy"]
     assert page["show"] == "dishes" and len(page["dishes"]) == 3
     assert not any("Should I save" in note for note in page["notes"])
     body = {"conversation_id": chat.id, "allergens": ["soy"], "answer": "save"}
     chat.browser.post("/api/chat/allergy", json=body)
-    assert shown_page(chat)["question"] is None
+    assert shown_page(chat)["asksToSave"] is None and chat.page()["allergy_question"] == []
+
+
+def test_the_question_beside_the_ais_own_words(server, play):
+    chat = open_chat(server)
+    ask(chat, play, "I can't eat soy", "Thanks for telling me.")
+    assert shown_page(chat)["line"] == "Thanks for telling me."
 
 
 @pytest.mark.parametrize("words", ["Save to my food rules", "save it"])
@@ -146,8 +154,8 @@ def test_a_typed_answer_keeps_the_two_buttons_on_the_page(server, play, words):
     play(FakeAI())
     chat.say(words)
     page = shown_page(chat)
-    assert "tap" in page["question"] and page["asksToSave"]
-    assert len(page["choices"]) == 2 and len(page["dishes"]) == 3
+    assert "please tap one of the two buttons" in page["line"] and page["question"] is None
+    assert chat.page()["allergy_question"] == ["soy"] and len(page["dishes"]) == 3
 
 
 def test_a_refused_dish_says_why_and_shows_the_others(server, play):

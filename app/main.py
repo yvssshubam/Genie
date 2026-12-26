@@ -20,6 +20,7 @@ from app.api.keys import router as keys_router
 from app.api.menus import router as menus_router
 from app.api.orders import router as orders_router
 from app.api.profile import router as profile_router
+from app.api.voice import router as voice_router
 from app.db.models import Dish
 from app.db.session import transaction
 from app.mcp.server import mcp, mcp_app
@@ -76,6 +77,7 @@ app.include_router(cart_router)
 app.include_router(orders_router)
 app.include_router(chat_router)
 app.include_router(admin_router)
+app.include_router(voice_router)
 # One exact path. Mounting the MCP app at "/" would hide the website.
 app.router.routes.append(Route("/mcp", endpoint=mcp_app))
 add_website(app, "web/dist")

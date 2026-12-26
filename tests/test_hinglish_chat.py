@@ -60,10 +60,11 @@ def test_the_worked_example(chat, play):
     found = dishes(chat)
     assert found and all(one.price <= 300 and one.spice_level >= 4 for one in found)
     answer = text_of(chat)
-    assert answer.startswith("Aapke liye ek dish mili:")  # "quick" keeps only the fastest
-    assert answer.endswith("Cart mein daal doon?")
+    assert answer.startswith("Yeh 3 dishes aapke liye sahi hain")
+    assert "Inmein zyada time lagega: " in answer  # only one was within 5 minutes of the fastest
+    assert answer.endswith("Kaunsi chahiye?")
     assert english_words(answer) == set()
-    assert chat.last()["steps"] == ["Menu dekhe: aapke liye 1 dish mili"]
+    assert chat.last()["steps"] == ["Menu dekhe: aapke liye 3 dishes mili"]
 
 
 def test_the_answer_is_streamed_in_hinglish(chat, play):
@@ -418,7 +419,7 @@ def test_the_page_shows_the_order_and_the_questions(chat, play):
     assert page["choices"][-1] == "None of these"
     ask(chat, play, "peanut", look(spice_min=4))
     page = shown_page(chat)
-    assert page["asksToSave"] and page["question"] == "Ise save kar doon?"
+    assert page["asksToSave"].endswith("Ise save kar doon?")
 
 
 # Nothing of this reaches /mcp

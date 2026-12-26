@@ -336,11 +336,12 @@ def test_the_voice_fits_the_language():
 # The shape of the code
 
 
-def test_one_file_listens_and_one_file_speaks():
+def test_one_file_knows_each_part_of_the_browser():
     """So another voice service can be put in later, in one place each."""
     src = VOICE.parent
     code = {one: one.read_text("utf-8") for one in src.rglob("*") if one.suffix in (".js", ".jsx")}
     listens = [one.name for one, text in code.items() if "SpeechRecognition" in text]
     speaks = [one.name for one, text in code.items() if re.search("speechSynthesis", text)]
-    assert (listens, speaks) == (["listen.js"], ["speak.js"])
-    assert "fetch(" not in "".join(SOURCES.values())  # no service of ours or of others
+    records = [one.name for one, text in code.items() if "new MediaRecorder" in text]
+    assert (listens, speaks, records) == (["listen.js"], ["speak.js"], ["record.js"])
+    assert "fetch(" not in "".join(SOURCES.values())  # only api.js, and it asks only our server
