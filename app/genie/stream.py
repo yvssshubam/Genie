@@ -36,6 +36,7 @@ from app.genie.agent import (
     preview_step,
 )
 from app.genie.ai_state import state_now
+from app.genie.cart_truth import for_the_history, say_what_is_true
 from app.genie.guard import count_message
 from app.genie.limits import run_limits
 from app.genie.lines import working_line
@@ -75,9 +76,14 @@ async def stream_reply(turn: Turn) -> AsyncIterator[str]:
         finally:
             # Also when the browser went away: what was done must be in the chat.
             with CancelScope(shield=True):
-                await to_thread.run_sync(finish_turn, turn)
+                await to_thread.run_sync(finish, turn)
     yield encode(FinishChunk())
     yield encode(DoneChunk())
+
+
+def finish(turn: Turn) -> None:
+    say_what_is_true(turn)  # not done yet when the browser went away
+    finish_turn(turn)
 
 
 def encode(chunk: BaseChunk) -> str:
@@ -104,11 +110,14 @@ async def ask_genie(turn: Turn) -> AsyncIterator[BaseChunk]:
             await chunks.aclose()
             end_words(turn)  # it broke off in the middle of a sentence
 
+    if about_the_cart := await to_thread.run_sync(say_what_is_true, turn):
+        for chunk in text_chunks("cart", about_the_cart):
+            yield chunk
     if errors and not turn.is_done:
         words = await to_thread.run_sync(words_for, errors[0])
     else:
         words = closing_words(turn)
-        if not turn.reply and words in ("", turn.aside):
+        if not any(turn.reply) and words in ("", turn.aside):
             words = FAILED
         words = with_question(turn, words)
     failed = {say_in(turn.memory.language, one) for one in (FAILED, FAILED_AGAIN)}
@@ -158,7 +167,7 @@ def history_for_ai(turn: Turn) -> list[ModelMessage]:
         if role == "user":
             messages.append(ModelRequest.user_text_prompt(text))
         elif messages:  # a chat for an AI must start with the person
-            messages.append(ModelResponse(parts=[TextPart(text)]))
+            messages.append(ModelResponse(parts=[TextPart(for_the_history(text))]))
     return messages
 
 
@@ -202,9 +211,16 @@ async def say(turn: Turn, words: str) -> AsyncIterator[BaseChunk]:
     """Words of our own code, sent the same way as the AI's."""
     words = say_in(turn.memory.language, words)
     turn.reply.append(words)
-    yield TextStartChunk(id="twiggy")
-    yield TextDeltaChunk(id="twiggy", delta=words)
-    yield TextEndChunk(id="twiggy")
+    for chunk in text_chunks("twiggy", words):
+        yield chunk
+
+
+def text_chunks(name: str, words: str) -> list[BaseChunk]:
+    return [
+        TextStartChunk(id=name),
+        TextDeltaChunk(id=name, delta=words),
+        TextEndChunk(id=name),
+    ]
 
 
 def why_no_ai() -> str | None:

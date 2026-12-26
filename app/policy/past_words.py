@@ -156,6 +156,18 @@ def speaks_of_past_orders(text: str) -> bool:
     return bool(SPEAKS_OF_IT.search(plain_words(text)))
 
 
+TAKE_OUT = re.compile(
+    r"(?:(?:yes|yeah|ok|okay|sure|please|haan|ji) )*"
+    r"(?:(?:take|get) (?:it|that|this) out|(?:remove|delete) (?:it|that|this)|(?:ise |isko |use )?"
+    r"(?:hata|nikaal|nikal) (?:do|dijiye|dena))(?: (?:please|thanks|ji))*"
+)
+
+
+def takes_it_out(text: str) -> bool:
+    """The yes to "Shall I take it out?"."""
+    return is_clear_yes(text) or bool(TAKE_OUT.fullmatch(plain_words(text)))
+
+
 def agrees_to_add(text: str) -> bool:
     """The yes to "Shall I add it to your cart?"."""
     return is_clear_yes(text) or bool(ADD_IT.fullmatch(plain_words(text)))

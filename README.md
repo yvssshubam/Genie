@@ -34,7 +34,7 @@ Python 3.12, FastAPI, Postgres 18 and React.
 | The demo's past orders are samples that we made. Nobody ordered or cooked them | working on a local computer |
 | Voice in: tap the microphone and speak English, Hindi or Hinglish. Gnani writes it down in English letters, and the message is sent after 2.5 seconds of silence. When Gnani doesn't answer, the browser listens. A spoken yes to an order is never sent by itself: it waits for a tap on Send | working on a local computer, tested in Chrome with a pretend microphone and a pretend Gnani |
 | Voice out: the speaker button reads Genie's answer, the dishes with price and spice, the allergy notes and the order total. Gnani speaks, and the browser's own voice is the backup. It is off at first, and never reads an address | working on a local computer, tested in Chrome with a pretend Gnani |
-| The cart page, the cart button and the total follow every change that Genie makes, without a refresh. An order that is out of date can't be placed | working on a local computer |
+| The cart page, the cart button and the total follow every change that Genie makes, without a refresh, also after an error. When the last dish goes, the menu opens and says so. An order that is out of date can't be placed | working on a local computer |
 | Browse: restaurant list and menus, with blocked dishes and the reason | working on a local computer |
 | Search by dish, cuisine, price, time, spice and rating | working through the MCP tools, also on the live site |
 | Genie as the waiter: up to three dishes with a true reason, at most one question first, "not these", "show more", several versions of a dish, a restaurant that is not found | working on a local computer, also with a real AI |
@@ -134,7 +134,8 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 7. An allergy in a message, such as "a snack, no peanuts", is read by our own code before any AI, so the same search already leaves those dishes out. If it isn't in the food rules, Genie asks once if it should be saved. Only a tap on "Save to my food rules" or "Only this chat" answers that: no AI and no typed word can change the food rules. The end of a chat never removes an allergy that was also given through Claude or Cursor.
 8. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount.
 9. "My usual" and "the same as last time" are read by our own code, so no AI can invent a past order. Two or more delivered orders of a dish make it a usual, one is "last time". The first yes only puts the dish in the cart. The order then has its own question, as always. A message that says more, such as "my usual and a coke", goes to the AI, which is told that it can't see earlier orders.
-10. The order and the message "Order placed" are saved together, so the message appears exactly once.
+10. Only our own code says that the cart is empty, after it has read the cart. An AI can say so without looking. Such a sentence is taken out of the AI's answer now, and our code writes what is true: "Your cart is empty now.", or "Your cart has 1 Masala Dosa, ₹272. Shall I take it out?".
+11. The order and the message "Order placed" are saved together, so the message appears exactly once.
 
 The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent. An AI that is busy, or silent twice in a row, rests for a minute.
 
@@ -153,9 +154,10 @@ The AI never gets the person's name, email or address. When one AI reaches its l
 - Only a logged-in person or the demo can use it, with limits for one person and for the whole site in a day. The sound of a person is never saved or logged.
 - The page can't choose what our server speaks. It only names Genie's newest answer, and the server makes the words from its own saved chat. An answer is asked for once, and played again from memory.
 - Gnani gets the dish names in Hindi letters, such as छोले भटूरे, because it says them better. The list is in `app/policy/hindi_names.py`. The screen, the database and the tools keep the English letters.
+- Gnani also gets every number in English words, such as "three hundred and forty three", because it reads digits in Hindi beside those names. The rules are in `app/policy/spoken_numbers.py`.
 - Spoken words go through the same chat and the same checks as typed ones. Prices in words, such as "dhai sau", and allergies in Hindi or English letters are read by our own code.
 - The microphone stays on through short pauses. When the browser ends by itself, it starts again and the words are kept. After 2.5 seconds of silence the message is sent, and after 10 seconds without a word it closes and sends nothing. Both times are in `web/src/voice/untilSilent.js`. A tap on the microphone, or typing, keeps the words in the box.
-- The general note about the restaurant's allergen list and the kitchen stays on the screen and is not read aloud. "No listed peanut" and every warning are read.
+- What is read aloud is short: the name and price of each dish, and then the question. Two dishes with the same name and price also get their size. Spice, rating, time, reasons and the "No listed peanut" note stay on the screen. Genie still says why a dish is refused or missing, what changed in the cart, and the dish and total before an order.
 - `web/src/voice/startListening.js` and `web/src/voice/startSpeaking.js` choose between Gnani and the browser.
 
 ## Limits and misuse

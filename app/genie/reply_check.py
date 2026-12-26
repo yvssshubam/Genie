@@ -3,10 +3,19 @@
 The rules are in app/policy/reply_rules.py. The words of our own code don't come through here.
 """
 
+from app.genie.cart_truth import MARK
 from app.genie.turn import Turn
 from app.policy.in_hinglish import say_in
-from app.policy.reply_rules import amounts_in, checked_sentence, prices_in, split_sentences
+from app.policy.reply_rules import (
+    amounts_in,
+    checked_sentence,
+    prices_in,
+    says_empty_cart,
+    split_sentences,
+)
 from app.policy.scope import ONLY_FOOD
+
+WHAT_THEN = "What would you like?"
 
 
 def add_words(turn: Turn, words: str) -> str:
@@ -27,8 +36,15 @@ def show_checked(turn: Turn, sentences: list[str]) -> str:
     if turn.has_code or not sentences:
         return ""
     known = known_prices(turn)
-    shown = ""
+    shown_before = shown = ""  # before the last sentence about an empty cart, and after it
     for sentence in sentences:
+        if says_empty_cart(sentence):  # cart_truth.py says what is true, when the AI has finished
+            turn.reply[-1] += shown + MARK
+            shown_before += shown
+            shown = ""
+            if sentence.strip().endswith("?"):  # "It's empty, so what would you like?"
+                shown = say_in(turn.memory.language, WHAT_THEN) + " "
+            continue
         checked, problem = checked_sentence(sentence, known)
         if problem:
             turn.flags.append(problem)
@@ -44,7 +60,7 @@ def show_checked(turn: Turn, sentences: list[str]) -> str:
             checked += " "
         shown += checked
     turn.reply[-1] += shown
-    return shown
+    return shown_before + shown
 
 
 def known_prices(turn: Turn) -> set[float]:

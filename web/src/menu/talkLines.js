@@ -18,10 +18,11 @@ const ENGLISH = {
   tapSend: 'Tap Send to place the order',
   save: (allergies) => `You mentioned ${allergies}. Save this?`,
   newChat: 'New chat.',
+  emptyNow: 'Your cart is empty now.', // the same words as in cart_truth.py
   cartStays: (count) => `Your cart still has ${count} ${count === 1 ? 'dish' : 'dishes'}.`,
   showAgain: (allergies) => `I don’t leave out ${allergies} any more.`,
   // only read aloud
-  total: (place, amount) => `It comes from ${place}. The total is ₹${amount}.`,
+  total: (amount) => `The total is ₹${amount}.`,
   tapToOrder: 'Tap the button to place the order.',
 }
 
@@ -42,9 +43,10 @@ const HINGLISH = {
   tapSend: 'Order karne ke liye Send dabaiye',
   save: (allergies) => `Aapne ${allergies} bataya. Save karoon?`,
   newChat: 'Nayi chat.',
+  emptyNow: 'Aapka cart ab khaali hai.',
   cartStays: (count) => `Cart mein ab bhi ${count} ${count === 1 ? 'dish' : 'dishes'} hain.`,
   showAgain: (allergies) => `Ab ${allergies} wali dishes bhi dikhengi.`,
-  total: (place, amount) => `Yeh ${place} se aayega. Total ₹${amount} hai.`,
+  total: (amount) => `Total ₹${amount} hai.`,
   tapToOrder: 'Order karne ke liye button dabaiye.',
 }
 

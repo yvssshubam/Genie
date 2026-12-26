@@ -126,14 +126,14 @@ def test_the_cart_page_shows_the_new_cart_after_a_text_answer(server, play, call
     cart = chat.browser.get("/api/cart").json()
     assert cart["version"] > shown["cart"]["version"]
     now = after(chat, shown)
+    if not cart["items"]:
+        assert now["path"] == "/" and now["isEmptyNow"]
+        return
     assert now["path"] == "/cart"
     assert now["order"]["cart"] == cart
-    if cart["items"]:
-        assert now["order"]["preview"]["total"] == cart["total"]
-        old_id = shown["preview"]["confirmation_id"]
-        assert now["order"]["preview"]["confirmation_id"] != old_id
-    else:
-        assert now["order"]["isEmpty"]
+    assert now["order"]["preview"]["total"] == cart["total"]
+    old_id = shown["preview"]["confirmation_id"]
+    assert now["order"]["preview"]["confirmation_id"] != old_id
 
 
 def test_a_new_number_from_the_chat_shows_its_new_order(server, play):
@@ -227,3 +227,75 @@ def test_the_page_hears_of_a_change_while_the_answer_still_comes(server, play):
     chat = open_chat(server)
     play(FakeAI([("add_to_cart", {"dish_id": DOSA})], [set_to(DOSA, 3)], "Done."))
     assert in_node(SIGNAL, answer=chat.say("a mysore masala dosa, no, three")) == 2
+
+
+# When the cart can't be read, or is empty
+
+NO_ANSWER = [503, {"code": "NOT_READY", "message": "Please try again."}]
+
+
+@pytest.mark.parametrize("path", ["/api/cart", "/api/restaurants/R001/menu"])
+def test_an_order_that_could_not_be_checked_can_not_be_placed(server, play, path):
+    """The old order stayed on the page with its button, although Genie had removed the dish."""
+    chat = open_chat(server, address_text="1 Test Street")
+    shown = open_checkout(chat, DOSA, OTHER)
+    genie_does(chat, play, set_to(OTHER, 0))
+    cart = chat.browser.get("/api/cart").json()
+    path = path.replace("R001", cart["restaurant"]["restaurant_id"])
+    answers = server_now(chat, f"/api/previews/{shown['preview']['confirmation_id']}")
+    given = {"chat": chat.page(), "path": "/cart", "shown": shown}
+    now = in_node(AFTER, **given, server=answers | {f"GET {path}": NO_ANSWER})
+    assert now["path"] == "/cart" and now["order"]["isChecking"]
+
+
+def test_a_new_order_that_can_not_be_read_opens_the_page_that_tries_again(server, play):
+    chat = open_chat(server, address_text="1 Test Street")
+    with_preview(chat, play)
+    given = {"chat": chat.page(), "path": "/chat", "shown": None}
+    now = in_node(AFTER, **given, server=server_now(chat) | {"GET /api/cart": NO_ANSWER})
+    assert (now["path"], now["order"]) == ("/cart", None)
+
+
+@pytest.mark.parametrize("text", ["please change my order", "ye dosa hata do"])
+def test_an_empty_cart_leads_back_to_the_menu(server, play, text):
+    chat = open_chat(server, address_text="1 Test Street")
+    shown = open_checkout(chat, DOSA)
+    genie_does(chat, play, set_to(DOSA, 0), text=text)
+    now = after(chat, shown)
+    assert now["path"] == "/" and now["order"] is None and now["isEmptyNow"]
+
+
+def test_also_when_it_was_emptied_in_another_tab(server, play):
+    """The answer has nothing to do with the cart."""
+    chat = open_chat(server, address_text="1 Test Street")
+    shown = open_checkout(chat, DOSA)
+    body = {"dish_id": DOSA, "quantity": 0}
+    assert chat.browser.post("/api/cart/quantity", json=body).status_code == 200
+    ask(chat, play, "tell me about the spice levels", "Spice goes from 0 to 5.")
+    now = after(chat, shown)
+    assert now["path"] == "/" and now["isEmptyNow"]
+
+
+TRY = """
+const { keepTrying } = await import('./keepTrying.js')
+let tries = 0
+const read = async () => {
+  if (++tries < 3) throw new Error('away')
+  return 'the cart'
+}
+const waits = []
+const wait = async (time) => waits.push(time)
+const found = await keepTrying(read, { wait })
+tries = -100
+let stopped = null
+await keepTrying(read, { times: 4, wait }).catch((error) => { stopped = error.message })
+let isGone = false
+tries = -100
+const gone = await keepTrying(read, { wait: async () => { isGone = true }, isGone: () => isGone })
+console.log(JSON.stringify({ found, stopped, waits: waits.length, tries, gone: gone ?? null }))
+"""
+
+
+def test_the_cart_is_read_again_until_it_works():
+    now = in_node(TRY)
+    assert now == {"found": "the cart", "stopped": "away", "waits": 5, "tries": -99, "gone": None}

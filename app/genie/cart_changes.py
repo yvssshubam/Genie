@@ -26,6 +26,19 @@ def ask_which(items: list[CartLine], quantity: int) -> tuple[str, list[Choice]]:
     ]
 
 
+TAKE_IT_OUT = "Yes, take it out"
+
+
+def ask_which_to_remove(items: list[CartLine]) -> tuple[str, list[Choice]]:
+    if len(items) == 1:
+        yes = Choice(label=TAKE_IT_OUT, how="remove", dish_id=items[0].dish_id)
+        return "Shall I take it out?", [yes]
+    names = different_names(items)
+    return "Which one shall I take out?", [
+        Choice(label=names[item.dish_id], how="remove", dish_id=item.dish_id) for item in items
+    ]
+
+
 def different_names(items: list[CartLine]) -> dict[str, str]:
     """A label for each dish. One restaurant can sell two dishes with the same name, so what is
     different about them is added: the price, then the spice, then the rating."""

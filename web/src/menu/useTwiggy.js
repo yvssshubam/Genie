@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { callServer } from '../api.js'
 import { liveAnswer } from '../chat/pageFromChat.js'
+import { keepTrying } from '../keepTrying.js'
 
 // The AI library, loaded with the first letter that someone types, or the first tap.
 export const loadTalk = () => import('./talk.js')
@@ -12,8 +13,9 @@ const NOTHING_YET = { steps: [], line: '' }
 //
 // onAnswer(newPage) is called when a new answer is saved. It shows the new page with setPage.
 // onStart() is called for each new message, and for each button that changes something.
-// onCart() is called when the cart may be another one: while Genie works, and when an answer broke off.
-export function useTwiggy({ firstPage, onAnswer, onStart, onCart }) {
+// onCart() is called when the cart may be another one, while Genie works.
+// onLost() is called after an error: something may have changed, and we didn't hear of it.
+export function useTwiggy({ firstPage, onAnswer, onStart, onCart, onLost }) {
   const [page, setPage] = useState(firstPage)
   const [problem, setProblem] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -31,9 +33,10 @@ export function useTwiggy({ firstPage, onAnswer, onStart, onCart }) {
 
   async function loadAnswer() {
     try {
-      const newPage = await callServer('GET', '/api/chat')
+      const newPage = await keepTrying(() => callServer('GET', '/api/chat'), { times: 3 })
       if (isHere.current) await onAnswer(newPage)
     } catch (error) {
+      onLost()
       setProblem(error)
     }
   }
@@ -51,7 +54,7 @@ export function useTwiggy({ firstPage, onAnswer, onStart, onCart }) {
       await talk({ conversationId: id, text, how, onMessage, onCart })
       await loadAnswer()
     } catch (error) {
-      onCart()
+      onLost()
       setProblem(readError(error))
     }
     setIsAnswering(false)
@@ -66,6 +69,7 @@ export function useTwiggy({ firstPage, onAnswer, onStart, onCart }) {
     try {
       await action()
     } catch (error) {
+      onLost()
       setProblem(error)
     }
     setBusy(false)

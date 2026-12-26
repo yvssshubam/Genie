@@ -275,7 +275,8 @@ def test_the_words_of_the_ai_after_a_preview_are_never_shown(chat, play):
 
 def test_a_changed_cart_after_the_preview(chat, play):
     with_preview(chat, play)
-    chat.browser.post("/api/cart/clear")
+    body = {"dish_id": "D0001", "quantity": 2}
+    assert chat.browser.post("/api/cart/quantity", json=body).status_code == 200
     chat.say("yes")
     assert count_orders(chat) == 0
     assert chat.last()["text"].startswith("I didn't place the order. The cart changed")

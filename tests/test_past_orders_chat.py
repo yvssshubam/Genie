@@ -179,7 +179,9 @@ def test_several_usuals_are_shown_and_we_ask_which(server, play):
     assert YES not in buttons(chat) and cart_of(chat) == []
     page = shown_page(chat)
     assert page["line"] == "These are your usuals. Which one would you like?"
-    assert aloud(chat).startswith(page["line"])
+    words = aloud(chat)
+    assert words.startswith(base_name(facts(KADAI_PANEER)[0]) + ", ")
+    assert words.endswith(" rupees. Which one would you like?") and "usual" not in words
 
 
 def test_only_one_past_order_is_last_time_and_no_usual(server, play):

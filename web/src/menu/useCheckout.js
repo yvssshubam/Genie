@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { callServer } from '../api.js'
 import { pageFromChat } from '../chat/pageFromChat.js'
-import { makePreview, messageOf, otherDishes, readOrder } from './readOrder.js'
+import { inDoubt, makePreview, messageOf, otherDishes, readOrder } from './readOrder.js'
 
 // The order on the checkout page. The server checks the whole cart and saves an exact copy, the
 // preview. Only a yes to that copy places the order.
@@ -12,7 +12,7 @@ import { makePreview, messageOf, otherDishes, readOrder } from './readOrder.js'
 //             the chat's words: only the chat knows a limit such as "under 300"
 //   more      other dishes of the same restaurant
 //   problem   why the cart can't be ordered. Then there is no preview
-//   isChecking  see orderNow() in readOrder.js
+//   isChecking  see orderNow() and inDoubt() in readOrder.js
 export function useCheckout({ loadCart, loadUser }) {
   const read = (chat) => readOrder({ chat, loadCart })
   const [order, setOrder] = useState(null)
@@ -65,5 +65,7 @@ export function useCheckout({ loadCart, loadUser }) {
     }
   }
 
-  return { order, set: setOrder, read, setQuantity, giveAddress, askForAnotherAddress, place, isPlacing, news, setNews }
+  const doubt = () => setOrder(inDoubt)
+
+  return { order, set: setOrder, doubt, read, setQuantity, giveAddress, askForAnotherAddress, place, isPlacing, news, setNews }
 }

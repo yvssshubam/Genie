@@ -22,7 +22,7 @@ from app.services.chat import open_question, order_question, require_chat
 from app.services.chat_rows import add_our_words, last_messages, note_genie_only
 from app.services.chat_state import ChatState, lock_state, read_state, save_state
 from app.services.errors import AppError
-from app.services.previews import show_preview
+from app.services.previews import show_preview, why_closed
 from app.services.profiles import add_allergens
 
 TAP_A_BUTTON = (
@@ -101,6 +101,9 @@ def answer_by_tap(
     memory.allergy_question, memory.asked_to_save = [], False
     save_state(db, conversation, memory)
     if order is None:
+        add_our_words(db, conversation_id, memory.language, text)
+        return
+    if why_closed(db, user_id, order.preview_id):  # the cart was changed in another tab
         add_our_words(db, conversation_id, memory.language, text)
         return
     preview = db.get_one(Preview, order.preview_id)

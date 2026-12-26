@@ -348,6 +348,16 @@ def require_open_preview(db: Session, user_id: UUID, confirmation_id: str) -> Pr
     return preview
 
 
+def why_closed(db: Session, user_id: UUID, preview_id: UUID) -> AppError | None:
+    """Why this order must not be shown again. None: it is still true. A missing address doesn't
+    count: the page asks for it."""
+    try:
+        require_open_preview(db, user_id, str(preview_id))
+    except AppError as error:
+        return None if error.code == "ADDRESS_REQUIRED" else error
+    return None
+
+
 def require_preview(db: Session, user_id: UUID, confirmation_id: str) -> Preview:
     preview = lock_preview(db, user_id, confirmation_id)
     if preview is None:

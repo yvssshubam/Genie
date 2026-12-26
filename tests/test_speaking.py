@@ -10,13 +10,15 @@ import pytest
 
 from app.policy.hindi_names import HINDI_NAMES, with_hindi_names
 from app.policy.safety import ALLERGEN_NOTE, base_name
+from app.policy.spoken_numbers import in_words, with_number_words
 from app.seed import read_json
 from app.services import listening, speaking
 from app.services.rate_limits import reset_count
-from tests.helpers import Chat, new_browser, open_chat, set_up
+from tests.helpers import Chat, FakeAI, new_browser, open_chat, set_up
 from tests.test_chat import with_preview
 from tests.test_menu_chat import tap
-from tests.test_waiter import ask
+from tests.test_voice import aloud
+from tests.test_waiter import ask, look
 
 # The messages here name our two dishes. With several versions, Genie would ask which one.
 pytestmark = pytest.mark.usefixtures("one_version")
@@ -96,8 +98,9 @@ def test_the_answer_comes_back_as_an_mp3(chat, gnani):
     assert sent["audio_config"]["container"] == "mp3"
     dish = chat.page()["offered"][0]
     hindi = HINDI_NAMES[base_name(dish["name"])]
-    assert f"1, {hindi}" in sent["text"] and f"{dish['price']} rupees, spice " in sent["text"]
-    assert "No listed peanut." in sent["text"] and "kitchen" not in sent["text"]
+    assert sent["text"].startswith(f"{hindi}, {in_words(dish['price'])} rupees. ")
+    assert not re.search(r"[0-9]", sent["text"])
+    assert sent["text"].endswith(" rupees. Which one would you like?")
     assert chat.page()["offered"][0]["name"] == dish["name"]  # the screen keeps English letters
 
 
@@ -109,7 +112,8 @@ def test_an_order_with_its_total_and_no_address(server, play, gnani):
     fake = gnani()
     assert play_answer(chat, preview_id=preview_id).status_code == 200
     text = fake.sent[0]["text"]
-    assert "मैसूर मसाला डोसा" in text and f"The total is {total} rupees." in text
+    assert text.startswith("one मैसूर मसाला डोसा. ")
+    assert f"The total is {in_words(total)} rupees." in text
     assert "Secret" not in text and ALLERGEN_NOTE not in text
     assert text.endswith("Tap the button to place the order.")
 
@@ -286,3 +290,71 @@ def test_every_dish_of_the_dataset_has_a_name_in_hindi_letters():
 )
 def test_only_whole_names_change(text, hindi):
     assert with_hindi_names(text) == hindi
+
+
+# The numbers: Gnani reads digits in Hindi, also in an English sentence
+
+
+@pytest.mark.parametrize(
+    ("number", "words"),
+    [
+        (0, "zero"),
+        (1, "one"),
+        (13, "thirteen"),
+        (20, "twenty"),
+        (92, "ninety two"),
+        (100, "one hundred"),
+        (105, "one hundred and five"),
+        (286, "two hundred and eighty six"),
+        (343, "three hundred and forty three"),
+        (1000, "one thousand"),
+        (1005, "one thousand and five"),
+        (1250, "one thousand two hundred and fifty"),
+        (12_300, "twelve thousand three hundred"),
+        (250_000, "two lakh fifty thousand"),
+    ],
+)
+def test_a_number_in_english_words(number, words):
+    assert in_words(number) == words
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        (
+            "Masala Dosa, 343 rupees. Masala Dosa, 92 rupees.",
+            "Masala Dosa, three hundred and forty three rupees. Masala Dosa, ninety two rupees.",
+        ),
+        ("Total 1,250 rupees hai.", "Total one thousand two hundred and fifty rupees hai."),
+        ("Total 1250 rupees hai.", "Total one thousand two hundred and fifty rupees hai."),
+        ("2 Masala Dosa, 1 Rava Upma.", "two Masala Dosa, one Rava Upma."),
+        (
+            "It takes 24-30 min, not 45min.",
+            "It takes twenty four to thirty min, not forty five min.",
+        ),
+        ("It is rated 4.5 out of 5.", "It is rated four point five out of five."),
+        ("Rating 5 mein se 4.25 hai.", "Rating five mein se four point two five hai."),
+        ("I'm back at 1 30 PM.", "I'm back at one thirty PM."),
+        ("The 2nd one, from Chaat Hub 1.", "The second one, from Chaat Hub one."),
+        ("Please call 112 now.", "Please call one one two now."),
+        ("Abhi 112 par call kijiye.", "Abhi one one two par call kijiye."),
+        ("Dosa, 112 rupees.", "Dosa, one hundred and twelve rupees."),
+        ("The code is 0042.", "The code is zero zero four two."),
+        ("No number here.", "No number here."),
+    ],
+)
+def test_every_number_of_an_answer_in_english_words(text, words):
+    assert with_number_words(text) == words
+
+
+def test_a_hinglish_answer_has_english_numbers_only_for_gnani(server, play, gnani):
+    chat = open_chat(server, address_text=HOME)
+    play(FakeAI(look(spice_min=4)))
+    chat.say("kuch teekha dikhao")
+    fake = gnani()
+    assert play_answer(chat).status_code == 200
+    text, price = fake.sent[0]["text"], chat.page()["offered"][0]["price"]
+    assert f", {in_words(price)} rupees. " in text and text.endswith(" Kaunsa chahiye?")
+    assert not re.search(r"[0-9]", text)
+    assert f"₹{price}." in chat.last()["text"]  # the screen keeps the digits
+    assert f", {price} rupees." in aloud(chat)  # and so does the browser's voice

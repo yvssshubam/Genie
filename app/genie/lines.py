@@ -94,6 +94,11 @@ def without_empty(answer: dict) -> dict:
     return {name: value for name, value in answer.items() if value not in (None, [], "")}
 
 
+CART_IS_EMPTY = (
+    "Empty now. It worked: don't call it again. The page tells the person, so don't say it."
+)
+
+
 def for_the_ai(tool: str, answer: dict) -> dict:
     match tool:
         case "search_restaurants":
@@ -128,6 +133,8 @@ def for_the_ai(tool: str, answer: dict) -> dict:
             )
         case "add_to_cart" | "view_cart":
             place = answer["restaurant"]
+            if not answer["items"]:  # else it gets no word about the dish that has just gone
+                return {"cart": CART_IS_EMPTY, "total": 0, "can_order": False}
             return without_empty(
                 {
                     "restaurant": place and place["name"],

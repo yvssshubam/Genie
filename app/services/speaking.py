@@ -13,6 +13,7 @@ import httpx2
 
 from app.config import gnani_answers_per_day, gnani_key, voice_answers_per_day
 from app.policy.hindi_names import with_hindi_names
+from app.policy.spoken_numbers import with_number_words
 from app.services import listening
 from app.services.aloud import Aloud
 from app.services.errors import AppError, TooManyTries
@@ -40,9 +41,14 @@ def problem(code: str) -> AppError:
     return AppError(503, code, "Genie's voice is not available right now.")
 
 
+def for_gnani(text: str) -> str:
+    """The dish names in Hindi letters and the numbers in English words, or it says them wrong."""
+    return with_number_words(with_hindi_names(text))
+
+
 def say(user_id: UUID, answer: Aloud) -> bytes:
     """The answer as an MP3 file."""
-    text, language = with_hindi_names(answer.text), LANGUAGES[answer.language]
+    text, language = for_gnani(answer.text), LANGUAGES[answer.language]
     if sound := kept.get((text, language)):
         return sound
     key = gnani_key()

@@ -31,6 +31,10 @@ export function orderNow(order, cart) {
   return { ...old, cart, isEmpty: false, isChecking: true }
 }
 
+// We don't know if this order is still true. It stays on the page and can't be placed, until the page
+// has read it again.
+export const inDoubt = (order) => (order && !order.isEmpty ? { ...order, isChecking: true } : order)
+
 export const messageOf = ({ preview, line }) => preview && { ...preview, why: line }
 
 export async function makePreview() {

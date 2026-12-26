@@ -348,6 +348,19 @@ def clears_the_cart(text: str) -> bool:
     return bool(CLEARS.search(plain_words(text)))
 
 
+REMOVES = re.compile(
+    r"\b(?:remove|delete|clear|cancel|discard|get rid of|throw out)\b"
+    r"|\bempty (?:it|(?:my |the )?cart)\b"
+    r"|\b(?:take|get|leave) (?:\w+ ){0,4}(?:out|off)\b"
+    r"|\b(?:hata|hatao|hataiye|nikaal|nikal|nikalo|(?:khaali|saaf) kar\w*)\b"
+)
+
+
+def asks_to_remove(text: str) -> bool:
+    """ "Remove it", "ye dosa hata do": something in the cart has to go."""
+    return bool(REMOVES.search(plain_words(text)))
+
+
 def names_sweet(text: str) -> bool:
     return bool(SWEET.search(plain_words(text)))
 

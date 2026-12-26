@@ -326,6 +326,11 @@ SENTENCES = {
     "I swapped {name} for {place}.": "{name} ki jagah {place} kar diya.",
     "The total went up from ₹{n} to ₹{m}.": "Total ₹{n} se badhkar ₹{m} ho gaya.",
     # The cart and the order
+    "Your cart is empty now.": "Aapka cart ab khaali hai.",
+    "Your cart has {names}, ₹{n}.": "Aapke cart mein {names} hai, ₹{n}.",
+    "Shall I take it out?": "Ise hata doon?",
+    "Which one shall I take out?": "Kaunsi hata doon?",
+    "I took out {name}.": "{name} hata diya.",
     "OK, your cart stays as it is.": "Theek hai, aapka cart waisa hi hai.",
     "OK, I didn't place the order.": "Theek hai, order nahi kiya.",
     "Your cart stays as it is.": "Aapka cart waisa hi hai.",

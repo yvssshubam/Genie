@@ -15,7 +15,13 @@ from sqlalchemy.orm import Session
 from app.db.models import ChatMessage, Order, Preview
 from app.db.session import transaction
 from app.genie.allergy_question import TAP_A_BUTTON, ask_to_save, note_new_ones
-from app.genie.cart_changes import above_named_price, ask_what, ask_which, dish_to_change
+from app.genie.cart_changes import (
+    TAKE_IT_OUT,
+    above_named_price,
+    ask_what,
+    ask_which,
+    dish_to_change,
+)
 from app.genie.dish_facts import answer_about_allergens
 from app.genie.find import Find
 from app.genie.guard import (
@@ -70,6 +76,7 @@ from app.policy.past_words import (
     asks_for_past_order,
     asks_what_to_eat,
     speaks_of_past_orders,
+    takes_it_out,
 )
 from app.policy.scope import ONLY_FOOD, read_scope
 from app.policy.wish_tags import WishName, wish_tags, without_wish
@@ -89,7 +96,7 @@ from app.services.errors import AppError
 from app.services.flags import save_flag
 from app.services.order_answers import PreviewAnswer
 from app.services.orders import status_of
-from app.services.previews import preview_order, show_preview
+from app.services.previews import preview_order, show_preview, why_closed
 from app.services.profiles import require_profile
 from app.services.tokens import create_token, end_token
 
@@ -155,6 +162,8 @@ class Turn:
     waiting: str = ""
     prices: set[float] = field(default_factory=set)  # from the tool answers to this message
     flags: list[str] = field(default_factory=list)  # what was wrong in the AI's words
+    cart_before: CartAnswer | None = None  # when the AI started
+    cart_is_said: bool = False  # say_what_is_true() in cart_truth.py has run
     has_code: bool = False  # it wrote program code: nothing more of it is shown
     ai_model: str | None = None
     ai_number: int = 0  # the place of that AI in the order. Those before it have failed
@@ -264,6 +273,9 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
     if choice and choice.how == "quantity":
         change_quantity(turn, choice.dish_id, choice.quantity)
         return turn
+    if choice and choice.how == "remove":
+        remove_dish(turn, choice.dish_id)
+        return turn
     if choice and choice.how == "add":
         add_dish(turn, choice)
         return turn
@@ -299,6 +311,7 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         turn.history = [
             (one.role, what_was_said(one)) for one in before if one.role != "order" and one.text
         ]
+        turn.cart_before = turn.cart
         turn.note = write_note(turn, turn.cart, latest_order(db, user_id))
         turn.token = create_token(db, user_id, "genie")
     return turn
@@ -359,7 +372,8 @@ def answer_and_change_nothing(
     is_changed = keep_allergies(turn, text)
     with transaction() as db:
         shown = None
-        if on_screen and not is_changed and words != EMERGENCY:
+        is_open = on_screen and why_closed(db, user_id, on_screen.preview_id) is None
+        if is_open and not is_changed and words != EMERGENCY:
             shown = db.get_one(Preview, on_screen.preview_id)
             words = f"{beside_an_order(words)}\n{order_question(show_preview(shown, 'human'))}"
         elif words != EMERGENCY:
@@ -389,6 +403,8 @@ def read_choice(state: ChatState, text: str) -> Choice | None:
     words = plain_words(text)
     for choice in state.choices:
         if plain_words(choice.label) == words or choice.how == "add" and agrees_to_add(text):
+            return choice
+        if choice.label == TAKE_IT_OUT and takes_it_out(text):
             return choice
     if state.asked is not None and (means_anything(text) or lets_us_choose(text)):
         return Choice(label=text, how="anything", search=state.asked)
@@ -484,6 +500,25 @@ def change_quantity(turn: Turn, dish_id: str, quantity: int) -> None:
     show_order(turn, [done_line("add_to_cart", now.model_dump())])
 
 
+def remove_dish(turn: Turn, dish_id: str) -> None:
+    """The yes to "Shall I take it out?"."""
+    turn.answered = True
+    name = next((item.name for item in turn.cart.items if item.dish_id == dish_id), "")
+    try:
+        with transaction() as db:
+            now = cart.add_to_cart(db, turn.user_id, dish_id, 0, "set")
+    except AppError as error:  # it went out in another tab
+        words = "Your cart is empty now." if not turn.cart.items else error.message
+        save_answer(turn, words, [])
+        return
+    steps = [done_line("add_to_cart", now.model_dump())]
+    if not now.items:
+        save_answer(turn, "Your cart is empty now.", steps)
+        return
+    turn.notes.append(f"I took out {name}.")
+    show_order(turn, steps)
+
+
 def show_order(turn: Turn, steps: list[str]) -> None:
     """The order as it is now, with a new question. Nothing is placed here."""
     try:
@@ -564,25 +599,37 @@ def answer_yes(turn: Turn, on_screen: ChatMessage) -> None:
         with transaction() as db:
             say_yes(db, turn.user_id, on_screen, "typed")
     except AppError as error:
-        needs_address = error.code == "ADDRESS_REQUIRED"
-        words = f"I didn't place the order. {error.message} Shall I check your order again?"
-        if error.code == "TOO_MANY_ACTIVE_ORDERS":  # checking it again would not help
-            words = f"I didn't place the order. {error.message}"
-        if needs_address:  # the question was asked already
-            words = "I didn't place the order yet. Please type the address on the card."
-        with transaction() as db:
-            add_our_words(
-                db,
-                turn.conversation_id,
-                turn.memory.language,
-                words,
-                preview_id=on_screen.preview_id if needs_address else None,
-            )
+        not_placed(turn, on_screen, error)
+
+
+def not_placed(turn: Turn, on_screen: ChatMessage, error: AppError) -> None:
+    needs_address = error.code == "ADDRESS_REQUIRED"
+    words = f"I didn't place the order. {error.message} Shall I check your order again?"
+    if error.code == "TOO_MANY_ACTIVE_ORDERS":  # checking it again would not help
+        words = f"I didn't place the order. {error.message}"
+    if needs_address:  # the question was asked already
+        words = "I didn't place the order yet. Please type the address on the card."
+    with transaction() as db:
+        if not cart.view_cart(db, turn.user_id).items:
+            words = "I didn't place the order. Your cart is empty now."
+        add_our_words(
+            db,
+            turn.conversation_id,
+            turn.memory.language,
+            words,
+            preview_id=on_screen.preview_id if needs_address else None,
+        )
 
 
 def ask_for_a_tap(turn: Turn, on_screen: ChatMessage) -> None:
-    """A spoken yes places nothing. The same order and the same question stay open."""
+    """A spoken yes places nothing. The same order and the same question stay open, if that order
+    is still what is in the cart."""
     turn.answered = True
+    with transaction() as db:
+        closed = why_closed(db, turn.user_id, on_screen.preview_id)
+    if closed:
+        not_placed(turn, on_screen, closed)
+        return
     with transaction() as db:
         order = show_preview(db.get_one(Preview, on_screen.preview_id), "human")
         add_our_words(

@@ -1,18 +1,20 @@
 """The words that Gnani reads aloud: Genie's newest answer, made here from the saved chat. So nobody
 can make our server speak a text of their own.
 
+They are short: a dish is its name and its price, and then comes the question. The rest of the
+answer stays on the screen. Two dishes with the same name and price also get their size.
+
 The browser's own voice, our backup, gets the same words from web/src/voice/answerAloud.js. The
 tests make both for every answer and compare them: change both together.
 """
 
 import re
+from collections import Counter
 from typing import NamedTuple
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
-from app.policy.in_hinglish import say_in
-from app.policy.safety import ALLERGEN_NOTE
 from app.services.chat import ChatPage, MessageInfo, require_chat, show_chat
 from app.services.errors import AppError
 from app.services.order_answers import PreviewPage
@@ -21,26 +23,39 @@ from app.services.profiles import require_profile
 
 # dish_line() in app/genie/words.py
 DISH_LINE = re.compile(
-    r"\d+\. (?P<name>.+), ₹(?P<price>\d+)\. Spice (?P<spice>\d), about \d+ min\. "
-    r"(?P<egg>Contains egg\. )?From .+, a .+ restaurant rated [\d.]+\. Dish rated [\d.]+\."
-    r"(?: (?P<reason>.+))?"
+    r"\d+\. (?P<name>.+), ₹(?P<price>\d+)\. Spice \d, about \d+ min\. (?:Contains egg\. )?"
+    r"From (?P<place>.+), a .+ restaurant rated [\d.]+\. Dish rated [\d.]+\.(?: .+)?"
 )
-ALLERGY_LINE = re.compile(r"No listed |Listed nahi hai: ")
 DONE_LINE = re.compile(r"(?:Removed|Hata diya): ")
-ABOUT_SAVING = re.compile(r"(?:Should I save (?:it|them)|(?:Ise|Inhe) save kar doon)\?$")
-DIFFERENCE = re.compile("rated|cheapest|fastest|sabse", re.IGNORECASE)
-OTHERS = ("Not these", "Show more")
-# The page shows these questions in its own words.
-SAID_BY_THE_PAGE = re.compile(
-    r"Which ones? would you like\?|Would you like one of these\?|Or choose one of these:"
-    r"|Kaunsi chahiye\?|Kaun kaunsi chahiye\?|Inmein se koi chahiye\?|Ya inmein se chuniye:"
-)
-# Only here the page asks it too: the same words as in pageFromChat.js
-HAS_TO_ASK = re.compile(
-    r"has more than one version|not sure which one you mean:|the closest:$"
-    r"|ek se zyada version hain|kaunsi chahte hain:|Sabse kareeb yeh hain?:$"
-    r"|These are your usuals:$|Last time you had these:$"
-    r"|Yeh aapke usual hain:$|Pichli baar aapne yeh mangaya tha:$"
+SENTENCE_END = re.compile(r"(?<=[.?!])\s+")
+OR_CHOOSE = ("Or choose one of these:", "Ya inmein se chuniye:")
+# Sentences of our own code around the dishes and beside an order. They are only on the screen.
+# test_voice.py has each of them in both languages.
+NOT_SAID = re.compile(
+    "|".join(
+        (
+            r"Your usual is .+ from .+, ₹\d+\.|Aapka usual hai .+ se, ₹\d+\.",
+            # With a number it stays: a yes adds as many
+            r"Last time you had (?!\d).+ from .+\.|Pichli baar aapne (?!\d).+, .+ se mangaya tha\.",
+            r"Today (?:it|one) costs ₹\d+\.|Aaj (?:iska|ek ka) price ₹\d+ hai\.",
+            r"You might like (?:these|this one)\.|Yeh aapko pasand aa sakt[ae] hain?\.",
+            r".+, based on your .+\.|.+, the best rated that fit your food rules\.",
+            r".+, aapke .+ ke hisaab se\.|.+, sabse achhi rating wali dishes jo .+ se hain\.",
+            r"\d+ more restaurants? ha(?:s|ve) it\.|Yeh \d+ aur restaurants? mein hai\.",
+            r"\d+ more versions? (?:is|are) on the menu\.|Menu mein \d+ aur version hain?\.",
+            r"You have seen every restaurant that has it\.|These are other sizes\.",
+            r"Jin restaurants mein yeh hai, .+ dekh chuke hain\.|Yeh doosre size hain\.",
+            r"Only desserts match\.|Sirf desserts milte hain\.",
+            r"(?:This one takes|These take) longer: .+|(?:Ismein|Inmein) zyada time lagega: .+",
+            r"Only one place has this right now\.|Abhi yeh sirf ek jagah hai\.",
+            r".+ rated [\d.]+ out of 5, which is on the lower side\.",
+            r".+ rating 5 mein se [\d.]+ hai, jo thodi kam hai\.",
+            r"These have lower ratings: .+|Inki rating thodi kam hai: .+",
+            r"(?:This restaurant is|These restaurants are) in .+, far from you in .+\.",
+            r"Yeh restaurants? .+ mein hain?, aapke .+ se door\.",
+            r"Also avoiding: .+|You haven't told us about any allergies\.",
+        )
+    )
 )
 SAID_BY_THE_CHECKOUT = re.compile(
     r"Here is your order\.|Shall I order .+? for (?:exactly )?₹\d+\?|Your order is .+? for ₹\d+\."
@@ -49,6 +64,8 @@ SAID_BY_THE_CHECKOUT = re.compile(
     r"|Neeche wale box mein likhiye\."
     # As chats from before 27 December have it
     r"|Shall I place it for (?:exactly )?₹\d+\?|(?:Poore )?₹\d+ mein order kar doon\?"
+    # The total comes right after
+    r"|The total went up from ₹\d+ to ₹\d+\.|Total ₹\d+ se badhkar ₹\d+ ho gaya\."
 )
 NO_AI = {
     "Genie has used up": "I’ve used up today’s free AI. I’m back at 1:30 PM.",
@@ -60,16 +77,30 @@ NO_AI = {
         "Abhi chat nahi ho sakti. Dish par tap aap ab bhi kar sakte hain."
     ),
 }
-TOTAL = {
-    "english": "It comes from {}. The total is ₹{}.",
-    "hinglish": "Yeh {} se aayega. Total ₹{} hai.",
-}
+TOTAL = {"english": "The total is ₹{}.", "hinglish": "Total ₹{} hai."}
 TAP_TO_ORDER = {
     "english": "Tap the button to place the order.",
     "hinglish": "Order karne ke liye button dabaiye.",
 }
-RUPEES = {"english": "rupees", "hinglish": "rupaye"}
+FROM = {"english": "{name} from {place}", "hinglish": "{place} ka {name}"}
 YOUR_ADDRESS = {"english": "your address", "hinglish": "aapka address"}
+
+# In every answer: what is left out, and shorter words
+SHORTER = (
+    # The standing note about allergens. "No listed peanut in Rasmalai." is an answer, and it stays.
+    (r"(?:No listed [^.\n]+\. )?This comes from the restaurant's allergen list\.", ""),
+    (r"We don't know if the food touches other food in the kitchen\.", ""),
+    (r"(?:Listed nahi hai: [^.\n]+\. )?Yeh restaurant ki allergen list se hai\.", ""),
+    (r"Hamein nahi pata ki kitchen mein yeh khana doosre khane ko chhoota hai ya nahi\.", ""),
+    (r", which (?:isn't|aren't) in your food rules(?=\.)", ""),
+    (r", jo aapke food rules mein nahi hain?(?=\.)", ""),
+    (r"\bKaunsi chahiye\?", "Kaunsa chahiye?"),
+)
+SIZES = ("Combo", "Large", "Regular", "Special", "Coastal")  # what the dataset has in brackets
+SIZE = rf" \((?:{'|'.join(SIZES)})\)"
+CAPITALS = r"(?:[A-Z][A-Za-z'-]* )*[A-Z][A-Za-z'-]*"  # "Masala Dosa"
+OUT_OF = {"english": r"\1 out of \2", "hinglish": r"\2 mein se \1"}
+AND = {"english": " and ", "hinglish": " aur "}
 
 
 class Aloud(NamedTuple):
@@ -95,8 +126,9 @@ def newest_answer(
 
 def answer_aloud(page: ChatPage, order: PreviewPage | None, address: str | None) -> str:
     """Never the steps, a link, an address or the long note about the kitchen."""
-    lines = "\n".join(line for line in lines_of(page, order) if line)
-    return for_the_ear(lines, page.language, [address, order.address_text if order else None])
+    addresses = [address, order.address_text if order else None]
+    spoken = [for_the_ear(line, page.language, addresses) for line in lines_of(page, order)]
+    return " ".join(line for line in spoken if line)
 
 
 def lines_of(page: ChatPage, order: PreviewPage | None) -> list[str]:
@@ -111,111 +143,104 @@ def lines_of(page: ChatPage, order: PreviewPage | None) -> list[str]:
         if last.text.startswith(start):
             return [words]
 
-    lines = [line for line in last.text.split("\n") if line.strip()]
-    saving = [line for line in lines if ABOUT_SAVING.search(line)][-1:]  # at the end
-    first_dish = next((at for at, line in enumerate(lines) if DISH_LINE.fullmatch(line)), None)
-    before = " ".join(
-        line
-        for line in lines[:first_dish]
-        if not DONE_LINE.match(line) and not ABOUT_SAVING.search(line)
-    )
-    if first_dish is not None:
-        asked = [line for line in lines if SAID_BY_THE_PAGE.fullmatch(line)][-1:]
-        heading = before.removesuffix(":")
-        if asked and HAS_TO_ASK.search(before):
-            heading = f"{heading}. {asked[0]}"
-        return [heading, *dish_lines(page), *saving]
-    if any(label not in OTHERS for label in page.choices):
-        return [*split_question(before), *saving]
-    return [before, *saving]
+    lines = [one for one in last.text.split("\n") if one.strip() and not DONE_LINE.match(one)]
+    dishes = [dish for line in lines if (dish := DISH_LINE.fullmatch(line))]
+    if not dishes:
+        return lines
+    names = iter(dish_lines(page.language, dishes))
+    return [next(names) if DISH_LINE.fullmatch(line) else around_dishes(line) for line in lines]
 
 
 def order_lines(language: str, message: MessageInfo, order: PreviewPage) -> list[str]:
     news = SAID_BY_THE_CHECKOUT.sub("", message.text)
     return [
-        " ".join(news.split()),
-        *(
-            f"{item.quantity} {short_line(item.name, item.line_total, item.spice_level)}"
-            for item in order.items
-        ),
-        *order.notes,
-        TOTAL[language].format(order.restaurant_name, order.total),
+        *news.split("\n"),
+        ", ".join(f"{item.quantity} {item.name}" for item in order.items),
+        *(around_dishes(note) for note in order.notes),
+        TOTAL[language].format(order.total),
         order.question or TAP_TO_ORDER[language],
     ]
 
 
-def dish_lines(page: ChatPage) -> list[str]:
-    """The dishes on the page, and what stands below them."""
-    offered = [(dish.name, dish.price) for dish in page.offered]
-    for message in reversed(page.messages):
-        if message.role == "order" or not offered:
-            break
-        lines = [line for line in message.text.split("\n") if line.strip()]
-        found = [DISH_LINE.fullmatch(line) for line in lines]
-        dishes = [dish for dish in found if dish and message.role == "genie"]
-        if [(dish["name"], int(dish["price"])) for dish in dishes] == offered:
-            after = lines[found.index(dishes[0]) + 1 :]
-            numbered = (
-                f"{number}, {short_line(dish['name'], dish['price'], dish['spice'])}"
-                for number, dish in enumerate(dishes, 1)
-            )
-            return [*numbered, *notes_below(dishes, after)]
-    return []
+def around_dishes(line: str) -> str:
+    """The sentences that are said. A heading, such as "These are the closest:", is not."""
+    if line in OR_CHOOSE:
+        return line
+    sentences = SENTENCE_END.split(line)
+    return " ".join(
+        one for one in sentences if not one.endswith(":") and not NOT_SAID.fullmatch(one)
+    )
 
 
-def notes_below(dishes: list[re.Match], after: list[str]) -> list[str]:
-    """The allergy line first, then everything else that was said."""
-    allergies = [line for line in after if ALLERGY_LINE.match(line)]
-    with_egg = [dish["name"] for dish in dishes if dish["egg"]]
-    egg = [f"Contains egg: {', '.join(with_egg)}."] if with_egg else []
-    reasons = [
-        f"{dish['name']}: {dish['reason']}"
-        for dish in dishes
-        if dish["reason"] and DIFFERENCE.search(dish["reason"])
+def dish_lines(language: str, dishes: list[re.Match]) -> list[str]:
+    """ "Masala Dosa, ₹272." With the same name and price twice, the size is said too: "Large
+    Masala Dosa". With the same size too, the restaurant."""
+    names = [dish["name"].split(" (")[0] for dish in dishes]
+    prices, places = [dish["price"] for dish in dishes], [dish["place"] for dish in dishes]
+
+    same = Counter(zip(names, prices, strict=True))
+    names = [
+        size_first(dish["name"]) if same[name, dish["price"]] > 1 else name
+        for name, dish in zip(names, dishes, strict=True)
     ]
-    said = [
-        line
-        for line in after
-        if not any(kind.match(line) for kind in (DISH_LINE, ALLERGY_LINE, DONE_LINE))
-        and not line.endswith(":")
-        and not SAID_BY_THE_PAGE.fullmatch(line)
-        and not ABOUT_SAVING.search(line)
-    ]
-    return [*allergies, *egg, *reasons, *said]
+    same = Counter(zip(names, prices, strict=True))
+    same_place = Counter(zip(names, prices, places, strict=True))
+    lines = []
+    for name, price, place in zip(names, prices, places, strict=True):
+        if same[name, price] > same_place[name, price, place]:
+            name = FROM[language].format(name=name, place=place)
+        lines.append(f"{name}, ₹{price}.")
+    return lines
 
 
-def short_line(full_name: str, price: int | str, spice: int | str) -> str:
-    """ "Veg Thali (Coastal) (Combo)" is read as "Veg Thali Coastal"."""
-    name = " ".join(part.replace(")", "", 1) for part in full_name.split(" (")[:2])
-    return f"{name}, ₹{price}, spice {spice}."
-
-
-def split_question(text: str) -> list[str]:
-    """What comes before the last question, the question, and the words after it."""
-    sentences = re.split(r"(?<=[.?!])\s+", text)
-    questions = [at for at, one in enumerate(sentences) if one.endswith("?")]
-    if not questions:
-        return [text]
-    at = questions[-1]
-    return [" ".join(sentences[:at]), sentences[at], " ".join(sentences[at + 1 :])]
+def size_first(full_name: str) -> str:
+    """ "Masala Dosa (Large)" becomes "Large Masala Dosa"."""
+    name, *sizes = full_name.replace(")", "").split(" (")
+    return " ".join([*sizes, name])
 
 
 def for_the_ear(text: str, language: str, addresses: list[str | None]) -> str:
-    for note in (ALLERGEN_NOTE, say_in("hinglish", ALLERGEN_NOTE)):
-        for sentence in re.split(r"(?<=\.) ", note):
-            text = text.replace(sentence, "")
+    """One line of an answer as plain words, without brackets, colons or symbols."""
+    for words, shorter in SHORTER:
+        text = re.sub(words, shorter, text)
     for address in addresses:
         if address and address.strip():  # other people may be listening
             whole = rf"(?<![\w₹,.]){re.escape(address.strip())}(?!\w)"
             text = re.sub(whole, YOUR_ADDRESS[language], text, flags=re.IGNORECASE)
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)  # [words](link)
     text = re.sub(r"(?:https?://|www\.)\S+", "", text, flags=re.IGNORECASE)
-    text = re.sub(r"[*_`#]", "", text)
-    text = re.sub(r" {2,}", " ", text)
-    text = re.sub(r"^ | $", "", text, flags=re.MULTILINE)
-    text = re.sub(r"\n{2,}", "\n", text)
-    return re.sub(
-        r"₹\s?(\d+(?:,\d{2,3})*)",
-        lambda found: f"{found[1].replace(',', '')} {RUPEES[language]}",
-        text,
+    return without_symbols(without_brackets(text), language)
+
+
+def without_brackets(text: str) -> str:
+    names = re.findall(CAPITALS, text)
+
+    def one_name(found: re.Match) -> str:
+        return size_first(found[0]) if names.count(found[1]) > 1 else found[1]
+
+    text = re.sub(rf"({CAPITALS})(?:{SIZE})+", one_name, text)
+    text = re.sub(SIZE, "", text, flags=re.IGNORECASE)
+    if re.search(r"Did you mean|Kya aapka matlab", text):  # "(Chaat, rated 4.2, closed right now)"
+        text = re.sub(r" \([^()]*, rated [0-9.]+(, closed right now)?\)", r"\1", text)
+    text = re.sub(r"\s*\(([^()]*)\)(?=\s+[A-Za-z0-9])", r", \1,", text)
+    return re.sub(r"\s*\(([^()]*)\)", r", \1", text)
+
+
+def without_symbols(text: str, language: str) -> str:
+    text = re.sub(r"^\s*[-•*–—]\s+", "", text)  # a list
+    text = re.sub(
+        r"₹\s?([0-9]+(?:,[0-9]{2,3})*)", lambda found: found[1].replace(",", "") + " rupees", text
     )
+    text = re.sub(r"([0-9.]*[0-9]) ?/ ?(5|10)\b", OUT_OF[language], text)  # a rating or a spice
+    text = re.sub(r"([0-9]) ?%", r"\1 percent", text)
+    text = re.sub(r"\s*&\s*", AND[language], text)
+    text = re.sub(r"([0-9]) ?[–—] ?([0-9])", r"\1-\2", text)
+    text = re.sub(r"\s*[–—]\s*|\s+-\s+", ", ", text)
+    text = re.sub(r"([0-9]):([0-9])", r"\1 \2", text)  # 1:30 PM
+    text = re.sub(r"\s*[:;]", ",", text)
+    text = re.sub(r"[^\w\s.,?!'’\u0900-\u097F-]|_", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    text = re.sub(r" (?=[.,?!])", "", text)
+    text = re.sub(r",+(?=[.,?!])", "", text)
+    text = re.sub(r"^[\s.,]+|[\s,]+$", "", text)
+    return text if not text or text[-1] in ".?!।" else f"{text}."

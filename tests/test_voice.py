@@ -1,14 +1,17 @@
 """What the speaker reads, and what spoken words do in the chat. Only the AI is a fake."""
 
 import json
+import re
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from app.policy.in_hinglish import say_in
-from app.policy.safety import ALLERGEN_NOTE
-from app.services.aloud import NO_AI, answer_aloud
+from app.genie.words import WHICH_ONE
+from app.policy.in_hinglish import say_in, still_english
+from app.policy.safety import ALLERGEN_NOTE, base_name
+from app.seed import read_json
+from app.services.aloud import NO_AI, SIZES, answer_aloud
 from app.services.chat import ChatPage
 from app.services.order_answers import PreviewPage
 from tests.helpers import FakeAI, open_chat
@@ -29,6 +32,9 @@ for await (const part of process.stdin) text += part
 console.log(JSON.stringify(answerAloud(JSON.parse(text))))
 """
 HOME = "77 Secret Street"
+KITCHEN = say_in("hinglish", ALLERGEN_NOTE)
+NO_PEANUT = f"No listed peanut. {ALLERGEN_NOTE}"
+AT_CHAAT_HUB = {"restaurant_name": "Chaat Hub 1"}
 
 
 def aloud(chat, page: dict | None = None, order: dict | None = None) -> str:
@@ -63,20 +69,196 @@ def message(text: str, role: str = "genie", steps: list[str] = ()) -> dict:
 # What is read
 
 
-def test_the_dishes_with_name_price_and_spice_and_the_allergy_note(server, play):
+def says(dish: dict) -> str:
+    return f"{base_name(dish['name'])}, {dish['price']} rupees."
+
+
+def test_several_dishes_are_only_names_and_prices_and_the_question(server, play):
     chat = open_chat(server, allergies=["peanut"], address_text=HOME)
     tap(chat, play, "Something spicy")
-    lines = aloud(chat).split("\n")
+    dishes = " ".join(says(dish) for dish in chat.page()["offered"])
+    assert aloud(chat) == f"{dishes} Which one would you like?"
+    assert text_of(chat).startswith("Here are 3 dishes that fit")  # the screen has all of it
+    assert "No listed peanut." in text_of(chat) and "Spice " in text_of(chat)
+
+
+def test_one_dish(server, play):
+    chat = open_chat(server, address_text=HOME, allergies=["peanut"])
+    ask(chat, play, "medu vada from Chaat Hub 1", look(query="medu vada", **AT_CHAAT_HUB))
+    [dish] = chat.page()["offered"]
+    assert aloud(chat) == f"{says(dish)} Shall I add it to your cart?"
+
+
+def test_one_dish_and_several_in_hinglish(server, play):
+    chat = open_chat(server, address_text=HOME, allergies=["peanut"])
+    ask(chat, play, "Chaat Hub 1 se medu vada dikhao", look(query="medu vada", **AT_CHAAT_HUB))
+    [dish] = chat.page()["offered"]
+    assert aloud(chat) == f"{says(dish)} Cart mein daal doon?"
+    ask(chat, play, "kuch teekha dikhao", look(spice_min=4))
+    dishes = " ".join(says(dish) for dish in chat.page()["offered"])
+    assert aloud(chat) == f"{dishes} Kaunsa chahiye?"
+    assert "Kaunsi chahiye?" in text_of(chat)
+
+
+def dish_text(number: int, name: str, price: int, place: str = "Chaat Hub 1") -> str:
+    return (
+        f"{number}. {name}, ₹{price}. Spice 3, about 24 min. From {place}, a South Indian "
+        "restaurant rated 4.1. Dish rated 4.4. Best rated."
+    )
+
+
+@pytest.mark.parametrize(
+    ("dishes", "words"),
+    [
+        # The price tells them apart
+        (
+            [("Masala Dosa (Large)", 343), ("Masala Dosa (Regular)", 286)],
+            "Masala Dosa, 343 rupees. Masala Dosa, 286 rupees.",
+        ),
+        # The same price: the size does
+        (
+            [("Masala Dosa (Large)", 286), ("Masala Dosa", 286), ("Masala Dosa (Combo)", 300)],
+            "Large Masala Dosa, 286 rupees. Masala Dosa, 286 rupees. Masala Dosa, 300 rupees.",
+        ),
+        (
+            [("Veg Thali (Coastal) (Large)", 286), ("Veg Thali (Large)", 286)],
+            "Coastal Large Veg Thali, 286 rupees. Large Veg Thali, 286 rupees.",
+        ),
+        # The same size too: only the restaurant is left
+        (
+            [("Masala Dosa (Large)", 286), ("Masala Dosa (Large)", 286, "Tasty House 2")],
+            "Large Masala Dosa from Chaat Hub 1, 286 rupees. "
+            "Large Masala Dosa from Tasty House 2, 286 rupees.",
+        ),
+        ([("Veg Thali (Coastal) (Large)", 286)], "Veg Thali, 286 rupees."),
+    ],
+)
+def test_two_versions_of_one_dish(server, dishes, words):
+    page = open_chat(server).page()
+    lines = [dish_text(number, *dish) for number, dish in enumerate(dishes, 1)]
+    text = "\n".join(["Chaat Hub 1 has more than one version:", *lines, "", WHICH_ONE])
+    page["messages"].append(message(text))
+    assert aloud(None, page) == f"{words} Which one would you like?"
+    page["language"], page["messages"][-1]["text"] = "hinglish", say_in("hinglish", text)
+    in_hinglish = words.replace(
+        "Large Masala Dosa from Chaat Hub 1", "Chaat Hub 1 ka Large Masala Dosa"
+    ).replace("Large Masala Dosa from Tasty House 2", "Tasty House 2 ka Large Masala Dosa")
+    assert aloud(None, page) == f"{in_hinglish} Kaunsa chahiye?"
+
+
+def test_a_blocked_dish_says_why_in_one_sentence(server, play):
+    chat = open_chat(server, address_text=HOME, allergies=["peanut"])
+    ask(chat, play, "peanut chikki", look(query="peanut chikki"))
     offered = chat.page()["offered"]
-    assert lines[0].startswith("Here are 3 dishes that fit")
-    for number, dish in enumerate(offered, 1):
-        name = dish["name"].replace(" (", " ").replace(")", "")
-        assert lines[number].startswith(f"{number}, {name}, {dish['price']} rupees, spice ")
-    assert lines[4].startswith("No listed peanut.")
-    words = "\n".join(lines)
-    assert "₹" not in words and "min" not in words.split("No listed")[0]
-    for step in chat.last()["steps"]:
-        assert step not in words
+    parts = ["Peanut Chikki has peanut, so I can't offer it.", *map(says, offered)]
+    if offered:
+        parts.append("Would you like one of these?")
+        assert aloud(chat) == " ".join(parts)
+    else:
+        assert aloud(chat) == f"{parts[0]} What would you like instead?"
+
+
+def test_a_dish_that_is_not_there_says_so(server):
+    page = open_chat(server).page()
+    first = "There is no Masala Dosa at Chaat Hub 1. This is the closest:"
+    ask_it = "Shall I add it to your cart?"
+    page["messages"].append(message(f"{first}\n{dish_text(1, 'Rava Upma', 90)}\n\n{ask_it}"))
+    words = "There is no Masala Dosa at Chaat Hub 1. Rava Upma, 90 rupees."
+    assert aloud(None, page) == f"{words} {ask_it}"
+
+
+# Under or above a list of dishes. On the screen only.
+ON_THE_SCREEN = [
+    "Here are 3 dishes that fit, all with the spice level you asked for:",
+    "I'm not sure which one you mean:",
+    "Your usual is Masala Dosa from Chaat Hub 1, ₹286.",
+    "Last time you had Masala Dosa from Chaat Hub 1. Today it costs ₹286.",
+    "These are your usuals:",
+    "You might like these. For lunch, based on your last order and top ratings.",
+    "You might like this one. For tonight, the best rated that fit your food rules.",
+    "You might like these. For dinner, based on your South Indian and Desserts orders.",
+    "1 more restaurant has it.",
+    "12 more restaurants have it.",
+    "1 more version is on the menu.",
+    "4 more versions are on the menu.",
+    "You have seen every restaurant that has it. These are other sizes.",
+    "Only desserts match.",
+    "This one takes longer: Masala Dosa.",
+    "These take longer: Masala Dosa, Rava Upma.",
+    "Only one place has this right now. It's rated 2.5 out of 5, which is on the lower side.",
+    "Chaat Hub 1 is rated 2.5 out of 5, which is on the lower side.",
+    "These have lower ratings: Chaat Hub 1 (2.5) and Tasty House 2 (2.9).",
+    "These restaurants are in Mumbai, far from you in Bengaluru.",
+    f"No listed peanut or soy. {ALLERGEN_NOTE}",
+]
+# Said there too.
+STILL_SAID = {
+    "The restaurant data doesn't cover sesame, so we can't check for it.": (
+        "The restaurant data doesn't cover sesame, so we can't check for it."
+    ),
+    "Our menu doesn't say how light a dish is.": "Our menu doesn't say how light a dish is.",
+    "I kept to your usual budget of ₹300. Keep it, or do you want another limit for this chat?": (
+        "I kept to your usual budget of 300 rupees. "
+        "Keep it, or do you want another limit for this chat?"
+    ),
+    "Last time you had 2 Masala Dosa from Chaat Hub 1. Today one costs ₹286.": (
+        "Last time you had 2 Masala Dosa from Chaat Hub 1."
+    ),
+    "Chaat Hub 1 is closed right now.": "Chaat Hub 1 is closed right now.",
+}
+
+
+@pytest.mark.parametrize("language", ["english", "hinglish"])
+@pytest.mark.parametrize("text", [*ON_THE_SCREEN, *STILL_SAID])
+def test_what_is_said_around_the_dishes(server, language, text):
+    """Our own sentences, as they are in the chat. A new wording there fails here."""
+    assert still_english(text) == []
+    page = open_chat(server).page()
+    page["language"] = language
+    above = say_in(language, text)
+    page["messages"].append(message(f"{above}\n{dish_text(1, 'Rava Upma', 90)}\n\n{above}"))
+    words = aloud(None, page).replace("Rava Upma, 90 rupees.", "|")
+    if text in ON_THE_SCREEN:
+        assert words == "|"
+    elif language == "english":
+        assert words == f"{STILL_SAID[text]} | {STILL_SAID[text]}"
+    else:
+        before, after = words.split(" | ")
+        assert before == after and len(before) > 10
+
+
+@pytest.mark.parametrize(
+    ("text", "words"),
+    [
+        ("It is Spice 4: quite hot (4/5).", "It is Spice 4, quite hot, 4 out of 5."),
+        ("Masala Dosa (spice 4) takes 24–30 min", "Masala Dosa, spice 4, takes 24-30 min."),
+        ('- Dosa: 10% off & "hot"', "Dosa, 10 percent off and hot."),
+        ("Removed Masala Dosa (Large). Your cart is empty.", None),
+        (
+            "I swapped Masala Dosa (Large) for Masala Dosa (Regular).",
+            "I swapped Large Masala Dosa for Regular Masala Dosa.",
+        ),
+        ("That's 2 Masala Dosa (Large) now.", "That's 2 Masala Dosa now."),
+        (
+            "Did you mean Chaat Hub 1 (Chaat, rated 4.2) or Chaat Hub 2 (Chaat, rated 3.9, "
+            "closed right now)?",
+            "Did you mean Chaat Hub 1 or Chaat Hub 2, closed right now?",
+        ),
+        ("I'm back at 1:30 PM.", "I'm back at 1 30 PM."),
+    ],
+)
+def test_no_brackets_colons_or_symbols(server, text, words):
+    page = open_chat(server).page()
+    page["messages"].append(message(text))
+    spoken = aloud(None, page)
+    assert not set(spoken) & set('()[]:;/&%₹"*#–—')
+    if words:
+        assert spoken == words
+
+
+def test_every_size_of_the_dataset_is_known():
+    names = {dish["name"] for dish in read_json("dishes.json")}
+    assert {size for name in names for size in re.findall(r"\(([^)]*)\)", name)} == {*SIZES}
 
 
 def test_an_answer_about_the_same_dishes_does_not_read_them_again(server, play):
@@ -89,8 +271,8 @@ def test_an_answer_about_the_same_dishes_does_not_read_them_again(server, play):
 def test_the_question_which_version_is_read_by_both_voices(server, play):
     chat = open_chat(server, address_text=HOME)
     ask(chat, play, "one rava upma from Chaat Hub 1", [("add_to_cart", {"dish_id": "D0003"})])
-    first = "Chaat Hub 1 has more than one version. Which one would you like?"
-    assert aloud(chat).split("\n")[0] == first
+    dishes = " ".join(says(dish) for dish in chat.page()["offered"])
+    assert aloud(chat) == f"{dishes} Which one would you like?"
 
 
 def test_a_question_is_read(server, play):
@@ -103,22 +285,44 @@ def test_the_new_allergy_comes_with_its_question_at_the_end(server, play):
     chat = open_chat(server, address_text=HOME, allergies=[])
     ask(chat, play, "something spicy, no peanuts", look(spice_min=4))
     words = aloud(chat)
-    assert "No listed peanut." in words and "1, " in words
-    assert words.endswith("Should I save it?")
+    assert all(says(dish) in words for dish in chat.page()["offered"])
+    assert words.endswith("Which one would you like? You mentioned peanut. Should I save it?")
 
 
-def test_the_order_with_its_total_and_allergy_note_but_no_address(server, play):
+def test_the_order_question_has_the_dish_and_the_total_and_no_address(server, play):
     chat = open_chat(server, address_text=HOME, allergies=["peanut"])
     with_preview(chat, play)
     order = order_on_screen(chat)
     assert HOME in order["preview"]["address_text"]
     words = aloud(chat, order=order)
-    assert "1 Mysore Masala Dosa, 343 rupees, spice 4." in words and "No listed peanut." in words
-    assert f"The total is {order['preview']['total']} rupees." in words
-    assert words.endswith("Tap the button to place the order.")
-    assert "Secret" not in words
+    assert words == (
+        "1 Mysore Masala Dosa. The total is 343 rupees. Tap the button to place the order."
+    )
     # Even when the page of the order could not be loaded
     assert f"{order['preview']['total']} rupees" in aloud(chat)
+
+
+def test_an_order_with_two_sizes_and_a_change_of_the_cart(server, play):
+    chat = open_chat(server, address_text=HOME)
+    with_preview(chat, play)
+    page, order = chat.page(), order_on_screen(chat)
+    [one] = order["preview"]["items"]
+    order["preview"]["items"] = [
+        one | {"name": "Masala Dosa (Large)", "quantity": 2},
+        one | {"name": "Masala Dosa (Regular)"},
+        one | {"name": "Rava Upma (Large)"},
+    ]
+    order["preview"]["notes"] = ["Also avoiding: soy (you said this in chat).", NO_PEANUT]
+    page["messages"][-1]["text"] = (
+        "I swapped Medu Vada (Large) for Rava Upma (Large). The total went up from ₹300 to ₹343."
+        "\nHere is your order. This order is above your budget of ₹200. "
+        "Shall I order 2 Masala Dosa (Large) from Chaat Hub 1 for ₹343?"
+    )
+    assert aloud(chat, page, order) == (
+        "I swapped Medu Vada for Rava Upma. This order is above your budget of 200 rupees. "
+        "2 Large Masala Dosa, 1 Regular Masala Dosa, 1 Rava Upma. "
+        "The total is 343 rupees. Tap the button to place the order."
+    )
 
 
 def test_a_missing_address_is_asked_for_and_the_total_is_read(server, play):
@@ -135,8 +339,7 @@ def test_the_placed_order_is_read_with_its_total(server, play):
     with_preview(chat, play)
     chat.say("yes")
     words = aloud(chat)
-    assert words.startswith("Order placed: 1 Mysore Masala Dosa") and words.endswith(" rupees")
-    assert "Secret" not in words
+    assert words == "Order placed, 1 Mysore Masala Dosa, 343 rupees."
 
 
 def test_a_link_and_an_address_in_the_words_of_the_ai_are_left_out(server):
@@ -156,20 +359,17 @@ def test_a_hinglish_answer_is_read_in_hinglish(server, play):
     order_one_dosa(chat, play)
     order = order_on_screen(chat)
     words = aloud(chat, order=order)
-    assert f"Total {order['preview']['total']} rupaye hai." in words
+    assert f"Total {order['preview']['total']} rupees hai." in words
     assert words.endswith("Order karne ke liye button dabaiye.")
 
 
-KITCHEN = say_in("hinglish", ALLERGEN_NOTE)
-
-
 def test_the_note_about_the_kitchen_is_never_read(server, play):
-    """It stays on the screen. The short part before it is read, and so is a question."""
+    """It stays on the screen, and so does "No listed peanut." A question is read."""
     chat = open_chat(server, address_text=HOME, allergies=[])
     ask(chat, play, "something spicy, no peanuts", look(spice_min=4))
     assert ALLERGEN_NOTE in " ".join(shown_page(chat)["notes"])
     words = aloud(chat)
-    assert "No listed peanut." in words and words.endswith("Should I save it?")
+    assert "No listed" not in words and words.endswith("Should I save it?")
     assert "allergen list" not in words and "kitchen" not in words
 
 
@@ -179,7 +379,7 @@ def test_the_note_is_not_read_beside_an_order_either(server, play):
     order = order_on_screen(chat)
     assert ALLERGEN_NOTE in " ".join(order["preview"]["notes"])
     words = aloud(chat, order=order)
-    assert "No listed peanut." in words and "kitchen" not in words and "restaurant's" not in words
+    assert "listed" not in words and "kitchen" not in words and "restaurant's" not in words
 
 
 @pytest.mark.parametrize("language", ["english", "hinglish"])
@@ -202,7 +402,7 @@ def test_the_hinglish_dishes_are_read_without_the_note(server, play):
     ask(chat, play, "kuch teekha dikhao", look(spice_min=4))
     assert KITCHEN in " ".join(shown_page(chat)["notes"])
     words = aloud(chat)
-    assert "Listed nahi hai: peanut." in words
+    assert "Listed nahi hai" not in words
     assert "kitchen" not in words and "allergen list" not in words
 
 
@@ -213,7 +413,7 @@ def test_the_hinglish_dishes_are_read_without_the_note(server, play):
 def test_without_an_ai_the_short_words_of_the_page_are_read(server, start):
     page = open_chat(server).page()
     page["messages"].append(message(f"{start} for today. Something long."))
-    assert aloud(None, page) == NO_AI[start]
+    assert aloud(None, page) == NO_AI[start].replace("1:30", "1 30")
 
 
 @pytest.mark.parametrize(
@@ -242,8 +442,8 @@ def test_every_kind_of_answer_is_the_same_on_both_sides(server, play, wishes, wo
     ("text", "words"),
     [
         ("Removed: Mild\nWhat now?", "What now?"),
-        ("Got it. Which food? You can add a price.", "Got it.\nWhich food?\nYou can add a price."),
-        ("Leave out soy.\nShould I save it?", "Leave out soy.\nShould I save it?"),
+        ("Got it. Which food? You can add a price.", "Got it. Which food? You can add a price."),
+        ("Leave out soy.\nShould I save it?", "Leave out soy. Should I save it?"),
         ("Go to 77 secret street, not 177 Secret Street.", "Go to your address, not 177 Secret"),
     ],
 )

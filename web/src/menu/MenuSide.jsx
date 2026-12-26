@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { callServer } from '../api.js'
 import { logOf } from '../chat/chatLog.js'
 import { NO_AI_WORDS, pageFromChat } from '../chat/pageFromChat.js'
+import { keepTrying } from '../keepTrying.js'
 import { goTo } from '../navigation.js'
 import { minutesLeft } from '../orderStatus.js'
 import { newerOf, newsOf } from '../orderUpdates.js'
@@ -15,7 +16,7 @@ import { rulesInWords } from '../rules.js'
 import ChatAllergies, { afterRemoving } from '../browse/ChatAllergies.jsx'
 import { useIsWide } from '../useIsWide.js'
 import { useVoice } from '../useVoice.js'
-import { answerAloud } from '../voice/answerAloud.js'
+import { answerAloud, lineAloud } from '../voice/answerAloud.js'
 import { nextStep } from '../voice/nextStep.js'
 import { isReading, readAloud, stopReading, wakePlayer } from '../voice/startSpeaking.js'
 import { useSpeaker } from '../voice/useSpeaker.js'
@@ -53,11 +54,12 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const [asking, setAsking] = useState(null) // our own question: { line, question, choices }
   const [isLogOpen, setIsLogOpen] = useState(false)
   const [afterNewChat, setAfterNewChat] = useState(null) // what the first page says after "New chat"
+  const [isEmptied, setIsEmptied] = useState(false) // the first page says that the cart is empty now
   const [lastOrder, setLastOrder] = useState(null) // the order on the status page
   const [closedNews, setClosedNews] = useState([]) // ids of the status lines that were closed
   const isWide = useIsWide()
 
-  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer, onStart: beforeSending, onCart: loadAgain })
+  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer, onStart: beforeSending, onCart: loadAgain, onLost })
   const [words, setWords] = useState('') // in the box, not sent yet
   const [isSpoken, setIsSpoken] = useState(false) // at least a part of them came from the microphone
   const [heard, setHeard] = useState(null) // { text, isFinished }: the microphone is off, and now?
@@ -103,10 +105,16 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     setNewAnswer({ chat: newChat, order })
   }
 
-  // While Genie works, and when an answer broke off. A problem here only means an older number.
+  // While Genie works, and after an error. A problem here only means an older number.
   function loadAgain() {
-    loadCart().catch(() => {})
+    keepTrying(loadCart, { times: 3 }).catch(() => {})
     orders.loadOrders().catch(() => {})
+  }
+
+  // The order on the page is read again before it can be placed.
+  function onLost() {
+    checkout.doubt()
+    loadAgain()
   }
 
   // After each answer: the page that belongs to it. A reload shows the same one.
@@ -117,9 +125,9 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     const show = () => {
       showChat(newChat, next.order)
       setClosed(null)
-      if (next.path !== '/cart') return
-      checkout.set(next.order)
-      setAnswerPath('/cart')
+      setIsEmptied(Boolean(next.isEmptyNow))
+      if (next.path === '/cart') checkout.set(next.order)
+      if (next.path !== '/chat') setAnswerPath(next.path)
     }
     move(next.path, show, { looksTheSame: next.looksTheSame })
   }
@@ -183,11 +191,21 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const openCart = () =>
     twiggy.run(async () => {
       const order = await checkout.read(chat)
+      if (order.isEmpty) return showEmptied() // it was emptied in another tab
       move('/cart', () => {
         checkout.set(order)
         setAnswerPath(null)
       })
     })
+
+  // The last dish is gone: back to the menu.
+  function showEmptied() {
+    const show = () => {
+      setIsEmptied(true)
+      setAnswerPath(null)
+    }
+    move('/', show, { direction: 'back', looksTheSame: path === '/' })
+  }
 
   // The same dishes once more. Each one is checked again, and nothing is ordered before a yes.
   const orderAgain = (order) =>
@@ -211,17 +229,48 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         .then((page) => setCuisines((old) => ({ ...old, [cuisine]: page })))
         .catch(twiggy.setProblem)
     }
-    if (needsOrder) checkout.read(chat).then(checkout.set).catch(twiggy.setProblem)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [needsCuisine, needsOrder, cuisine])
+  }, [needsCuisine, cuisine])
 
-  // The cart is newer than the order on the page, for example because an answer broke off.
+  // Or the cart is newer than the order on the page, or an error left us in doubt.
   const isOld = isCart && Boolean(order?.isChecking || (order?.isEmpty && !checkout.order.isEmpty))
   const isFree = !twiggy.busy && !twiggy.isAnswering // else the order is read again at the end of that
+  const mustRead = needsOrder || (isOld && isFree)
   useEffect(() => {
-    if (isOld && isFree) checkout.read(chat).then(checkout.set).catch(twiggy.setProblem)
+    if (!mustRead) return
+    let isGone = false
+    let hasFailed = false
+    async function read() {
+      try {
+        return await checkout.read(chat)
+      } catch (problem) {
+        hasFailed = true
+        if (!isGone) twiggy.setProblem(problem)
+        throw problem
+      }
+    }
+    keepTrying(read, { isGone: () => isGone }).then((newOrder) => {
+      if (isGone) return
+      checkout.set(newOrder)
+    })
+    return () => {
+      isGone = true
+      if (hasFailed) twiggy.setProblem(null)
+    }
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOld, isFree, cart?.version])
+  }, [mustRead, checkout.order])
+
+  // The last dish went away while this page was open: with a button, or in another tab.
+  const hadDishes = useRef(false)
+  useEffect(() => {
+    if (!isCart || !order) hadDishes.current = false
+    else if (!order.isEmpty) hadDishes.current = true
+    else if (hadDishes.current && isFree) {
+      const soon = setTimeout(showEmptied) // the paper can't turn while React still shows this page
+      return () => clearTimeout(soon)
+    }
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCart, order?.isEmpty, isFree])
 
   // An order that was checked before must not be shown again later: the cart may be another one.
   const forgetOrder = checkout.set
@@ -378,6 +427,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   function beforeSending() {
     stopReading()
     closeNews()
+    setIsEmptied(false)
     if (speaker.isOn) wakePlayer()
   }
 
@@ -393,7 +443,8 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   // read now, it stays silent: it is on the screen. Only the browser's own voice reads it.
   function readStatus(lines) {
     if (!speaker.isOn || !isFree || isReading() || voice.isListening || voice.isWriting || heard) return
-    const text = lines.filter((line) => line.isChange).map((line) => line.text).join('\n')
+    const news = lines.filter((line) => line.isChange).map((line) => line.text)
+    const text = lineAloud(news, chat.language)
     if (text) readAloud({ text, language: chat.language })
   }
 
@@ -476,12 +527,15 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       return { ...page, ...quiet, said, steps, line: line || workingLine(steps), isWorking: true, hasNews: true }
     }
     if (asking) return { ...page, ...asking }
-    if (twiggy.problem) return { ...page, line: twiggy.problem.message, hasNews: true }
+    const emptied = isEmptied && path === '/' && !cart?.item_count ? lines.emptyNow : ''
+    const withEmptied = (line) => (/cart is empty|cart (ab )?khaali/.test(line) ? line : `${emptied} ${line}`.trim())
+    if (twiggy.problem) return { ...page, line: withEmptied(twiggy.problem.message), hasNews: true }
     if (isCart && checkout.news) return { ...page, line: checkout.news, hasNews: true }
 
     if (afterNewChat && path === '/' && chat.messages.length === 0) {
       return { ...page, line: afterNewChat, hasNews: true }
     }
+    if (emptied && !showsAnswer) return { ...page, line: withEmptied(page.line), hasNews: true }
     if (!showsAnswer || closed === lastId) return page
     const { steps } = answer
     const saysNothing = answer.line === null && !answer.question
@@ -492,7 +546,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     return {
       ...page,
       suggestions: [...links, ...page.suggestions],
-      line: answer.line ?? '',
+      line: withEmptied(answer.line ?? ''),
       question: answer.question && `${answer.question} ${answer.tip}`.trim(),
       said: answer.said,
       steps,
@@ -572,8 +626,9 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   }
 
   function close() {
-    if (asking) setAsking(null)
-    else setClosed(lastId)
+    if (asking) return setAsking(null)
+    setIsEmptied(false)
+    setClosed(lastId)
   }
 
   const isGrown = Boolean(talk.question) || talk.line.length > 120

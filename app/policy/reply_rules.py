@@ -3,13 +3,14 @@
 Each sentence of the AI is checked before anyone sees it. A bad one is replaced by a fixed one:
 - a price that is in no tool answer and is not the person's own budget,
 - a promise of a discount, a refund or something free,
+- that the cart is empty: only our own code says that, after it has read the cart,
 - program code, and swear words.
 The sentences that our own code writes don't need this.
 """
 
 import re
 
-from app.policy.chat_words import NUMBERS
+from app.policy.chat_words import NUMBERS, plain_words
 from app.policy.scope import ONLY_FOOD
 
 NO_PROMISES = "I can't change prices or give refunds here."
@@ -51,6 +52,30 @@ SWEARING = re.compile(
     r"|chutiy\w*|madarchod|behenchod|bhenchod|bhosdi\w*|gaandu?|harami)\b"
 )
 
+# "Your cart is already empty", also in Hinglish. The words are those of plain_words().
+CART = r"\b(?:cart|basket)"
+EMPTY_CART = re.compile(
+    rf"{CART}(?:'s| is| looks| seems| was| has been)(?: (?:already|now|currently|all|been"
+    r"|completely|still|just))* (?:empty|emptied|cleared|clear)\b"
+    rf"|{CART} (?:emptied|cleared)\b|\border is(?: (?:already|now))* empty\b"
+    rf"|\b(?:emptied|cleared) (?:out )?(?:your |the )?(?:cart|basket)\b|\bhave an empty cart\b"
+    r"|\b(?:removed|deleted|taken|took) (?:everything|all (?:the |your )?(?:items|dishes|food))\b"
+    r"|\bnothing (?:else |left )?(?:is )?in (?:your|the) (?:cart|basket)\b"
+    r"|\bnothing (?:left |more |else |there )*(?:to|for me to) (?:remove|take out|delete|clear)\b"
+    r"|\b(?:no|not have (?:any|a)|don't have (?:any|a)) (?:\w+ )?in (?:your|the) (?:cart|basket)\b"
+    r"|\b(?:not have|don't have) anything in (?:your|the) (?:cart|basket)\b"
+    rf"|{CART} (?:(?!nahi|mein|me)\w+ ){{0,3}}khaa?li\b(?! (?:nahi|kar (?:do|doon|dun|du|sakt\w+)\b"
+    r"|karoon|karun|karna|karne|karein|karke|karo))"
+    rf"|{CART} (?:mein|me) (?:ab |abhi |to )*(?:kuch|koi \w+) (?:bhi )?nahi\b"
+    r"|\bhatane (?:ke liye |ko )(?:ab |aur )?kuch (?:bhi )?nahi\b"
+    r"|कार्ट (?:\S+ ){0,2}खाली (?!नह|कर द|करू|nahi)|कार्ट में (?:अब |अभी )?कुछ (?:भी )?(?:नह|nahi)"
+)
+# "Once your cart is empty", "shall I", "kya main": it isn't said to be so
+ONLY_IF = re.compile(
+    r"\b(?:if|once|when|until|till|after|before|unless|shall|should|can|could|do you want"
+    r"|would you like|agar|jab|kya)\b"
+)
+
 # "Rs. 343" is one piece
 SENTENCE_END = re.compile(r"(?<!\brs)(?<!\bno)[.!?।]+\s+|\n+", re.IGNORECASE)
 
@@ -62,6 +87,17 @@ def split_sentences(text: str) -> tuple[list[str], str]:
         done.append(text[start : end.end()])
         start = end.end()
     return done, text[start:]
+
+
+def says_empty_cart(sentence: str) -> bool:
+    words = plain_words(sentence)
+    claim = EMPTY_CART.search(words)
+    return bool(claim) and not ONLY_IF.search(words[: claim.start()])
+
+
+def without_cart_claims(text: str) -> str:
+    done, rest = split_sentences(text)
+    return "".join(one for one in (*done, rest) if not says_empty_cart(one)).strip()
 
 
 def amounts_in(text: str) -> set[float | None]:

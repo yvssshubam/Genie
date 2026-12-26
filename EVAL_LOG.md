@@ -78,3 +78,19 @@ A second check, with only the raw dataset, found all 72 shown dishes right: they
 | "my usual and a coke" | 1 | Genie said that there is no coke, and nothing about the usual. It invented nothing, but the first half got no answer | Known gap: only "my usual" without another wish is read |
 
 **Found on the way.** The question "Which one would you like?" after several versions of a dish was read by the browser's voice, but not by Gnani. Both read it now, and a test compares them.
+
+## 26 December 2026: "Your cart is already empty", with a dish still on the page
+
+Found by hand on the website, not by a run. On the "Your order" page the only dish was removed through Genie. Genie said that the cart was already empty. The page still showed the dish, ₹272 and "Place order".
+
+| Cause | What our code did | Change |
+| --- | --- | --- |
+| Genie: nobody checked the AI's words about the cart. It could say "already empty" without a tool, or after it had tried to remove a wrong dish | Such a sentence went to the person as it was, also when the dish was still there | The AI's sentence is taken out. Our code reads the cart and writes what is true. If the dish is still there after "remove it", it asks "Shall I take it out?", with a button that needs no AI |
+| Genie: after a real removal, the AI got back only "total 0", with no word that it had worked | It could try again, and say "nothing to remove" | It is told that the cart is empty now, and that it worked |
+| The page: when the cart could not be read after an answer, the old order stayed, with its button | The server would have refused that order, but the page was wrong | The button is off ("Checking your order…"), and the page reads the cart again until it works |
+
+We can't say which of the first and the third cause it was that day: that chat is not in the database of this laptop. The nearest chat there has one removal, which worked. Tests showed all three in the old code.
+
+**The 40 again, without an AI.** We played the saved AI answers of `official-3.5` through the code before and after this change. All 40 samples and our two extra ones, 80 messages, gave the same answers, dishes, carts and orders. This doesn't show what the AI would answer today.
+
+**With a real AI**, Gemini 3.5 Flash-Lite: 4 calls, "remove it" once with the old code and once with the new code. Both times the dish was really removed. So the mistake did not come back by itself, and the fix is tested with an AI that is made to say the wrong thing.
