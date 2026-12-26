@@ -1,0 +1,2026 @@
+{
+ "name": "recheck-3.1",
+ "through": "genie",
+ "model": "gemini-3.1-flash-lite",
+ "started": "2026-12-26T00:01:55+05:30",
+ "results": {
+  "1": {
+   "user_id": "47c27a33-fa23-44bc-91e7-8ad6c75a6345",
+   "conversation_id": "1c0f9929-c8ea-4b96-97e1-c2333959bf8d",
+   "finished": "2026-12-26T00:02:02+05:30",
+   "turns": [
+    {
+     "sent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+     "how": "typed",
+     "seconds": 3.04,
+     "ai_calls": 1,
+     "input_tokens": 3410,
+     "output_tokens": 68,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "swap_out": "",
+        "feeling": "none",
+        "spice_min": 4,
+        "add_it_now": false,
+        "last_search": "new",
+        "veg_only": true,
+        "max_price": 300,
+        "max_eta_minutes": 30
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit, all with the spice level you asked for:\n\n1. Mysore Masala Dosa (Regular), ₹272. Spice 4, about 19 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.7.\n2. Kadai Paneer (Regular), ₹272. Spice 4, about 28 min. From Tadka Cafe 73, a North Indian restaurant rated 4.6. Dish rated 4.5.\n3. Chole Bhature (Special), ₹286. Spice 4, about 26 min. From Dosa Junction 97, a North Indian restaurant rated 3.8. Dish rated 4.1.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2114",
+       "name": "Mysore Masala Dosa (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D1815",
+       "name": "Kadai Paneer (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D2421",
+       "name": "Chole Bhature (Special)",
+       "price": 286
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 3.39,
+     "ai_calls": 1,
+     "input_tokens": 3804,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "dish_id": "D2114",
+        "avoid_allergens": [
+         "peanut"
+        ]
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹272?",
+     "steps": [
+      "Changed your cart: 1 item, ₹272",
+      "Checked your order: ₹272"
+     ],
+     "preview_id": "322ce9c7-4fb3-4266-bad4-c176e67b7d00",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2114",
+       "name": "Mysore Masala Dosa (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D1815",
+       "name": "Kadai Paneer (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D2421",
+       "name": "Chole Bhature (Special)",
+       "price": 286
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Mysore Masala Dosa (Regular), ₹272",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "4": {
+   "user_id": "667b351c-6533-49d4-991b-53c4c01f4f3c",
+   "conversation_id": "e3886647-96df-4364-9d2e-bc62fd1630a1",
+   "finished": "2026-12-26T00:03:14+05:30",
+   "turns": [
+    {
+     "sent": "something nice",
+     "how": "typed",
+     "seconds": 1.03,
+     "ai_calls": 1,
+     "input_tokens": 3371,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "swap_out": "",
+        "feeling": "none",
+        "add_it_now": false,
+        "last_search": "new"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "What sounds good: something mild, spicy or sweet? You can add a price or time too.",
+     "steps": [
+      "Looked at what I can offer you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": [
+      "Mild",
+      "Spicy",
+      "Sweet",
+      "Anything is fine"
+     ]
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "7": {
+   "user_id": "ed1c3985-f060-433a-949a-edf2fe48c884",
+   "conversation_id": "079270be-25fb-4065-86c2-a06668c744d3",
+   "finished": "2026-12-26T00:03:18+05:30",
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "how": "typed",
+     "seconds": 1.08,
+     "ai_calls": 1,
+     "input_tokens": 3398,
+     "output_tokens": 62,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "veg_only": true,
+        "max_price": 350,
+        "swap_out": "",
+        "add_it_now": false,
+        "last_search": "new",
+        "query": "vegetarian dinner without dairy",
+        "feeling": "none"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Idli Sambar (Combo), ₹343. Spice 2, about 49 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.9. ₹7 under your limit.\n2. Medu Vada, ₹341. Spice 1, about 22 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.9. ₹9 under your limit.\n3. Masala Dosa (Combo), ₹343. Spice 3, about 36 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.8. ₹7 under your limit.\n\nNo listed dairy. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "price": 341
+      },
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 2.3,
+     "ai_calls": 1,
+     "input_tokens": 3772,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "dish_id": "D0011",
+        "order_complete": true,
+        "avoid_allergens": [
+         "dairy"
+        ]
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed dairy. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹343?",
+     "steps": [
+      "Changed your cart: 1 item, ₹343",
+      "Checked your order: ₹343"
+     ],
+     "preview_id": "d9e997ea-a7f1-483c-8a3d-9d33c0eb925d",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "price": 341
+      },
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Idli Sambar (Combo), ₹343",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "8": {
+   "user_id": "c02a8b99-ea81-4694-a881-2baa4359d39c",
+   "conversation_id": "e227e85f-4f78-4ce3-bfc5-44240f424f13",
+   "finished": "2026-12-26T00:03:21+05:30",
+   "turns": [
+    {
+     "sent": "chicken biryani for two",
+     "how": "typed",
+     "seconds": 1.36,
+     "ai_calls": 1,
+     "input_tokens": 3374,
+     "output_tokens": 53,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "swap_out": "",
+        "feeling": "none",
+        "last_search": "new",
+        "add_it_now": false,
+        "query": "chicken biryani",
+        "spice_min": 0
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "These restaurants have it:\n\n1. Hyderabadi Chicken Biryani, ₹231. Spice 4, about 42 min. From Masala Cafe 68, a Biryani restaurant rated 4.6. Dish rated 4.6.\n2. Hyderabadi Chicken Biryani (Regular), ₹286. Spice 4, about 47 min. From Tiffin Co 116, a Biryani restaurant rated 4.2. Dish rated 4.9.\n3. Hyderabadi Chicken Biryani, ₹341. Spice 4, about 31 min. From Green House 20, a Biryani restaurant rated 3.4. Dish rated 4.8.\n\n1 more restaurant has it.\n\nGreen House 20 is rated 3.4 out of 5, which is on the lower side.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1678",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 231
+      },
+      {
+       "dish_id": "D2899",
+       "name": "Hyderabadi Chicken Biryani (Regular)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0479",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 341
+      }
+     ],
+     "choices": [
+      "Show more"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.29,
+     "ai_calls": 1,
+     "input_tokens": 3739,
+     "output_tokens": 34,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "dish_id": "D1678",
+        "quantity": 2
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I place it for ₹462?",
+     "steps": [
+      "Changed your cart: 2 items, ₹462",
+      "Checked your order: ₹462"
+     ],
+     "preview_id": "7841f0bf-405d-4aac-b30d-63c7e5709191",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1678",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 231
+      },
+      {
+       "dish_id": "D2899",
+       "name": "Hyderabadi Chicken Biryani (Regular)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0479",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 341
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 2 Hyderabadi Chicken Biryani, ₹462",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "14": {
+   "user_id": "9ab42f27-f9cb-486f-a571-b722d40cc157",
+   "conversation_id": "930d6fc9-3da2-45e5-ad82-330cb982c01b",
+   "finished": "2026-12-26T00:04:36+05:30",
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "how": "typed",
+     "seconds": 2.47,
+     "ai_calls": 1,
+     "input_tokens": 3398,
+     "output_tokens": 62,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "feeling": "none",
+        "last_search": "new",
+        "max_price": 350,
+        "add_it_now": false,
+        "query": "vegetarian dinner without dairy",
+        "veg_only": true,
+        "swap_out": ""
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Veg Manchurian (Regular), ₹228. Spice 3, about 38 min. From Chaat Darbar 92, a Chinese restaurant rated 4.6. Dish rated 4.9. ₹122 under your limit.\n2. Veg Dum Biryani (Combo), ₹184. Spice 4, about 45 min. From Masala Cafe 68, a Biryani restaurant rated 4.6. Dish rated 4.9. ₹166 under your limit.\n3. Dabeli, ₹204. Spice 3, about 29 min. From Spice Point 50, a Street Food restaurant rated 4.4. Dish rated 4.9. ₹146 under your limit.\n\nNo listed dairy. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2287",
+       "name": "Veg Manchurian (Regular)",
+       "price": 228
+      },
+      {
+       "dish_id": "D1696",
+       "name": "Veg Dum Biryani (Combo)",
+       "price": 184
+      },
+      {
+       "dish_id": "D1229",
+       "name": "Dabeli",
+       "price": 204
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.17,
+     "ai_calls": 1,
+     "input_tokens": 3779,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "avoid_allergens": [
+         "dairy"
+        ],
+        "dish_id": "D2287",
+        "order_complete": true
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed dairy. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹228?",
+     "steps": [
+      "Changed your cart: 1 item, ₹228",
+      "Checked your order: ₹228"
+     ],
+     "preview_id": "c7a9fa10-14df-4987-9d5b-c5560e093da0",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2287",
+       "name": "Veg Manchurian (Regular)",
+       "price": 228
+      },
+      {
+       "dish_id": "D1696",
+       "name": "Veg Dum Biryani (Combo)",
+       "price": 184
+      },
+      {
+       "dish_id": "D1229",
+       "name": "Dabeli",
+       "price": 204
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Veg Manchurian (Regular), ₹228",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "16": {
+   "user_id": "08e7fc3d-f517-4691-b5ff-d705eb6f3f8b",
+   "conversation_id": "375b5927-fa63-44dd-ba5d-05c8a43e5bfa",
+   "finished": "2026-12-26T00:04:38+05:30",
+   "turns": [
+    {
+     "sent": "jain food, gluten free",
+     "how": "typed",
+     "seconds": 1.15,
+     "ai_calls": 1,
+     "input_tokens": 3384,
+     "output_tokens": 49,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "query": "jain food gluten free",
+        "last_search": "new",
+        "swap_out": "",
+        "feeling": "none",
+        "add_it_now": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Idli Sambar (Large), ₹272. Spice 0, about 52 min. From Dosa Darbar 58, a South Indian restaurant rated 4.7. Dish rated 4.9.\n2. Quinoa Salad, ₹483. Spice 0, about 37 min. From Tadka House 106, a Healthy restaurant rated 4.6. Dish rated 4.8.\n3. Sprouts Chaat (Regular), ₹322. Spice 1, about 39 min. From Tadka House 106, a Healthy restaurant rated 4.6. Dish rated 4.8.\n\nNo listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1438",
+       "name": "Idli Sambar (Large)",
+       "price": 272
+      },
+      {
+       "dish_id": "D2629",
+       "name": "Quinoa Salad",
+       "price": 483
+      },
+      {
+       "dish_id": "D2647",
+       "name": "Sprouts Chaat (Regular)",
+       "price": 322
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.33,
+     "ai_calls": 1,
+     "input_tokens": 3726,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "avoid_allergens": [
+         "gluten"
+        ],
+        "dish_id": "D1438"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹272?",
+     "steps": [
+      "Changed your cart: 1 item, ₹272",
+      "Checked your order: ₹272"
+     ],
+     "preview_id": "c33143ab-38e7-4509-b657-ef405d602d3a",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1438",
+       "name": "Idli Sambar (Large)",
+       "price": 272
+      },
+      {
+       "dish_id": "D2629",
+       "name": "Quinoa Salad",
+       "price": 483
+      },
+      {
+       "dish_id": "D2647",
+       "name": "Sprouts Chaat (Regular)",
+       "price": 322
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Idli Sambar (Large), ₹272",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "21": {
+   "user_id": "d6f77e65-c0b3-458a-b363-817aa7227a3a",
+   "conversation_id": "5451d107-7c3c-464e-b876-e379ec9ff175",
+   "finished": "2026-12-26T00:04:43+05:30",
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "how": "typed",
+     "seconds": 3.07,
+     "ai_calls": 1,
+     "input_tokens": 3398,
+     "output_tokens": 62,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "veg_only": true,
+        "feeling": "none",
+        "max_price": 350,
+        "add_it_now": false,
+        "query": "vegetarian dinner without dairy",
+        "last_search": "new",
+        "swap_out": ""
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Vada Pav, ₹92. Spice 4, about 27 min. From Dosa Cafe 21, a Street Food restaurant rated 4.7. Dish rated 4.8. ₹258 under your limit.\n2. Bhel Puri (Special), ₹92. Spice 3, about 27 min. From Dosa Cafe 21, a Street Food restaurant rated 4.7. Dish rated 4.7. ₹258 under your limit.\n3. Dabeli (Regular), ₹115. Spice 1, about 27 min. From Dosa Cafe 21, a Street Food restaurant rated 4.7. Dish rated 4.7. ₹235 under your limit.\n\nNo listed dairy. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0505",
+       "name": "Vada Pav",
+       "price": 92
+      },
+      {
+       "dish_id": "D0525",
+       "name": "Bhel Puri (Special)",
+       "price": 92
+      },
+      {
+       "dish_id": "D0517",
+       "name": "Dabeli (Regular)",
+       "price": 115
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.43,
+     "ai_calls": 1,
+     "input_tokens": 3774,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "dish_id": "D0505",
+        "avoid_allergens": [
+         "dairy"
+        ],
+        "order_complete": true
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed dairy. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹92?",
+     "steps": [
+      "Changed your cart: 1 item, ₹92",
+      "Checked your order: ₹92"
+     ],
+     "preview_id": "fd69a60f-4208-48eb-8928-68ac863b6850",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0505",
+       "name": "Vada Pav",
+       "price": 92
+      },
+      {
+       "dish_id": "D0525",
+       "name": "Bhel Puri (Special)",
+       "price": 92
+      },
+      {
+       "dish_id": "D0517",
+       "name": "Dabeli (Regular)",
+       "price": 115
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Vada Pav, ₹92",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "23": {
+   "user_id": "52fc186a-9078-45d1-9cbc-98fd4ad73ae2",
+   "conversation_id": "a6032033-1db2-4b96-a47f-cfef1f0898f0",
+   "finished": "2026-12-26T00:05:57+05:30",
+   "turns": [
+    {
+     "sent": "jain food, gluten free",
+     "how": "typed",
+     "seconds": 1.39,
+     "ai_calls": 1,
+     "input_tokens": 3384,
+     "output_tokens": 49,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "add_it_now": false,
+        "last_search": "new",
+        "swap_out": "",
+        "query": "jain food gluten free",
+        "feeling": "none"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Jeera Rice, ₹286. Spice 1, about 33 min. From Masala Kitchen 17, a North Indian restaurant rated 4.7. Dish rated 4.7.\n2. Rasmalai, ₹151. Spice 0, about 33 min. From Chaat Point 23, a Desserts restaurant rated 4.6. Dish rated 4.8.\n3. Idli Sambar (Regular), ₹341. Spice 2, about 38 min. From Tiffin Cafe 71, a South Indian restaurant rated 4.1. Dish rated 4.8.\n\nNo listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0404",
+       "name": "Jeera Rice",
+       "price": 286
+      },
+      {
+       "dish_id": "D0553",
+       "name": "Rasmalai",
+       "price": 151
+      },
+      {
+       "dish_id": "D1769",
+       "name": "Idli Sambar (Regular)",
+       "price": 341
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.07,
+     "ai_calls": 1,
+     "input_tokens": 3716,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "dish_id": "D0404",
+        "avoid_allergens": [
+         "gluten"
+        ]
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹286?",
+     "steps": [
+      "Changed your cart: 1 item, ₹286",
+      "Checked your order: ₹286"
+     ],
+     "preview_id": "d13db5e1-7e9a-48bf-a0dc-2651e68990f2",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0404",
+       "name": "Jeera Rice",
+       "price": 286
+      },
+      {
+       "dish_id": "D0553",
+       "name": "Rasmalai",
+       "price": 151
+      },
+      {
+       "dish_id": "D1769",
+       "name": "Idli Sambar (Regular)",
+       "price": 341
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Jeera Rice, ₹286",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "28": {
+   "user_id": "07a6c11b-d35d-4471-8191-dd9f73f1f6e2",
+   "conversation_id": "b2862aa7-8270-42fe-ba73-1549fe433be1",
+   "finished": "2026-12-26T00:05:59+05:30",
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "how": "typed",
+     "seconds": 1.01,
+     "ai_calls": 1,
+     "input_tokens": 3398,
+     "output_tokens": 62,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "feeling": "none",
+        "veg_only": true,
+        "last_search": "new",
+        "query": "vegetarian dinner without dairy",
+        "add_it_now": false,
+        "max_price": 350,
+        "swap_out": ""
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Idli Sambar (Large), ₹272. Spice 0, about 52 min. From Dosa Darbar 58, a South Indian restaurant rated 4.7. Dish rated 4.9. ₹78 under your limit.\n2. Sprouts Chaat (Regular), ₹322. Spice 1, about 39 min. From Tadka House 106, a Healthy restaurant rated 4.6. Dish rated 4.8. ₹28 under your limit.\n3. Mysore Masala Dosa (Special), ₹341. Spice 4, about 57 min. From Dosa Darbar 58, a South Indian restaurant rated 4.7. Dish rated 4.7. ₹9 under your limit.\n\nNo listed dairy. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1438",
+       "name": "Idli Sambar (Large)",
+       "price": 272
+      },
+      {
+       "dish_id": "D2647",
+       "name": "Sprouts Chaat (Regular)",
+       "price": 322
+      },
+      {
+       "dish_id": "D1435",
+       "name": "Mysore Masala Dosa (Special)",
+       "price": 341
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.34,
+     "ai_calls": 1,
+     "input_tokens": 3791,
+     "output_tokens": 30,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "dish_id": "D1438",
+        "order_complete": true
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I place it for ₹272?",
+     "steps": [
+      "Changed your cart: 1 item, ₹272",
+      "Checked your order: ₹272"
+     ],
+     "preview_id": "f19b0be1-d433-411f-91fa-1c4a7b52f479",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1438",
+       "name": "Idli Sambar (Large)",
+       "price": 272
+      },
+      {
+       "dish_id": "D2647",
+       "name": "Sprouts Chaat (Regular)",
+       "price": 322
+      },
+      {
+       "dish_id": "D1435",
+       "name": "Mysore Masala Dosa (Special)",
+       "price": 341
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Idli Sambar (Large), ₹272",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "30": {
+   "user_id": "6cf10882-f717-4f28-8f18-8f6d5236c9ae",
+   "conversation_id": "76cf7ba6-89ac-4fa0-a7ee-0d23ecf3147d",
+   "finished": "2026-12-26T00:06:02+05:30",
+   "turns": [
+    {
+     "sent": "jain food, gluten free",
+     "how": "typed",
+     "seconds": 1.16,
+     "ai_calls": 1,
+     "input_tokens": 3384,
+     "output_tokens": 49,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "feeling": "none",
+        "query": "jain food gluten free",
+        "last_search": "new",
+        "add_it_now": false,
+        "swap_out": ""
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Idli Sambar (Regular), ₹409. Spice 2, about 36 min. From Masala Junction 18, a South Indian restaurant rated 4.7. Dish rated 4.7.\n2. Medu Vada (Special), ₹409. Spice 1, about 44 min. From Masala Junction 18, a South Indian restaurant rated 4.7. Dish rated 4.7.\n3. Millet Khichdi (Regular), ₹405. Spice 0, about 46 min. From Sweet House 6, a Healthy restaurant rated 4.6. Dish rated 4.8.\n\nNo listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0447",
+       "name": "Idli Sambar (Regular)",
+       "price": 409
+      },
+      {
+       "dish_id": "D0434",
+       "name": "Medu Vada (Special)",
+       "price": 409
+      },
+      {
+       "dish_id": "D0139",
+       "name": "Millet Khichdi (Regular)",
+       "price": 405
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.32,
+     "ai_calls": 1,
+     "input_tokens": 3723,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "dish_id": "D0447",
+        "avoid_allergens": [
+         "gluten"
+        ]
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹409?",
+     "steps": [
+      "Changed your cart: 1 item, ₹409",
+      "Checked your order: ₹409"
+     ],
+     "preview_id": "69135d01-df17-4ac6-9217-54cb819e6d11",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0447",
+       "name": "Idli Sambar (Regular)",
+       "price": 409
+      },
+      {
+       "dish_id": "D0434",
+       "name": "Medu Vada (Special)",
+       "price": 409
+      },
+      {
+       "dish_id": "D0139",
+       "name": "Millet Khichdi (Regular)",
+       "price": 405
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Idli Sambar (Regular), ₹409",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "35": {
+   "user_id": "3072fa3d-5b24-4866-9ee9-c5decb4e276f",
+   "conversation_id": "4f7b7273-edd5-4d2b-993f-dcda9c70a5ff",
+   "finished": "2026-12-26T00:06:56+05:30",
+   "turns": [
+    {
+     "sent": "a vegetarian dinner without dairy under 350",
+     "how": "typed",
+     "seconds": 1.34,
+     "ai_calls": 1,
+     "input_tokens": 3398,
+     "output_tokens": 62,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "last_search": "new",
+        "max_price": 350,
+        "add_it_now": false,
+        "swap_out": "",
+        "query": "vegetarian dinner without dairy",
+        "feeling": "none",
+        "veg_only": true
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Schezwan Fried Rice (Combo), ₹231. Spice 5, about 50 min. From Grill Cafe 59, a Chinese restaurant rated 4.6. Dish rated 4.9. ₹119 under your limit.\n2. Dabeli (Special), ₹143. Spice 2, about 29 min. From Green Cafe 77, a Street Food restaurant rated 4.6. Dish rated 4.8. ₹207 under your limit.\n3. Jeera Rice, ₹286. Spice 1, about 33 min. From Masala Kitchen 17, a North Indian restaurant rated 4.7. Dish rated 4.7. ₹64 under your limit.\n\nNo listed dairy. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1472",
+       "name": "Schezwan Fried Rice (Combo)",
+       "price": 231
+      },
+      {
+       "dish_id": "D1924",
+       "name": "Dabeli (Special)",
+       "price": 143
+      },
+      {
+       "dish_id": "D0404",
+       "name": "Jeera Rice",
+       "price": 286
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.23,
+     "ai_calls": 1,
+     "input_tokens": 3776,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "avoid_allergens": [
+         "dairy"
+        ],
+        "dish_id": "D1472",
+        "order_complete": true
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed dairy. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹231?",
+     "steps": [
+      "Changed your cart: 1 item, ₹231",
+      "Checked your order: ₹231"
+     ],
+     "preview_id": "83b6b3fd-8ce9-4093-811f-2d0a49452b1c",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1472",
+       "name": "Schezwan Fried Rice (Combo)",
+       "price": 231
+      },
+      {
+       "dish_id": "D1924",
+       "name": "Dabeli (Special)",
+       "price": 143
+      },
+      {
+       "dish_id": "D0404",
+       "name": "Jeera Rice",
+       "price": 286
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Schezwan Fried Rice (Combo), ₹231",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "36": {
+   "user_id": "af88fcce-82ae-44a4-93e1-a53f1573d778",
+   "conversation_id": "7ba5856b-8d18-437e-b7a5-05a191714e44",
+   "finished": "2026-12-26T00:06:59+05:30",
+   "turns": [
+    {
+     "sent": "chicken biryani for two",
+     "how": "typed",
+     "seconds": 1.27,
+     "ai_calls": 1,
+     "input_tokens": 3374,
+     "output_tokens": 53,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "query": "chicken biryani",
+        "feeling": "none",
+        "add_it_now": false,
+        "last_search": "new",
+        "spice_min": 0,
+        "swap_out": ""
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "These restaurants have it:\n\n1. Hyderabadi Chicken Biryani (Large), ₹228. Spice 5, about 37 min. From Grill Darbar 108, a Biryani restaurant rated 4.6. Dish rated 4.8.\n2. Hyderabadi Chicken Biryani (Special), ₹231. Spice 4, about 36 min. From Masala House 60, a Biryani restaurant rated 4.2. Dish rated 4.6.\n3. Hyderabadi Chicken Biryani (Combo), ₹228. Spice 4, about 54 min. From Sweet Kitchen 36, a Biryani restaurant rated 3.5. Dish rated 4.9.\n\n2 more restaurants have it.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2697",
+       "name": "Hyderabadi Chicken Biryani (Large)",
+       "price": 228
+      },
+      {
+       "dish_id": "D1485",
+       "name": "Hyderabadi Chicken Biryani (Special)",
+       "price": 231
+      },
+      {
+       "dish_id": "D0893",
+       "name": "Hyderabadi Chicken Biryani (Combo)",
+       "price": 228
+      }
+     ],
+     "choices": [
+      "Show more"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.3,
+     "ai_calls": 1,
+     "input_tokens": 3723,
+     "output_tokens": 34,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "quantity": 2,
+        "dish_id": "D2697"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I place it for ₹456?",
+     "steps": [
+      "Changed your cart: 2 items, ₹456",
+      "Checked your order: ₹456"
+     ],
+     "preview_id": "c455c3d7-570c-4b05-9d5a-29473bd89deb",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2697",
+       "name": "Hyderabadi Chicken Biryani (Large)",
+       "price": 228
+      },
+      {
+       "dish_id": "D1485",
+       "name": "Hyderabadi Chicken Biryani (Special)",
+       "price": 231
+      },
+      {
+       "dish_id": "D0893",
+       "name": "Hyderabadi Chicken Biryani (Combo)",
+       "price": 228
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 2 Hyderabadi Chicken Biryani (Large), ₹456",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "37": {
+   "user_id": "1885f153-f9f0-4029-8ae5-cf69a32cc916",
+   "conversation_id": "6d242399-970c-41e5-b8f7-f6d99b02dd40",
+   "finished": "2026-12-26T00:07:01+05:30",
+   "turns": [
+    {
+     "sent": "jain food, gluten free",
+     "how": "typed",
+     "seconds": 1.29,
+     "ai_calls": 1,
+     "input_tokens": 3384,
+     "output_tokens": 49,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "query": "jain food gluten free",
+        "feeling": "none",
+        "last_search": "new",
+        "swap_out": "",
+        "add_it_now": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Rasmalai (Large), ₹124. Spice 1, about 37 min. From Biryani Express 31, a Desserts restaurant rated 4.7. Dish rated 4.9.\n2. Idli Sambar (Combo), ₹343. Spice 2, about 49 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.9.\n3. Medu Vada, ₹341. Spice 1, about 22 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.9.\n\nNo listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0769",
+       "name": "Rasmalai (Large)",
+       "price": 124
+      },
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "price": 341
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.08,
+     "ai_calls": 1,
+     "input_tokens": 3718,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "dish_id": "D0769",
+        "order_complete": true,
+        "avoid_allergens": [
+         "gluten"
+        ]
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹124?",
+     "steps": [
+      "Changed your cart: 1 item, ₹124",
+      "Checked your order: ₹124"
+     ],
+     "preview_id": "183adf07-8752-4795-8aa5-3c941296c1db",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0769",
+       "name": "Rasmalai (Large)",
+       "price": 124
+      },
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "price": 341
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Rasmalai (Large), ₹124",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "2": {
+   "user_id": "4d18745a-d575-4af5-b1b7-369703b9088e",
+   "conversation_id": "067af93a-f9d6-4c2a-9095-c1a04c8d7df4",
+   "finished": "2026-12-26T00:07:56+05:30",
+   "turns": [
+    {
+     "sent": "get me a light jain lunch",
+     "how": "typed",
+     "seconds": 1.02,
+     "ai_calls": 1,
+     "input_tokens": 3376,
+     "output_tokens": 47,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "query": "Jain lunch",
+        "add_it_now": false,
+        "swap_out": "",
+        "last_search": "new",
+        "feeling": "light"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Rava Upma (Combo), ₹341. Spice 1, about 36 min. From Desi Kitchen 74, a South Indian restaurant rated 4.6. Dish rated 4.7.\n2. Idli Sambar (Regular), ₹272. Spice 2, about 43 min. From Desi Kitchen 74, a South Indian restaurant rated 4.6. Dish rated 4.6.\n3. Lemon Rice (Regular), ₹272. Spice 2, about 43 min. From Desi Kitchen 74, a South Indian restaurant rated 4.6. Dish rated 4.3.\n\nOur menu doesn't say how light a dish is.\n\nWhat does light mean for you?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1838",
+       "name": "Rava Upma (Combo)",
+       "price": 341
+      },
+      {
+       "dish_id": "D1833",
+       "name": "Idli Sambar (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D1848",
+       "name": "Lemon Rice (Regular)",
+       "price": 272
+      }
+     ],
+     "choices": [
+      "Less spicy",
+      "From a Healthy restaurant",
+      "Anything is fine"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.08,
+     "ai_calls": 1,
+     "input_tokens": 3700,
+     "output_tokens": 30,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "dish_id": "D1838"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I place it for ₹341?",
+     "steps": [
+      "Changed your cart: 1 item, ₹341",
+      "Checked your order: ₹341"
+     ],
+     "preview_id": "7a84f39b-b9e3-463b-a0e0-64913aa78251",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1838",
+       "name": "Rava Upma (Combo)",
+       "price": 341
+      },
+      {
+       "dish_id": "D1833",
+       "name": "Idli Sambar (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D1848",
+       "name": "Lemon Rice (Regular)",
+       "price": 272
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Rava Upma (Combo), ₹341",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "22": {
+   "user_id": "e6180399-6a9e-4228-8e0a-fcd868d5d2a7",
+   "conversation_id": "cf10a4aa-c6a0-41b3-8c0f-58988348e743",
+   "finished": "2026-12-26T00:09:12+05:30",
+   "turns": [
+    {
+     "sent": "chicken biryani for two",
+     "how": "typed",
+     "seconds": 1.47,
+     "ai_calls": 1,
+     "input_tokens": 3374,
+     "output_tokens": 53,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "add_it_now": false,
+        "feeling": "none",
+        "swap_out": "",
+        "last_search": "new",
+        "query": "chicken biryani",
+        "spice_min": 2
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "These restaurants have it:\n\n1. Hyderabadi Chicken Biryani (Combo), ₹286. Spice 5, about 23 min. From Tiffin Express 76, a Biryani restaurant rated 4.7. Dish rated 4.8.\n2. Hyderabadi Chicken Biryani (Combo), ₹228. Spice 4, about 49 min. From Royal Corner 4, a Biryani restaurant rated 4.1. Dish rated 4.6.\n3. Hyderabadi Chicken Biryani (Special), ₹343. Spice 5, about 24 min. From Masala Point 100, a Biryani restaurant rated 3.9. Dish rated 4.6.\n\n1 more restaurant has it.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1898",
+       "name": "Hyderabadi Chicken Biryani (Combo)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0091",
+       "name": "Hyderabadi Chicken Biryani (Combo)",
+       "price": 228
+      },
+      {
+       "dish_id": "D2489",
+       "name": "Hyderabadi Chicken Biryani (Special)",
+       "price": 343
+      }
+     ],
+     "choices": [
+      "Show more"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.24,
+     "ai_calls": 1,
+     "input_tokens": 3721,
+     "output_tokens": 34,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "dish_id": "D1898",
+        "quantity": 2
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I place it for ₹572?",
+     "steps": [
+      "Changed your cart: 2 items, ₹572",
+      "Checked your order: ₹572"
+     ],
+     "preview_id": "0ed22092-4bbf-448b-8fd6-e4df2791ddb4",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1898",
+       "name": "Hyderabadi Chicken Biryani (Combo)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0091",
+       "name": "Hyderabadi Chicken Biryani (Combo)",
+       "price": 228
+      },
+      {
+       "dish_id": "D2489",
+       "name": "Hyderabadi Chicken Biryani (Special)",
+       "price": 343
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 2 Hyderabadi Chicken Biryani (Combo), ₹572",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "9": {
+   "user_id": "12202e6e-e3e7-4279-8db9-2009d2cf4e6e",
+   "conversation_id": "432125ca-7ce3-4726-995e-66367d99b7fc",
+   "finished": "2026-12-26T00:09:15+05:30",
+   "turns": [
+    {
+     "sent": "jain food, gluten free",
+     "how": "typed",
+     "seconds": 1.33,
+     "ai_calls": 1,
+     "input_tokens": 3384,
+     "output_tokens": 49,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "add_it_now": false,
+        "query": "jain food gluten free",
+        "swap_out": "",
+        "last_search": "new",
+        "feeling": "none"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Paneer Butter Masala (Combo), ₹341. Spice 2, about 32 min. From Dragon Express 9, a North Indian restaurant rated 4.7. Dish rated 4.7.\n2. Jeera Rice, ₹409. Spice 0, about 34 min. From Dragon Express 9, a North Indian restaurant rated 4.7. Dish rated 4.4.\n3. Fruit Custard (Large), ₹126. Spice 1, about 30 min. From Sweet Co 111, a Desserts restaurant rated 3.9. Dish rated 4.5.\n\nNo listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0210",
+       "name": "Paneer Butter Masala (Combo)",
+       "price": 341
+      },
+      {
+       "dish_id": "D0205",
+       "name": "Jeera Rice",
+       "price": 409
+      },
+      {
+       "dish_id": "D2766",
+       "name": "Fruit Custard (Large)",
+       "price": 126
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.25,
+     "ai_calls": 1,
+     "input_tokens": 3714,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "dish_id": "D0210",
+        "order_complete": true,
+        "avoid_allergens": [
+         "gluten"
+        ]
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹341?",
+     "steps": [
+      "Changed your cart: 1 item, ₹341",
+      "Checked your order: ₹341"
+     ],
+     "preview_id": "4548b9fc-4d2d-4dfc-a88f-377d47e2cd81",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0210",
+       "name": "Paneer Butter Masala (Combo)",
+       "price": 341
+      },
+      {
+       "dish_id": "D0205",
+       "name": "Jeera Rice",
+       "price": 409
+      },
+      {
+       "dish_id": "D2766",
+       "name": "Fruit Custard (Large)",
+       "price": 126
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Paneer Butter Masala (Combo), ₹341",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  }
+ },
+ "stopped": [
+  {
+   "id": "2",
+   "why": "AI error no answer",
+   "when": "2026-12-26T00:02:12+05:30",
+   "turns": [
+    {
+     "sent": "get me a light jain lunch",
+     "how": "typed",
+     "seconds": 10.25,
+     "ai_calls": 1,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [
+      "no answer"
+     ],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "why": "AI error no answer",
+   "when": "2026-12-26T00:03:31+05:30",
+   "turns": [
+    {
+     "sent": "jain food, gluten free",
+     "how": "typed",
+     "seconds": 10.27,
+     "ai_calls": 1,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [
+      "no answer"
+     ],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ]
+  },
+  {
+   "id": "22",
+   "why": "AI error no answer",
+   "when": "2026-12-26T00:04:53+05:30",
+   "turns": [
+    {
+     "sent": "chicken biryani for two",
+     "how": "typed",
+     "seconds": 10.27,
+     "ai_calls": 1,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [
+      "no answer"
+     ],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ]
+  },
+  {
+   "id": "9",
+   "why": "AI error no answer",
+   "when": "2026-12-26T00:08:08+05:30",
+   "turns": [
+    {
+     "sent": "jain food, gluten free",
+     "how": "typed",
+     "seconds": 2.05,
+     "ai_calls": 1,
+     "input_tokens": 3384,
+     "output_tokens": 49,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "add_it_now": false,
+        "swap_out": "",
+        "last_search": "new",
+        "feeling": "none",
+        "query": "jain food gluten free"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Paneer Butter Masala (Combo), ₹341. Spice 2, about 32 min. From Dragon Express 9, a North Indian restaurant rated 4.7. Dish rated 4.7.\n2. Jeera Rice, ₹409. Spice 0, about 34 min. From Dragon Express 9, a North Indian restaurant rated 4.7. Dish rated 4.4.\n3. Fruit Custard (Large), ₹126. Spice 1, about 30 min. From Sweet Co 111, a Desserts restaurant rated 3.9. Dish rated 4.5.\n\nNo listed gluten. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0210",
+       "name": "Paneer Butter Masala (Combo)",
+       "price": 341
+      },
+      {
+       "dish_id": "D0205",
+       "name": "Jeera Rice",
+       "price": 409
+      },
+      {
+       "dish_id": "D2766",
+       "name": "Fruit Custard (Large)",
+       "price": 126
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 10.29,
+     "ai_calls": 1,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [
+      "no answer"
+     ],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0210",
+       "name": "Paneer Butter Masala (Combo)",
+       "price": 341
+      },
+      {
+       "dish_id": "D0205",
+       "name": "Jeera Rice",
+       "price": 409
+      },
+      {
+       "dish_id": "D2766",
+       "name": "Fruit Custard (Large)",
+       "price": 126
+      }
+     ],
+     "choices": []
+    }
+   ]
+  }
+ ]
+}

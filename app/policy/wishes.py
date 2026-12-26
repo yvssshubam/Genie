@@ -50,6 +50,7 @@ def split_words(text: str) -> set[str]:
 
 # Words for a cuisine that are not its name. All desserts are sold by Desserts restaurants.
 CUISINE_WORDS = {"sweet": "Desserts", "dessert": "Desserts", "snack": "Street Food"}
+CUISINE_WORDS |= {"meetha": "Desserts", "mithai": "Desserts", "nashta": "Street Food"}
 
 
 def read_cuisine(wishes: Wishes) -> Wishes:

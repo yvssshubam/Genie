@@ -33,6 +33,7 @@ from app.genie.words import (
     refusal,
     swap_heading,
 )
+from app.policy.allergy_words import allergies_said
 from app.policy.chat_words import (
     means_chatpata,
     means_light_food,
@@ -174,7 +175,7 @@ def one_taste(before: dict, now: dict, text: str) -> dict:
 def should_ask(memory: ChatState, text: str, find: Find, has_limits: bool) -> bool:
     """Only when there is nothing to search for. Never twice, unless they answer with another
     word that the menu can't check."""
-    if any(name in find.search for name in TASTE) or names_diet(text):
+    if any(name in find.search for name in TASTE) or names_diet(text) or allergies_said(text):
         return False
     if find.feeling:
         return True

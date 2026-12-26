@@ -117,12 +117,14 @@ SEARCHES = [
 
 @pytest.mark.parametrize(("allergen", "city", "search", "words"), SEARCHES)
 def test_an_allergy_counts_at_once(server, play, allergen, city, search, words):
+    # A spice level counts only when the person asks for one.
+    wish = "kuch teekha khane ko do" if "spice_min" in search else "kuch khane ko do"
     chat = open_chat(server, diet="nonveg", city=city)
-    ask(chat, play, "kuch khane ko do", look(**search))
+    ask(chat, play, wish, look(**search))
     assert offers(chat, allergen)  # so the next search proves something
 
     chat = open_chat(server, diet="nonveg", city=city)
-    ask(chat, play, f"{words}, kuch khane ko do", look(**search))
+    ask(chat, play, f"{words}, {wish}", look(**search))
     assert saved(chat) == [allergen]
     assert shown(chat) and not offers(chat, allergen)
     answer = text_of(chat)
@@ -218,8 +220,7 @@ def test_halka_teekha_is_not_light_food(chat, play):
 
 
 def test_without_egg_is_not_only_veg(chat, play):
-    ask(chat, play, "bina ande ka kuch do", look(veg_only=True))
-    tap(chat, play, "Spicy")
+    ask(chat, play, "bina ande ka kuch teekha do", look(veg_only=True, spice_min=4))
     assert last_search(chat) == {"spice_min": 4} and saved(chat) == ["egg"]
     assert shown(chat) and not offers(chat, "egg")
     assert {one.veg_type for one in dishes(chat)} > {"veg"}  # chicken too

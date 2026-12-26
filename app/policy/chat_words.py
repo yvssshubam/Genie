@@ -326,6 +326,19 @@ def names_spice(text: str) -> bool:
     return bool(SPICE.search(plain_words(text)))
 
 
+# In more words than names_spice(): these only say that a spice level from the AI can be right.
+ABOUT_SPICE = re.compile(
+    r"\b(?:spic|mild|teekh|tikh|mirch|chatpat|masaledar|hot\b|hotter|fiery|bland|chill?i|pepper"
+    r"|jhal|jhaal|tez\b|pheek|phik|fik[aei]\b|kaaram|khaara|kick\b|heat\b)"
+)
+OTHER_LETTERS = re.compile(r"[\u0980-\u0dff\u0600-\u06ff]")  # such as Tamil, Bengali or Urdu
+
+
+def mentions_spice(text: str) -> bool:
+    """We can't read every language. There the AI is believed."""
+    return bool(ABOUT_SPICE.search(plain_words(text)) or OTHER_LETTERS.search(text))
+
+
 def names_diet(text: str) -> bool:
     """ "A light Jain lunch" says enough to search. The saved diet is what really counts."""
     return bool(DIET.search(same_spelling(text).casefold()))

@@ -9,6 +9,7 @@ from app.db.models import Dish, Profile, Restaurant
 from app.policy.location import CITY_POINTS, distance_km, eta_minutes
 from app.policy.lookup import did_you_mean, find_by_name
 from app.policy.picks import choose_picks
+from app.policy.query_words import Asked, read_query, stricter_diet
 from app.policy.ranking import Option, pick_dishes, rank
 from app.policy.restaurant_text import clean_name
 from app.policy.safety import ALLERGEN_NOTE, Reason, Status, base_name, check_dish
@@ -49,12 +50,16 @@ SOLD_OUT = Reason(Status.UNSAFE, "DISH_UNAVAILABLE", "This dish is not available
 
 
 def load_options(
-    db: Session, profile: Profile, *conditions: object, veg_only: bool = False
+    db: Session,
+    profile: Profile,
+    *conditions: object,
+    veg_only: bool = False,
+    asked: Asked | None = None,
 ) -> list[Option]:
     """Every dish that fits the conditions, checked against this person's food rules.
 
     Allergies said in the chat count too, so nothing is offered that the cart would refuse.
-    `veg_only` can only make the saved diet stricter.
+    `veg_only` and `asked` can only make the saved rules stricter.
     """
     query = (
         select(Dish, Restaurant)
@@ -66,6 +71,9 @@ def load_options(
     if veg_only and eater.diet in ("nonveg", "eggetarian"):
         eater = replace(eater, diet="veg")
     avoid_allergens = chat_allergies(db, profile.user_id)
+    if asked:
+        eater = replace(eater, diet=stricter_diet(eater.diet, asked.diet))
+        avoid_allergens = [*avoid_allergens, *asked.avoid]
     options = []
     for dish, restaurant in db.execute(query):
         # In another city we don't know the delivery point, so the time is measured
@@ -109,10 +117,10 @@ def search_restaurants(
     With `veg_only`, other dishes count as blocked, so they are never offered instead.
     With `by_cuisine`, each pick is from another cuisine.
     """
-    wishes = read_cuisine(wishes)
+    wishes, asked = understand(db, wishes)
     city = city or profile.city
     in_your_city = city == profile.city
-    in_city = load_options(db, profile, Restaurant.city == city, veg_only=veg_only)
+    in_city = load_options(db, profile, Restaurant.city == city, veg_only=veg_only, asked=asked)
 
     named, not_found, in_scope = None, None, in_city
     if restaurant_name and restaurant_name.strip():
@@ -121,6 +129,8 @@ def search_restaurants(
         in_scope = [option for option in in_city if named and option.restaurant.id == named.id]
         if named is None:
             not_found = explain_not_found(db, restaurant_name, city, restaurants)
+    if asked.meat_only:
+        in_scope = [option for option in in_scope if option.dish.veg_type == "nonveg"]
 
     orderable = [option for option in without_refused(in_scope, wishes) if can_order(option)]
     fitting = matching(orderable, wishes)
@@ -163,6 +173,15 @@ def search_restaurants(
         restaurant_not_found=not_found,
         no_match=no_match,
     )
+
+
+def understand(db: Session, wishes: Wishes) -> tuple[Wishes, Asked]:
+    """An AI may send "jain food gluten free" or "chinese food" as a dish name. The first holds
+    food rules, the second a cuisine. The menu is only read when there is something to take out."""
+    asked = read_query(wishes.query)
+    if asked.query != wishes.query:
+        asked = read_query(wishes.query, db.scalars(select(Dish.name).distinct()).all())
+    return read_cuisine(replace(wishes, query=asked.query)), asked
 
 
 def group_by_restaurant(ranked: list[Option]) -> list[RestaurantMatch]:
@@ -271,15 +290,23 @@ def which_can_be_found(db: Session, profile: Profile, searches: list[dict]) -> l
 
     A search holds the inputs of the search tool. A restaurant's name is not looked at.
     """
-    in_city: dict[tuple[str, bool], list[Option]] = {}
+    in_city: dict[tuple, list[Option]] = {}
     found = []
     for one in searches:
         city, veg_only = one.get("city") or profile.city, bool(one.get("veg_only"))
-        if (city, veg_only) not in in_city:
-            options = load_options(db, profile, Restaurant.city == city, veg_only=veg_only)
-            in_city[city, veg_only] = [option for option in options if can_order(option)]
-        wishes = make_wishes(one)
-        found.append(bool(matching(without_refused(in_city[city, veg_only], wishes), wishes)))
+        wishes, asked = understand(db, make_wishes(one))
+        rules = (city, veg_only, asked.diet, asked.avoid)
+        if rules not in in_city:
+            options = load_options(
+                db, profile, Restaurant.city == city, veg_only=veg_only, asked=asked
+            )
+            in_city[rules] = [option for option in options if can_order(option)]
+        there = [
+            option
+            for option in in_city[rules]
+            if not asked.meat_only or option.dish.veg_type == "nonveg"
+        ]
+        found.append(bool(matching(without_refused(there, wishes), wishes)))
     return found
 
 

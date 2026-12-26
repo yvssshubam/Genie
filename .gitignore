@@ -14,6 +14,11 @@ planning/
 !.env.example
 *.pem
 
+# Eval runs that were only a try, without a real AI
+evals/results/fake-*
+evals/results/mcp-try-*
+evals/results/*.tmp
+
 # Python
 __pycache__/
 *.py[cod]

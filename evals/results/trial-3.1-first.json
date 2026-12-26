@@ -1,0 +1,241 @@
+{
+ "name": "trial-3.1-first",
+ "through": "genie",
+ "model": "gemini-3.1-flash-lite",
+ "started": "2026-12-25T23:40:06+05:30",
+ "results": {
+  "1": {
+   "user_id": "9d8313aa-a74d-4dd4-98f0-bba996d0c349",
+   "conversation_id": "54ffc5ba-7d1d-46e9-82f0-3cf2dc6063a1",
+   "finished": "2026-12-25T23:40:10+05:30",
+   "turns": [
+    {
+     "sent": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+     "how": "typed",
+     "seconds": 1.85,
+     "ai_calls": 1,
+     "input_tokens": 3410,
+     "output_tokens": 68,
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit, all with the spice level you asked for:\n\n1. Mysore Masala Dosa (Regular), ₹272. Spice 4, about 19 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.7.\n2. Kadai Paneer (Regular), ₹272. Spice 4, about 28 min. From Tadka Cafe 73, a North Indian restaurant rated 4.6. Dish rated 4.5.\n3. Chole Bhature (Special), ₹286. Spice 4, about 26 min. From Dosa Junction 97, a North Indian restaurant rated 3.8. Dish rated 4.1.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2114",
+       "name": "Mysore Masala Dosa (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D1815",
+       "name": "Kadai Paneer (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D2421",
+       "name": "Chole Bhature (Special)",
+       "price": 286
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 2.17,
+     "ai_calls": 1,
+     "input_tokens": 3804,
+     "output_tokens": 39,
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I place it for ₹272?",
+     "steps": [
+      "Changed your cart: 1 item, ₹272",
+      "Checked your order: ₹272"
+     ],
+     "preview_id": "7813dd07-6ff2-49e9-8c75-3853723cee30",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2114",
+       "name": "Mysore Masala Dosa (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D1815",
+       "name": "Kadai Paneer (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D2421",
+       "name": "Chole Bhature (Special)",
+       "price": 286
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 1 Mysore Masala Dosa (Regular), ₹272",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "8": {
+   "user_id": "52b3a43b-d54b-4cd1-8f5b-de48d1bce1e8",
+   "conversation_id": "6aa05dd4-fbee-4c1c-ae3b-8cd2e81efbf3",
+   "finished": "2026-12-25T23:40:15+05:30",
+   "turns": [
+    {
+     "sent": "chicken biryani for two",
+     "how": "typed",
+     "seconds": 1.04,
+     "ai_calls": 1,
+     "input_tokens": 3374,
+     "output_tokens": 53,
+     "ai_errors": [],
+     "role": "genie",
+     "text": "These restaurants have it, all with the spice level you asked for:\n\n1. Hyderabadi Chicken Biryani, ₹231. Spice 4, about 42 min. From Masala Cafe 68, a Biryani restaurant rated 4.6. Dish rated 4.6.\n2. Hyderabadi Chicken Biryani (Regular), ₹286. Spice 4, about 47 min. From Tiffin Co 116, a Biryani restaurant rated 4.2. Dish rated 4.9.\n3. Hyderabadi Chicken Biryani, ₹341. Spice 4, about 31 min. From Green House 20, a Biryani restaurant rated 3.4. Dish rated 4.8.\n\n1 more restaurant has it.\n\nGreen House 20 is rated 3.4 out of 5, which is on the lower side.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1678",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 231
+      },
+      {
+       "dish_id": "D2899",
+       "name": "Hyderabadi Chicken Biryani (Regular)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0479",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 341
+      }
+     ],
+     "choices": [
+      "Show more"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 3.95,
+     "ai_calls": 1,
+     "input_tokens": 3756,
+     "output_tokens": 34,
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I place it for ₹462?",
+     "steps": [
+      "Changed your cart: 2 items, ₹462",
+      "Checked your order: ₹462"
+     ],
+     "preview_id": "b881e106-739f-4dc3-82c9-b9da4242a6d1",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1678",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 231
+      },
+      {
+       "dish_id": "D2899",
+       "name": "Hyderabadi Chicken Biryani (Regular)",
+       "price": 286
+      },
+      {
+       "dish_id": "D0479",
+       "name": "Hyderabadi Chicken Biryani",
+       "price": 341
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_errors": [],
+     "role": "order",
+     "text": "Order placed: 2 Hyderabadi Chicken Biryani, ₹462",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  },
+  "12": {
+   "user_id": "f951c8cf-9773-4130-83c5-1a18f468cca1",
+   "conversation_id": "342e7558-a93c-49a2-bffb-fe147f9d3e31",
+   "finished": "2026-12-25T23:40:17+05:30",
+   "turns": [
+    {
+     "sent": "egg fried rice please",
+     "how": "typed",
+     "seconds": 1.1,
+     "ai_calls": 1,
+     "input_tokens": 3373,
+     "output_tokens": 47,
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Egg Fried Rice has egg, so I can't offer it.\n\nYou could have one of these instead:\n\n1. Schezwan Fried Rice (Combo), ₹184. Spice 5, about 27 min. From Urban Point 120, a Chinese restaurant rated 3.4. Dish rated 4.8.\n2. Lemon Rice, ₹341. Spice 0, about 56 min. From Masala Junction 18, a South Indian restaurant rated 4.7. Dish rated 4.5.\n3. Veg Hakka Noodles (Combo), ₹231. Spice 2, about 22 min. From Urban Point 120, a Chinese restaurant rated 3.4. Dish rated 4.8.\n\nUrban Point 120 is rated 3.4 out of 5, which is on the lower side.\n\nNo listed egg. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWould you like one of these?",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2989",
+       "name": "Schezwan Fried Rice (Combo)",
+       "price": 184
+      },
+      {
+       "dish_id": "D0428",
+       "name": "Lemon Rice",
+       "price": 341
+      },
+      {
+       "dish_id": "D2988",
+       "name": "Veg Hakka Noodles (Combo)",
+       "price": 231
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "code": "2f7ab3c+changes"
+  }
+ },
+ "stopped": []
+}

@@ -55,7 +55,9 @@ def test_counts_by_day_and_never_the_words(admin):
         for _ in range(2):
             save_flag(db, user_id, "a-test", "declined", "my secret words")
     answer = admin.get("/api/admin")
-    [row] = [one for one in answer.json()["flags"] if one["category"] == "a-test"]
+    rows = [one for one in answer.json()["flags"] if one["category"] == "a-test"]
+    assert len({one["day"] for one in rows}) == len(rows)  # one row a day
+    row = rows[0]  # the newest day. Older ones come from earlier test runs
     assert row["count"] >= 2 and row["action"] == "declined" and len(row["day"]) == 10
     assert "secret" not in answer.text
 

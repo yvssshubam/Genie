@@ -3,6 +3,9 @@
 import re
 from dataclasses import dataclass, field
 
+from app.policy.allergy_words import allergies_said
+from app.policy.chat_words import mentions_spice, names_diet
+from app.policy.query_words import Asked, read_query
 from app.policy.wishes import split_words
 from app.services.answers import CartLine
 from app.services.chat_state import Choice, Swap
@@ -49,12 +52,38 @@ NO_DISH = split_words(
 )
 
 
-def without_empty_query(search: dict) -> dict:
-    """Takes out a query that names no dish, such as "something" or "no onion"."""
+def without_empty_query(search: dict, text: str = "") -> dict:
+    """Takes out a query that names no dish, such as "something", "no onion" or "jain food gluten
+    free". The food rules in it are not lost: `text` has them too, and our code reads them there.
+    A query that says more than the person did stays: the search itself understands it."""
     query = CHATPATA.sub("", str(search.get("query") or "").casefold()).strip()
     if query.startswith(("no ", "without ")) or not split_words(query) - NO_DISH:
         return {name: value for name, value in search.items() if name != "query"}
+    asked = read_query(query)
+    if asked.has_rules and not split_words(asked.query or "") - NO_DISH and says_it(asked, text):
+        others = {name: value for name, value in search.items() if name != "query"}
+        return others | ({"veg_only": True} if asked.diet == "veg" else {})
+    if not asked.has_rules and not split_words(asked.query or "") - NO_DISH:  # "dinner"
+        return {name: value for name, value in search.items() if name != "query"}
     return {**search, "query": query} if CHATPATA.search(str(search["query"])) else search
+
+
+def says_it(asked: Asked, text: str) -> bool:
+    if asked.meat_only or asked.diet == "eggetarian":
+        return False  # no other input of the search can hold these
+    return (asked.diet is None or names_diet(text)) and {*asked.avoid} <= {*allergies_said(text)}
+
+
+def without_invented_spice(now: dict, before: dict, text: str) -> dict:
+    """An AI may send a spice level that nobody asked for, and then our words would claim it.
+    It counts when the message is about spice, or when it is already a wish of this chat."""
+    if mentions_spice(text):
+        return now
+    return {
+        name: value
+        for name, value in now.items()
+        if name not in SPICE_CLUES or before.get(name) == value
+    }
 
 
 def combine(before: dict, now: dict) -> dict:

@@ -24,7 +24,7 @@ from pydantic_ai.toolsets import AbstractToolset
 from app.config import ANSWER_TOKENS, AiChoice, ai_key, ai_tool_calls
 from app.db.session import transaction
 from app.genie.ai_state import usable_choices
-from app.genie.find import Find, is_given, without_empty_query
+from app.genie.find import Find, is_given, without_empty_query, without_invented_spice
 from app.genie.limits import CountedModel, goes_to_the_next
 from app.genie.lines import (
     done_line,
@@ -500,7 +500,10 @@ def read_search(turn: Turn, arguments: dict) -> Find:
     SEARCH_INPUTS.model_validate(arguments)
     if feeling == "ingredient" and allergens_in(plain_words(turn.text)):
         feeling = None  # "no peanuts" can be checked
-    arguments = without_empty_query(arguments)
+    arguments = without_empty_query(arguments, turn.text)
+    if turn.text:
+        wishes = {**(turn.memory.last_search or {}), **(turn.memory.asked or {})}
+        arguments = without_invented_spice(arguments, wishes, turn.text)
     now = {name: value for name, value in arguments.items() if is_given(value)}
     now.pop("exclude_dish_ids", None)
     words = swap_out if isinstance(swap_out, str) else ""
