@@ -13,6 +13,8 @@ REASON_IN_WORDS = {
     "OVER_BUDGET": "This order is above your budget.",
 }
 
+IS_THAT_OKAY = "Is that okay?"
+
 
 def approval_reasons(total: int, budget: int | None) -> list[str]:
     """Why this order needs extra care. Empty for a normal order."""
@@ -22,6 +24,14 @@ def approval_reasons(total: int, budget: int | None) -> list[str]:
     if budget is not None and total > budget:
         reasons.append("OVER_BUDGET")
     return reasons
+
+
+def over_budget(total: int, budget: int | None) -> str | None:
+    """The one sentence about a total above the budget, for the chat, the pages and the voice. Only
+    the numbers: it never judges."""
+    if budget is None or total <= budget:
+        return None
+    return f"The total is ₹{total}, ₹{total - budget} over your ₹{budget} budget."
 
 
 def above_saved_budget(total: int, budget: int | None) -> str | None:

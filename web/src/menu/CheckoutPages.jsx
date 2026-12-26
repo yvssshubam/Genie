@@ -72,10 +72,11 @@ export function checkoutPages({ checkout, shown, twiggy, user, allergies, onAdd,
   }
 }
 
-// Why the price is asked for a second time. In the chat, only after the first yes.
+// Why the price is asked for a second time. In the chat, only after the first yes, and then in the
+// chat's own words: its budget can be another one than the saved budget.
 function secondQuestion(order, message) {
   if (!message) return order.budgetLine
-  return message.asksAgain ? order.budgetLine || message.why : ''
+  return message.asksAgain ? message.why || order.budgetLine : ''
 }
 
 function fromPreview({ cart, preview }) {

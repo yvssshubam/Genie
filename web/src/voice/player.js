@@ -17,8 +17,6 @@ export async function play(sound) {
   }
 }
 
-export const isPlaying = () => Boolean(player) && !player.paused && !player.ended
-
 export function stopPlaying() {
   player?.pause()
 }

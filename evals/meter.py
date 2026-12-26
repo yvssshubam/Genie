@@ -37,6 +37,7 @@ class Meter:
     sleep: Callable[[float], None] = time.sleep
     calls: list[Call] = field(default_factory=list)
     limit_reached: bool = False
+    most_for_one_message: int = MOST_FOR_ONE_MESSAGE
 
     @property
     def left(self) -> int:
@@ -46,7 +47,7 @@ class Meter:
         """Before each message. Waiting inside a call would look like an AI that says nothing."""
         while True:
             newest = [one.started for one in self.calls if one.started > self.now() - 60]
-            room = CALLS_PER_MINUTE - MOST_FOR_ONE_MESSAGE
+            room = CALLS_PER_MINUTE - self.most_for_one_message
             if len(newest) <= room:
                 return
             self.sleep(newest[-room - 1] + 60.5 - self.now())

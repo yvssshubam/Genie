@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 
 from app.policy.allergy_words import allergies_said
 from app.policy.chat_words import mentions_spice, mentions_time, names_diet
+from app.policy.picks import DESSERTS
 from app.policy.query_words import Asked, read_query
 from app.policy.wishes import split_words
 from app.services.answers import CartLine
@@ -16,6 +17,9 @@ SPICE_CLUES = ("spice_min", "spice_max")
 TASTE = (*FOOD_CLUES, *SPICE_CLUES)
 LIMITS = ("max_price", "max_eta_minutes", "min_rating", "prefer")
 STAYS = (*LIMITS, "veg_only")  # a new wish doesn't end these
+# Our own mark in a search: they said "not sweet". The search tool never gets it. tool_inputs() in
+# waiter.py turns it into the ids of the desserts.
+NOT_SWEET = "not_sweet"
 
 
 @dataclass
@@ -102,4 +106,8 @@ def combine(before: dict, now: dict) -> dict:
     for group in (SPICE_CLUES, FOOD_CLUES):
         if any(name in now for name in group):
             dropped.update(group)
+    if any(name in now for name in FOOD_CLUES):
+        dropped.add(NOT_SWEET)  # they say now what they want
+    if NOT_SWEET in now and before.get("cuisine") == DESSERTS:
+        dropped.add("cuisine")
     return {name: value for name, value in before.items() if name not in dropped} | now

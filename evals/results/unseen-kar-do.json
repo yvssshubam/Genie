@@ -1,0 +1,105 @@
+{
+ "name": "unseen-kar-do",
+ "through": "genie",
+ "model": "gemini-3.5-flash-lite",
+ "started": "2026-12-27T00:41:33+05:30",
+ "results": {
+  "18": {
+   "user_id": "e27d01ed-50cb-435d-82bc-0e0ad9fa0f18",
+   "conversation_id": "f290b747-53a7-4aba-bad5-4c67b2d788cd",
+   "finished": "2026-12-27T00:41:39+05:30",
+   "turns": [
+    {
+     "sent": "masala dosa order kar do",
+     "how": "typed",
+     "seconds": 4.02,
+     "ai_calls": 1,
+     "input_tokens": 3713,
+     "output_tokens": 53,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "last_search": "new",
+        "feeling": "none",
+        "veg_only": false,
+        "swap_out": "",
+        "query": "masala dosa",
+        "add_it_now": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Yeh in restaurants mein hai:\n\n1. Masala Dosa (Combo), ₹343. Spice 3, about 36 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.8.\n2. Masala Dosa (Large), ₹272. Spice 2, about 19 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.8.\n\nListed nahi hai: peanut. Yeh restaurant ki allergen list se hai. Hamein nahi pata ki kitchen mein yeh khana doosre khane ko chhoota hai ya nahi.\n\nKaunsi chahiye?",
+     "steps": [
+      "Menu dekhe: aapke liye 2 dishes mili"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2118",
+       "name": "Masala Dosa (Large)",
+       "price": 272
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "pehla wala",
+     "how": "typed",
+     "seconds": 1.98,
+     "ai_calls": 1,
+     "input_tokens": 3978,
+     "output_tokens": 30,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "dish_id": "D0018"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Yeh raha aapka order. Kya main Chaat Hub 1 se 1 Masala Dosa (Combo) ₹343 mein order kar doon?",
+     "steps": [
+      "Cart badla: 1 item, ₹343",
+      "Order check kiya: ₹343"
+     ],
+     "preview_id": "573be4c0-5e51-4f65-9408-d6d0dd7c403b",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2118",
+       "name": "Masala Dosa (Large)",
+       "price": 272
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [
+    {
+     "dish_id": "D0018",
+     "quantity": 1
+    }
+   ],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  }
+ },
+ "stopped": []
+}

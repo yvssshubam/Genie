@@ -2,7 +2,14 @@
 
 import pytest
 
-from app.policy.dish_names import MenuNames, Shown, dishes_meant, is_named, other_place
+from app.policy.dish_names import (
+    MenuNames,
+    Shown,
+    dishes_meant,
+    is_named,
+    is_only_refused,
+    other_place,
+)
 from app.policy.hindi_names import HINDI_NAMES
 
 PLACES = ["Dosa Junction 7", "Dosa Junction 12", "Chaat Hub 1", "Masala House 3", "Biryani Co 4"]
@@ -198,3 +205,38 @@ def test_not_that_one():
 )
 def test_another_restaurant_than_they_said(text, other):
     assert other_place(text, "Chaat Hub 1", MENU) == other
+
+
+# "No paneer, show me something else": an AI may send the paneer as the dish they want
+
+
+@pytest.mark.parametrize(
+    ("text", "food"),
+    [
+        ("paneer nahi chahiye, kuch aur dikhao", "paneer"),
+        ("no paneer, show me something else", "Paneer"),
+        ("not the masala dosa, something else", "masala dosa"),
+        ("not the butter chicken", "butter chicken"),
+        ("पनीर नहीं चाहिए", "paneer"),
+    ],
+)
+def test_a_food_that_they_only_refuse(text, food):
+    assert is_only_refused(text, food, MENU)
+
+
+@pytest.mark.parametrize(
+    ("text", "food"),
+    [
+        ("something with paneer", "paneer"),
+        ("no paneer, a masala dosa please", "masala dosa"),
+        ("no peanut lemon rice", "lemon rice"),  # lemon rice is what they want
+        ("lemon rice, no peanuts", "lemon rice"),
+        ("not this paneer, another paneer", "paneer"),
+        ("no butter chicken, but chicken biryani", "chicken biryani"),
+        ("egg fried rice without egg", "egg fried rice"),
+        ("no pizza here?", "pizza"),
+        ("show me something else", "paneer"),
+    ],
+)
+def test_a_food_that_they_may_want(text, food):
+    assert not is_only_refused(text, food, MENU)

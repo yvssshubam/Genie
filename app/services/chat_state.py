@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import Conversation
 from app.policy.hinglish import Language
+from app.policy.how_many import Count
 
 
 class ShownDish(BaseModel):
@@ -70,6 +71,7 @@ class ChatState(BaseModel):
     asked_about: str | None = None  # the word we asked about, such as "light"
     low_ratings_said: list[str] = []  # restaurants whose low rating was said in this chat
     last_changed: str | None = None  # the one dish that Genie's last message put in the cart
+    counts: list[Count] = []  # "do dosa": the numbers of dishes that are not in the cart yet
     pending_quantity: int | None = None  # "make it two" with an empty cart: for the next dish
     swap: Swap | None = None  # `results` are offered in the place of this dish
     asked_to_clear: bool = False  # our last message asked to clear another restaurant's food

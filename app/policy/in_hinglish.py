@@ -59,6 +59,9 @@ SENTENCES = {
     "1 more version is on the menu.": "Menu mein 1 aur version hai.",
     "{n} more versions are on the menu.": "Menu mein {n} aur version hain.",
     "Only desserts match.": "Sirf desserts milte hain.",
+    "Only desserts match, and you said not sweet.": (
+        "Sirf desserts milte hain, aur aapko meetha nahi chahiye."
+    ),
     # Past orders
     "Your usual is {name} from {place}, ₹{n}.": "Aapka usual hai {name}, {place} se, ₹{n}.",
     "Last time you had {name} from {place}.": "Pichli baar aapne {name}, {place} se mangaya tha.",
@@ -336,8 +339,11 @@ SENTENCES = {
     "Your cart stays as it is.": "Aapka cart waisa hi hai.",
     "What would you like to change?": "Kya badalna hai?",
     "That's {n} {name} now.": "Ab {name}: {n}.",
-    "₹{n} is more than the ₹{m} you named.": "₹{n} aapke bataye ₹{m} se zyada hai.",
+    "The total is ₹{n}, ₹{k} over the ₹{m} you named.": (
+        "Total ₹{n} hai, aapke bataye ₹{m} se ₹{k} upar."
+    ),
     "Here is your order.": "Yeh raha aapka order.",
+    "Here is your order: {names} from {place}.": "Yeh raha aapka order: {place} se {names}.",
     "Shall I order {names} from {place} for ₹{n}?": (
         "Kya main {place} se {names} ₹{n} mein order kar doon?"
     ),
@@ -347,9 +353,12 @@ SENTENCES = {
     "Your order is {names} from {place} for ₹{n}.": (
         "Aapka order hai {names}, {place} se, ₹{n} mein."
     ),
-    "This order is above your budget of ₹{n}.": "Yeh order aapke ₹{n} ke budget se zyada hai.",
-    "This order is above your budget.": "Yeh order aapke budget se zyada hai.",
-    "This order is above ₹2,000.": "Yeh order ₹2,000 se zyada ka hai.",
+    "The total is ₹{n}, ₹{k} over your ₹{m} budget.": (
+        "Total ₹{n} hai, aapke ₹{m} ke budget se ₹{k} upar."
+    ),
+    "Is that okay?": "Chalega?",
+    "This order is above your budget.": "Yeh order aapke budget se upar hai.",
+    "This order is above ₹2,000.": "Yeh order ₹2,000 se upar ka hai.",
     "Your budget for this chat is ₹{n} now.": "Is chat ka budget ab ₹{n} hai.",
     "This chat has no budget limit now.": "Is chat mein ab koi budget limit nahi hai.",
     "Where should we deliver?": "Kahan deliver karein?",
@@ -540,6 +549,7 @@ IN_ONE_SENTENCE = r"(?:(?![.?!:]\s)[^\n])+?"
 BLANKS = {
     "n": r"\d[\d,]*(?:\.\d+)?",
     "m": r"\d[\d,]*(?:\.\d+)?",
+    "k": r"\d[\d,]*(?:\.\d+)?",
     "time": r"\d+ (?:minute|hour)s?",
     "labels": rf"(?i:{'|'.join(LABELS)})(?:(?:, | and )(?:{'|'.join(LABELS)}))*",
     "notdiet": "|".join(NOT_FOR_THE_DIET),

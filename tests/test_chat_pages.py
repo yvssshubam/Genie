@@ -105,12 +105,12 @@ def test_the_checkout_says_what_is_new(server, play):
     with_preview(chat, play)
     ask(chat, play, "make it two")
     page = shown_page(chat)
-    assert page["line"].startswith("That's 2 Mysore Masala Dosa now.")
-    assert "This order is above your budget of ₹500." in page["line"]
+    over = "The total is ₹686, ₹186 over your ₹500 budget."
+    assert page["line"] == f"That's 2 Mysore Masala Dosa now. {over} Is that okay?"
     chat.confirm(chat.last()["id"])
     page = shown_page(chat)
     assert page["preview"]["asksAgain"] is True
-    assert page["line"] == "This order is above your budget of ₹500."
+    assert page["line"] == over
 
 
 def test_a_missing_address_is_asked_on_the_checkout(server, play):

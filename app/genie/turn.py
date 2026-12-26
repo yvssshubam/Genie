@@ -23,7 +23,7 @@ from app.genie.cart_changes import (
     dish_to_change,
 )
 from app.genie.dish_facts import answer_about_allergens
-from app.genie.find import Find
+from app.genie.find import NOT_SWEET, Find
 from app.genie.guard import (
     FOOD_PART,
     answer_without_ai,
@@ -53,6 +53,7 @@ from app.genie.words import (
     which_allergy,
 )
 from app.policy.allergy_words import allergies_said, unclear_allergy
+from app.policy.approval import over_budget
 from app.policy.chat_words import (
     allergies_taken_back,
     answers_the_save_question,
@@ -65,11 +66,13 @@ from app.policy.chat_words import (
     plain_words,
     read_budget,
     read_quantity,
+    says_not_okay,
 )
 from app.policy.emergency import EMERGENCY
 from app.policy.food_rules import ALLERGENS, allergens_in
 from app.policy.hinglish import read_language
 from app.policy.hinglish_rules import says_no_in_hinglish, what_do_means_is_open
+from app.policy.how_many import Count
 from app.policy.in_hinglish import say_in
 from app.policy.past_words import (
     agrees_to_add,
@@ -83,8 +86,9 @@ from app.policy.wish_tags import WishName, wish_tags, without_wish
 from app.services import cart
 from app.services.answers import CartAnswer, CartLine
 from app.services.chat import (
-    above_budget,
     current_budget,
+    first_question,
+    is_a_yes,
     open_question,
     order_question,
     require_chat,
@@ -157,6 +161,9 @@ class Turn:
     said: str = ""  # the whole message, for a flag. `text` is only its food part
     # What they answered to "which of these are you allergic to?". []: none of the seven
     explained: list[str] | None = None
+    not_sweet: bool = False  # "not sweet", and they named no dessert
+    # The numbers that they said, now or before the list. None: not read yet
+    counts: list[Count] | None = None
     # The AI's words that are not shown yet, because their sentence is not finished: see
     # app/genie/reply_check.py
     waiting: str = ""
@@ -225,13 +232,13 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         save_state(db, conversation, state)
 
     # Anything said after the preview closes it.
-    if on_screen and is_clear_yes(text):
+    if on_screen and is_a_yes(text, on_screen):
         if how == "spoken":  # a microphone can mishear, or hear someone else
             ask_for_a_tap(turn, on_screen)
             return turn
-        answer_yes(turn, on_screen)
+        answer_yes(turn, on_screen, is_clear_yes(text))
         return turn
-    if on_screen and says_no_in_hinglish(text):
+    if on_screen and (says_no_in_hinglish(text) or says_not_okay(text)):
         turn.answered, state.order_waits = True, False
         save_answer(turn, NOT_ORDERED, [])
         return turn
@@ -592,12 +599,12 @@ def remove_wish(user_id: UUID, conversation_id: UUID, name: WishName) -> None:
         add_our_words(db, conversation_id, state.language, words, steps)
 
 
-def answer_yes(turn: Turn, on_screen: ChatMessage) -> None:
+def answer_yes(turn: Turn, on_screen: ChatMessage, is_clear: bool) -> None:
     """The typed yes. No AI reads it, so it also works when the AI quota is used up."""
     turn.answered = True
     try:
         with transaction() as db:
-            say_yes(db, turn.user_id, on_screen, "typed")
+            say_yes(db, turn.user_id, on_screen, "typed", is_clear)
     except AppError as error:
         not_placed(turn, on_screen, error)
 
@@ -661,7 +668,8 @@ def write_note(turn: Turn, cart_now: CartAnswer, order: tuple[Order, str] | None
     if number:
         lines.append(f"In the newest message the person means dish {number}.")
     if turn.memory.last_search:
-        lines.append(f"Their last search: {json.dumps(turn.memory.last_search)}")
+        inputs = {name: one for name, one in turn.memory.last_search.items() if name != NOT_SWEET}
+        lines.append(f"Their last search: {json.dumps(inputs)}")
     if turn.memory.asked is not None:
         lines.append(f"We asked what they like. They said before: {json.dumps(turn.memory.asked)}")
     for item in cart_now.items:
@@ -706,11 +714,9 @@ def closing_words(turn: Turn) -> str:
     if turn.preview:
         turn.memory.order_waits = True
         order = PreviewAnswer.model_validate(turn.preview)
-        total = order.total
-        words = [] if order.question else ["Here is your order."]
-        if turn.budget and total > turn.budget:
-            words.append(above_budget(turn.budget))
-        words.append(order_question(order))
+        is_over = over_budget(order.total, turn.budget) is not None
+        words = [] if order.question or is_over else ["Here is your order."]
+        words.append(first_question(order, turn.budget))
         lines = [turn.aside, *turn.notes, *turn.swapped, " ".join(words)]
         return "\n".join(line for line in lines if line)
     words = [turn.aside] if turn.aside else []

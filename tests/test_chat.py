@@ -47,7 +47,7 @@ def chat(server):
 def with_preview(chat, play, quantity=1) -> FakeAI:
     """The chat after a preview: the person sees the card and our question."""
     ai = play(FakeAI([("add_to_cart", {"dish_id": DOSA, "quantity": quantity})], PREVIEW))
-    chat.say("mysore masala dosa please")
+    chat.say(f"{quantity} mysore masala dosa please")
     assert chat.last()["preview_id"]
     return ai
 
@@ -299,13 +299,14 @@ def test_above_the_budget_needs_a_second_yes(server, play):
     chat = open_chat(server, budget=300)
     with_preview(chat, play)
     assert chat.last()["text"] == (
-        f"Here is your order. This order is above your budget of ₹300. {ONE_DOSA}"
+        "Here is your order: 1 Mysore Masala Dosa from Chaat Hub 1. "
+        "The total is ₹343, ₹43 over your ₹300 budget. Is that okay?"
     )
     chat.say("yes")
     assert count_orders(chat) == 0
     again = chat.last()
     assert again["text"] == (
-        "This order is above your budget of ₹300. "
+        "The total is ₹343, ₹43 over your ₹300 budget. "
         "Shall I order 1 Mysore Masala Dosa from Chaat Hub 1 for exactly ₹343?"
     )
     chat.say("yes")
@@ -334,7 +335,7 @@ def test_a_budget_named_in_the_chat(server, play, price, yeses):
     with changed(Dish, DOSA, price=price):
         with_preview(chat, play)
         # The limit of this chat counts, not the 300 of the profile.
-        assert ("above your budget of ₹500" in chat.last()["text"]) == (yeses == 2)
+        assert ("over your ₹500 budget" in chat.last()["text"]) == (yeses == 2)
         for number in range(1, yeses + 1):
             assert count_orders(chat) == 0
             chat.say("yes")
@@ -564,7 +565,7 @@ def test_the_budget_is_named_beside_the_address_question(server, play):
     play(FakeAI([add()]))
     chat.say("mysore masala dosa please")
     assert chat.last()["text"] == (
-        "This order is above your budget of ₹300. "
+        "The total is ₹343, ₹43 over your ₹300 budget. "
         "Your order is 1 Mysore Masala Dosa from Chaat Hub 1 for ₹343. "
         "Where should we deliver? Please type it in the box below."
     )

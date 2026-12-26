@@ -40,6 +40,20 @@ def is_clear_yes(text: str) -> bool:
     return bool(ONLY_YES.fullmatch(words) and HAS_YES.search(words))
 
 
+# "Chalega?" and "Is that okay?", our question about the budget. These words answer only that one,
+# and only when they are the whole message. They are no clear yes, so they never place an order.
+OKAY = re.compile(r"chalega|fine|that'?s ok(?:ay)?")
+NOT_OKAY = re.compile(r"(?:yeh |ye )?nahi chalega|chalega nahi|(?:that'?s )?not (?:fine|ok(?:ay)?)")
+
+
+def says_okay(text: str) -> bool:
+    return bool(OKAY.fullmatch(plain_words(text)))
+
+
+def says_not_okay(text: str) -> bool:
+    return bool(NOT_OKAY.fullmatch(plain_words(text)))
+
+
 # Which budget did the person name?
 
 MIN_BUDGET, MAX_BUDGET = 10, 100_000
@@ -268,8 +282,10 @@ SWAP = re.compile(
     r"|change (?:the|my|that|this|it))\b"
 )
 COMPARES = {
-    "less_spicy": r"\b(?:less spicy|milder|not (?:so|as|that|too) spicy|kam (?:teekh|tikh|mirch))",
-    "spicier": r"\b(?:spicier|more spicy|hotter|(?:zyada|jyada) (?:teekh|tikh|mirch))",
+    "less_spicy": r"\b(?:less spicy|milder|not (?:so|as|that|too) spicy|kam (?:teekh|tikh|mirch)"
+    r"|(?:zyada|jyada) (?:teekh|tikh|mirch)\w* (?:nahi|mat|na ho)\b)",
+    "spicier": r"\b(?:spicier|more spicy|hotter"
+    r"|(?:zyada|jyada) (?:teekh|tikh|mirch)(?!\w* (?:nahi|mat|na ho)\b))",
     "cheaper": r"\b(?:cheaper|less expensive|sasta|saste|sasti)\b",
 }
 VAGUE = re.compile(r"\b(?:something|anything|some other|another|kuch|koi)\b")
@@ -277,7 +293,21 @@ CLEARS = re.compile(
     r"\b(?:clear|empty|replace) (?:my |the )?cart\b|\bstart over\b"
     r"|\bcart (?:ko )?(?:khali|khaali|clear|saaf) kar"
 )
-SWEET = re.compile(r"(?<!not )\b(?:sweets?|desserts?|meeth[aei]|mithai)\b")
+# "Sweet Corner 85" is a restaurant, and no wish.
+A_SWEET = (
+    r"\b(?:sweets?(?! (?:co|corner|express|house|junction|kitchen|point)\b)|desserts?"
+    r"|meeth[aei]|mith[aei]|mithaa?i)\b"
+)
+SWEET = re.compile(A_SWEET)
+# "Not too sweet", "I don't want a dessert", "meetha nahi chahiye"
+NOT_SWEET = re.compile(
+    r"(?:(?<!why )\bnot (?:(?:too|so|that|very|really|much|at all|a|anything|something) )*"
+    r"|\b(?:nothing|no|without|avoid|except|bina) (?:(?:too|so|very|any|more) )*"
+    r"|\b(?:don't|dont|do not) (?:want|like|eat|need|show me|give me)"
+    r" (?:(?:a|any|anything|something|too|very) )*)"
+    rf"{A_SWEET}(?! enough\b)"
+    rf"|{A_SWEET} (?:(?:kuch|bilkul|wala|wali|cheez|chahiye|bhi) )*(?:nahi(?! hai\b)|mat|na ho)\b"
+)
 SPICE = re.compile(r"\b(?:spic|mild|teekh|tikh|mirch|chatpat)")
 CHATPATA = re.compile(r"(?<!kam )(?<!zyada )\bchatpat[aei]\b(?! (?:nahi|mat|na)\b)")
 LIGHT = re.compile(r"\b(?:halk[aei]|light)\b")
@@ -316,6 +346,19 @@ def means_light_food(text: str) -> bool:
 def means_mild(text: str) -> bool:
     """ "Mild" has no lower end. An AI may send spice 2 to 2 for it."""
     return bool(re.search(r"(?<!not )\bmild\b(?! spicy)", plain_words(text)))
+
+
+# "Not too spicy", "nothing very spicy", "zyada teekha nahi": the person wants a mild dish.
+NOT_SPICY = re.compile(
+    r"\b(?:not|nothing|no) (?:(?:too|so|that|very|really|much|at all) )?(?:spicy|spice|hot)\b"
+    r"(?! enough)"
+    r"|\b(?:spicy|teekh[aei]|tikh[aei]|mirch[ie]?) (?:(?:chahiye|wala|bilkul) )?"
+    r"(?:nahi|mat|na ho)\b"
+)
+
+
+def means_not_spicy(text: str) -> bool:
+    return bool(NOT_SPICY.search(plain_words(text)))
 
 
 def wants_more(text: str) -> bool:
@@ -362,7 +405,23 @@ def asks_to_remove(text: str) -> bool:
 
 
 def names_sweet(text: str) -> bool:
+    """They want something sweet. Not in "not sweet" and "meetha nahi"."""
+    return any(SWEET.search(NOT_SWEET.sub(" ", part)) for part in clauses(text))
+
+
+def mentions_sweet(text: str) -> bool:
+    """Also in "not sweet"."""
     return bool(SWEET.search(plain_words(text)))
+
+
+def means_not_sweet(text: str) -> bool:
+    """ "Not sweet", and no word for a dessert beside it: "a dessert, not too sweet"."""
+    return any(NOT_SWEET.search(part) for part in clauses(text)) and not names_sweet(text)
+
+
+def clauses(text: str) -> list[str]:
+    """ "No, something sweet" is a wish, and "no sweets" is none. So a comma counts here."""
+    return [plain_words(part) for part in re.split(r"[.,;!?\n]", text)]
 
 
 def names_spice(text: str) -> bool:

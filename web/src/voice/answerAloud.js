@@ -35,6 +35,10 @@ const NOT_SAID = [
 // The total comes right after
 const TOTAL_WENT_UP = /The total went up from ₹\d+ to ₹\d+\.|Total ₹\d+ se badhkar ₹\d+ ho gaya\./g
 
+// With the difference. It is said in the place of the total, and only when its total is still true.
+const OVER_BUDGET =
+  /The total is ₹(\d+), ₹\d+ over (?:your ₹\d+ budget|the ₹\d+ you named)\.(?: Is that okay\?)?|Total ₹(\d+) hai, aapke (?:₹\d+ ke budget|bataye ₹\d+) se ₹\d+ upar\.(?: Chalega\?)?/
+
 // In every answer: what is left out, and shorter words
 const SHORTER = [
   // The standing note about allergens. "No listed peanut in Rasmalai." is an answer, and it stays.
@@ -53,13 +57,9 @@ const CAPITALS = "(?:[A-Z][A-Za-z'-]* )*[A-Z][A-Za-z'-]*" // "Masala Dosa"
 // `chat` is the answer of GET /api/chat. `order` is the order on the checkout page, from
 // useCheckout.js, or null. `address` is the saved one of this person.
 export function answerAloud({ chat, order, address }) {
-  return lineAloud(linesOf(chat, order), chat.language, [address, order?.preview?.address_text])
-}
-
-// The same for other lines, such as the status of an order.
-export function lineAloud(lines, language, addresses = []) {
-  return lines
-    .map((line) => forTheEar(line, language, addresses))
+  const addresses = [address, order?.preview?.address_text]
+  return linesOf(chat, order)
+    .map((line) => forTheEar(line, chat.language, addresses))
     .filter(Boolean)
     .join(' ')
 }
@@ -82,16 +82,22 @@ function linesOf(chat, order) {
 }
 
 function orderLines(language, message, order) {
-  const news = message.text.replace(SAID_BY_THE_CHECKOUT, '').replace(TOTAL_WENT_UP, '').split('\n')
+  const over = message.text.match(OVER_BUDGET)
+  const news = message.text
+    .replace(SAID_BY_THE_CHECKOUT, '')
+    .replace(OVER_BUDGET, '')
+    .replace(TOTAL_WENT_UP, '')
+    .split('\n')
   if (order?.problem) return [...news, order.problem.message]
   if (!order?.preview) return [message.text] // it has the total too
   const { items, notes, total, question } = order.preview
   const say = talkLines(language)
+  const isTrue = over && Number(over[1] ?? over[2]) === total
   return [
     ...news,
     items.map((item) => `${item.quantity} ${item.name}`).join(', '),
     ...notes.map(aroundDishes),
-    say.total(total),
+    isTrue ? over[0] : say.total(total),
     question ?? say.tapToOrder,
   ]
 }
@@ -165,6 +171,7 @@ function withoutSymbols(text, language) {
   const words = text
     .replace(/^\s*[-•*–—]\s+/, '') // a list
     .replace(/₹\s?([0-9]+(?:,[0-9]{2,3})*)/g, (_, amount) => `${amount.replaceAll(',', '')} rupees`)
+    .replaceAll(' rupees budget', ' rupee budget')
     // A rating or a spice
     .replace(/([0-9.]*[0-9]) ?\/ ?(5|10)\b/g, isHinglish ? '$2 mein se $1' : '$1 out of $2')
     .replace(/([0-9]) ?%/g, '$1 percent')

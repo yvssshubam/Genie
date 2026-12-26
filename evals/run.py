@@ -11,6 +11,7 @@ import argparse
 import logging
 import os
 import time
+from collections.abc import Callable
 
 from fastapi.testclient import TestClient
 
@@ -89,7 +90,13 @@ def next_message(request: Request, turns: list[dict]) -> tuple[str, str] | None:
     return answer
 
 
-def talk(server: TestClient, request: Request, meter: Meter) -> dict:
+def talk(
+    server: TestClient,
+    request: Request,
+    meter: Meter,
+    new_customer: Callable = new_customer,
+    next_message: Callable = next_message,
+) -> dict:
     """The whole chat of one customer, with what each message cost."""
     user_id, headers = new_customer(request.profile)
     chat_id = server.get("/api/chat", headers=headers).json()["conversation_id"]

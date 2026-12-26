@@ -122,14 +122,6 @@ show([newsOf(known.lines, []), newsOf(seen.lines, []).map((line) => line.text)])
     assert run(LINES, code) == [[], ["a DELIVERED"]]
 
 
-def test_only_a_change_that_the_person_was_here_for_is_read_aloud():
-    code = """
-const known = all([order('a', 'ACCEPTED', 1)], [order('a', 'PREPARING', 3)])
-show(known.lines.map((line) => line.isChange))
-"""
-    assert run(LINES, code) == [False, True]
-
-
 def test_a_new_chat_starts_without_the_old_lines():
     code = """
 const cleared = withoutLines(all([order('a', 'ACCEPTED', 1)]))
@@ -229,21 +221,6 @@ def test_the_stream_runs_only_for_a_visible_tab_with_an_active_order():
     assert "const isFollowing = isOn && isVisible && (live.length > 0 || isLost)" in hook
     assert "if (isFollowing) return followOrders(" in hook
     assert "visibilitychange" in source("useIsVisible.js")
-
-
-def test_a_status_line_is_silent_while_genie_speaks_or_the_mic_is_open():
-    menu = source("menu/MenuSide.jsx")
-    start = menu.index("function readStatus(")
-    body = menu[start : menu.index("\n  }\n", start)]
-    for reason in (
-        "!speaker.isOn",
-        "isReading()",
-        "voice.isListening",
-        "voice.isWriting",
-        "!isFree",
-    ):
-        assert reason in body
-    assert "answer" not in body  # so only the browser's own voice reads it, never Gnani
 
 
 def test_the_order_page_does_not_ask_every_10_seconds():

@@ -10,6 +10,7 @@ from app.db.models import Profile
 from app.genie.find import (
     FOOD_CLUES,
     LIMITS,
+    NOT_SWEET,
     SPICE_CLUES,
     STAYS,
     TASTE,
@@ -22,6 +23,7 @@ from app.genie.words import (
     ASK_ELSEWHERE,
     NOT_ON_THE_MENU,
     NOT_SURE_WHICH,
+    ONLY_SWEET,
     OPINIONS,
     WHICH_ONE,
     dish_line,
@@ -40,6 +42,7 @@ from app.policy.chat_words import (
     means_light_food,
     means_mild,
     means_mildly_spicy,
+    means_not_spicy,
     names_diet,
     names_spice,
     names_sweet,
@@ -55,6 +58,7 @@ from app.services.answers import CartAnswer
 from app.services.cart import view_cart
 from app.services.chat_state import ChatState, Choice, ShownDish
 from app.services.search import (
+    desserts_in,
     is_sold,
     make_wishes,
     menu_names,
@@ -91,6 +95,9 @@ def plan(
             now |= MILDLY_SPICY
             if feeling == "light" and not means_light_food(text):
                 feeling = None
+        elif means_not_spicy(text):
+            now["spice_max"] = min(now.get("spice_max", MILD), MILD)
+            now.pop("spice_min", None)
         elif means_chatpata(text) and not any(name in now for name in TASTE):
             now |= SPICY
         if means_mild(text) and "spice_max" in now:
@@ -101,7 +108,7 @@ def plan(
     elif last == "new":
         # "Suggest something" says nothing new, so the wishes of this chat still count.
         says_what = feeling or any(name in now for name in TASTE)
-        stays = STAYS if says_what else (*STAYS, *WISH_FIELDS)
+        stays = STAYS if says_what else (*STAYS, *WISH_FIELDS, NOT_SWEET)
         before = {name: value for name, value in before.items() if name in stays}
     find = Find(one_taste(before, now, text), excluded, feeling)
     if last == "more" and memory.seen:
@@ -200,13 +207,18 @@ def within_budget(search: dict, budget: int | None) -> tuple[dict, bool]:
     return {**search, "max_price": budget}, True
 
 
-def tool_inputs(find: Find, budget: int | None) -> tuple[dict, bool]:
+def tool_inputs(db: Session, profile: Profile, find: Find, budget: int | None) -> tuple[dict, bool]:
     """What the search tool gets, and whether the usual budget was used."""
     search, used_budget = within_budget(find.search, budget)
     find.kept_to_budget = used_budget
-    if find.excluded:
+    excluded = find.excluded
+    if NOT_SWEET in search:
+        search = {name: value for name, value in search.items() if name != NOT_SWEET}
+        city, place = search.get("city") or profile.city, search.get("restaurant_name")
+        excluded = [*excluded, *desserts_in(db, city, place, search.get("query"))]
+    if excluded:
         # The tool takes at most 50. The newest are the ones they would notice.
-        search = {**search, "exclude_dish_ids": list(dict.fromkeys(find.excluded))[-50:]}
+        search = {**search, "exclude_dish_ids": list(dict.fromkeys(excluded))[-50:]}
     return search, used_budget
 
 
@@ -231,7 +243,7 @@ def run_choice(
         memory.pending_quantity = choice.quantity
     used_budget = False
     if not find.question:
-        inputs, used_budget = tool_inputs(find, budget)
+        inputs, used_budget = tool_inputs(db, profile, find, budget)
         answer = search_restaurants(
             db,
             profile,
@@ -264,7 +276,9 @@ def add_choices(
         wanted = instead_of_light(find)
     else:
         wanted = by_kind(find.search)
-    searches = [tool_inputs(Find(one.search, find.excluded), budget)[0] for one in wanted]
+    searches = [
+        tool_inputs(db, profile, Find(one.search, find.excluded), budget)[0] for one in wanted
+    ]
     found = which_can_be_found(db, profile, searches)
     find.choices = [one for one, is_there in zip(wanted, found, strict=True) if is_there]
     if find.question == "refused":
@@ -280,7 +294,7 @@ def instead_of_swapping(
     cart, so we only ask, and only when it has something."""
     not_here = ("restaurant_name", "city")
     search = {name: value for name, value in find.search.items() if name not in not_here}
-    if not which_can_be_found(db, profile, [tool_inputs(Find(search), budget)[0]])[0]:
+    if not which_can_be_found(db, profile, [tool_inputs(db, profile, Find(search), budget)[0]])[0]:
         return []
     quantity = find.old.quantity
     label = "Look at another restaurant"
@@ -298,7 +312,7 @@ def by_kind(search: dict) -> list[Choice]:
     if not any(name in search for name in SPICE_CLUES):
         choices.append(Choice(label="Mild", search={**search, "spice_max": MILD}))
         choices.append(Choice(label="Spicy", search={**search, "spice_min": 4}))
-    if not any(name in search for name in FOOD_CLUES):
+    if not any(name in search for name in (*FOOD_CLUES, NOT_SWEET)):
         choices.append(Choice(label="Sweet", search={**search, "cuisine": "Desserts"}))
     return choices
 
@@ -312,7 +326,7 @@ def opening_choices() -> list[Choice]:
 def opening_labels(db: Session, profile: Profile, budget: int | None) -> list[str]:
     """Only the pictures that lead to at least one dish for this person."""
     choices = opening_choices()
-    searches = [tool_inputs(Find(one.search), budget)[0] for one in choices]
+    searches = [tool_inputs(db, profile, Find(one.search), budget)[0] for one in choices]
     found = which_can_be_found(db, profile, searches)
     return [one.label for one, is_there in zip(choices, found, strict=True) if is_there]
 
@@ -353,7 +367,7 @@ def after_refusals(memory: ChatState) -> list[Choice]:
     if shown:
         middle = sorted(dish.price for dish in shown)[len(shown) // 2]
         cheaper = {**search, "max_price": max(1, middle - 1)}
-        choices.append(Choice(label="Too expensive", how="more", search=cheaper))
+        choices.append(Choice(label="Something cheaper", how="more", search=cheaper))
     return choices
 
 
@@ -641,6 +655,8 @@ def words_for_nothing(memory: ChatState, find: Find) -> tuple[list[str], str]:
     else:
         why = [reason["message"] for reason in no_match["reasons"]]
         in_short = refusal(no_match["blocked_dish"], no_match["reasons"])
+        if NOT_SWEET in find.search and no_match["removed_by"] == ["exclude_dish_ids"]:
+            in_short = None if find.excluded else ONLY_SWEET  # nothing else was left out
         parts.append(in_short or " ".join([no_match["message"], *why]))
 
     if dishes := no_match["alternatives"]:
@@ -655,7 +671,10 @@ def words_for_nothing(memory: ChatState, find: Find) -> tuple[list[str], str]:
         return parts, question
 
     memory.last_search, memory.seen, memory.refusals = find.search, [], 0
-    if cuisines := no_match["available_cuisines"]:
+    cuisines = no_match["available_cuisines"]
+    if NOT_SWEET in find.search:
+        cuisines = [cuisine for cuisine in cuisines if cuisine != DESSERTS]
+    if cuisines:
         if not question:  # the buttons show the cuisines, so the sentence doesn't list them
             parts[-1] += " What would you like instead?"
         find.choices += [

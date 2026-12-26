@@ -13,7 +13,13 @@ from sqlalchemy.orm import Session
 
 from app.config import site_url
 from app.db.models import Approval, Cart, Dish, Order, Preview, Profile, Restaurant
-from app.policy.approval import ApprovalMode, approval_reasons, needs_a_person
+from app.policy.approval import (
+    IS_THAT_OKAY,
+    ApprovalMode,
+    approval_reasons,
+    needs_a_person,
+    over_budget,
+)
 from app.policy.location import placeholder_address
 from app.policy.ranking import Option
 from app.policy.restaurant_text import clean_name
@@ -405,8 +411,13 @@ def preview_page(db: Session, user_id: UUID, confirmation_id: str) -> PreviewPag
     if preview is None:
         raise preview_not_found()
     order = order_of(db, preview)
+    answer = show_preview(preview, "human")
+    if over := over_budget(preview.total, require_profile(db, user_id).budget):
+        for reason in answer.approval.reasons:
+            if reason.code == "OVER_BUDGET":
+                reason.message = f"{over} {IS_THAT_OKAY}"
     return PreviewPage(
-        **show_preview(preview, "human").model_dump(exclude={"items"}),
+        **answer.model_dump(exclude={"items"}),
         items=preview.items,
         address_text=preview.address_text,
         order_id=str(order.id) if order else None,

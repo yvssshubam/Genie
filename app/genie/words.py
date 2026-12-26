@@ -12,6 +12,7 @@ NOT_ON_THE_MENU = {
     "other": "Our menu doesn't tell us that about a dish.",
 }
 
+ONLY_SWEET = "Only desserts match, and you said not sweet."
 WHICH_ONE = "Which one would you like?"
 NOT_SURE_WHICH = "I'm not sure which one you mean:"
 ASK_ELSEWHERE = "Keep it, or shall I look at another restaurant?"

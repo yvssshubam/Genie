@@ -12,9 +12,10 @@ from sqlalchemy.orm import Session
 
 from app.config import ACTIVE_ORDERS
 from app.db.models import ChatMessage, Conversation, Preview, Profile
-from app.policy.approval import REASON_IN_WORDS, approval_reasons
-from app.policy.chat_words import is_clear_yes
+from app.policy.approval import IS_THAT_OKAY, REASON_IN_WORDS, approval_reasons, over_budget
+from app.policy.chat_words import is_clear_yes, says_okay
 from app.policy.hinglish import Language
+from app.policy.in_hinglish import say_in
 from app.policy.scope import read_scope
 from app.policy.wish_tags import WishTag, wish_tags, without_wish
 from app.services import profiles
@@ -186,6 +187,7 @@ def add_offered_dish(
     else:
         now = add_to_cart(db, user_id, dish_id, state.pending_quantity, replace_cart=replace_cart)
     state.pending_quantity, state.last_changed, state.order_waits = None, dish_id, False
+    state.counts = []
     save_state(db, conversation, state)
     return now
 
@@ -240,19 +242,32 @@ def ask_about_the_order_again(db: Session, conversation: Conversation, budget: i
         if budget
         else "This chat has no budget limit now."
     ]
-    if "OVER_BUDGET" in approval_reasons(preview.total, budget):
-        words.append(above_budget(budget))
-    words.append(order_question(show_preview(preview, "human")))
+    words.append(first_question(show_preview(preview, "human"), budget))
     language = read_state(conversation).language
     add_our_words(db, conversation.id, language, " ".join(words), preview_id=preview.id)
+
+
+def first_question(order: PreviewAnswer, budget: int | None) -> str:
+    """The words under a new order. Above the budget: the order, the total with the difference, and
+    one short question. A yes to it leads to the second question, see say_yes()."""
+    over = over_budget(order.total, budget)
+    if over is None:
+        return order_question(order)
+    if order.question:
+        return f"{over} {order_question(order)}"
+    return f"Here is your order: {names_in(order)}. {over} {IS_THAT_OKAY}"
+
+
+def names_in(order: PreviewAnswer) -> str:
+    *before, last = [f"{item.quantity} {item.name}" for item in order.items]
+    names = f"{', '.join(before)} and {last}" if before else last
+    return f"{names} from {order.restaurant_name}"
 
 
 def order_question(order: PreviewAnswer, exactly: bool = False) -> str:
     """The last words under an order: the yes, or first the address. They always name the dishes,
     the restaurant and the price, so nobody says yes to something they didn't read."""
-    *before, last = [f"{item.quantity} {item.name}" for item in order.items]
-    names = f"{', '.join(before)} and {last}" if before else last
-    what = f"{names} from {order.restaurant_name}"
+    what = names_in(order)
     if order.question is None:
         return f"Shall I order {what} for {'exactly ' if exactly else ''}₹{order.total}?"
     # A missing address is asked here only. The card has just the box for it. An address typed
@@ -261,19 +276,28 @@ def order_question(order: PreviewAnswer, exactly: bool = False) -> str:
     return f"Your order is {what} for ₹{order.total}. {order.question}{where}"
 
 
-def above_budget(budget: int | None) -> str:
-    """Said in the first preview, and again in the second question."""
-    return f"This order is above your budget of ₹{budget}."
-
-
 # The yes
 
 
-def say_yes(db: Session, user_id: UUID, message: ChatMessage, method: ApprovalMethod) -> None:
+def is_a_yes(text: str, message: ChatMessage) -> bool:
+    """A clear yes, or "chalega", "fine" or "that's okay" when `message` ends with our question
+    about the budget. After "Shall I order ...?" those three are not enough."""
+    asks_if_okay = message.text.endswith((IS_THAT_OKAY, say_in("hinglish", IS_THAT_OKAY)))
+    return is_clear_yes(text) or (asks_if_okay and says_okay(text))
+
+
+def say_yes(
+    db: Session,
+    user_id: UUID,
+    message: ChatMessage,
+    method: ApprovalMethod,
+    is_clear: bool = True,
+) -> None:
     """A person's yes to the preview that `message` shows, typed or by the button.
 
     A normal order is placed. One that is over 2,000 or over the budget is not: the first yes
     leads to a second question with the exact amount, and only the yes to that one places it.
+    A yes that is not clear ("chalega") only ever leads to the second question.
     The answer is a new message in the chat.
     """
     confirmation_id = str(message.preview_id)
@@ -290,7 +314,8 @@ def say_yes(db: Session, user_id: UUID, message: ChatMessage, method: ApprovalMe
     conversation = db.get_one(Conversation, message.conversation_id)
     budget = current_budget(db, conversation, read_state(conversation))
     reasons = approval_reasons(preview.total, budget)
-    if reasons and not (message.asks_again and is_newest_question(db, message)):
+    is_second_yes = message.asks_again and is_newest_question(db, message)
+    if not is_clear or (reasons and not is_second_yes):
         ask_again(db, message, preview, reasons, budget)
         return
     approve_and_place(db, user_id, confirmation_id, method, reasons)
@@ -303,7 +328,7 @@ def is_yes_to_order(db: Session, conversation: Conversation, text: str) -> bool:
     preview = db.get(Preview, last[0].preview_id) if last and last[0].preview_id else None
     if preview is None or preview.question:  # without an address nothing can be placed
         return False
-    return is_clear_yes(read_scope(text).food_part or text)
+    return is_a_yes(read_scope(text).food_part or text, last[0])
 
 
 def is_newest_question(db: Session, message: ChatMessage) -> bool:
@@ -319,15 +344,16 @@ def ask_again(
     if last.asks_again and last.preview_id == preview.id:
         return  # a double tap on the first button must not count as the second yes
     words = [
-        above_budget(budget) if reason == "OVER_BUDGET" else REASON_IN_WORDS[reason]
+        over_budget(preview.total, budget) if reason == "OVER_BUDGET" else REASON_IN_WORDS[reason]
         for reason in reasons
     ]
+    words.append(order_question(show_preview(preview, "human"), exactly=True))
     language = read_state(db.get_one(Conversation, message.conversation_id)).language
     add_our_words(
         db,
         message.conversation_id,
         language,
-        f"{' '.join(words)} {order_question(show_preview(preview, 'human'), exactly=True)}",
+        " ".join(words),
         preview_id=preview.id,
         asks_again=True,
     )

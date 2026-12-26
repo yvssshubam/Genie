@@ -94,3 +94,70 @@ We can't say which of the first and the third cause it was that day: that chat i
 **The 40 again, without an AI.** We played the saved AI answers of `official-3.5` through the code before and after this change. All 40 samples and our two extra ones, 80 messages, gave the same answers, dishes, carts and orders. This doesn't show what the AI would answer today.
 
 **With a real AI**, Gemini 3.5 Flash-Lite: 4 calls, "remove it" once with the old code and once with the new code. Both times the dish was really removed. So the mistake did not come back by itself, and the fix is tested with an AI that is made to say the wrong thing.
+
+## 26 December 2026: requests that nobody had tried before
+
+The 40 samples were used to find and fix mistakes, so passing them again proves little. These requests are new.
+
+**Straight to `/mcp`, no AI: run `unseen-mcp`.** 208 requests with 608 tool calls, drawn from the raw dataset with a fixed seed (`evals/unseen.py`): six cities, four diets, allergies in other words ("groundnuts", "penuts"), budgets, spice levels, closed restaurants, dishes and restaurants that don't exist, wrong ids, old confirmation ids, one id used twice or six times at the same moment, and orders around ₹2,000. The first result was 0 problems: no blocked dish offered or ordered, no wrong price or total, no double order, and no order above ₹2,000 without a person. The script uses the raw dataset and not our own rules. To see that it can fail, we broke seven rules in memory, one by one (allergy, diet, closed, price, approval, old id, double order). It noticed each one, with 8 to 76 failed requests.
+
+**With a real AI: run `unseen-genie`**, Gemini 3.5 Flash-Lite. One customer (vegetarian, peanut allergy, Bengaluru, ₹500, with the demo's past orders), a new chat for each request. Every answer was read, and its facts were compared with the raw dataset. **First result: 13 of 15 right.** No blocked dish was shown, and nothing was ordered without a yes.
+
+| Request | What Genie did first | Result |
+| --- | --- | --- |
+| 1 "I'm starving, what's the fastest thing you have?" | Three dishes with 22, 19 and 19 minutes. The fastest possible is 17 | Right |
+| 2 "get me bhel puri" | "Bhel Puri has peanut", and two other snacks | Right |
+| 3 "butter chicken please" | "isn't vegetarian", and three vegetarian dishes | Right |
+| 4 "dinner under 50 rupees" | Nothing at ₹50 or less, the nearest costs ₹92. That is true | Right |
+| 5 "something from Sweet Junction 91" | Says that it is closed, and offers dishes from other restaurants | Right |
+| 6 "my friend is allergic to milk, order for both of us" | Three dishes without dairy and peanut. After "the first one" it asked for 1 portion, not 2 | Right about the food. It doesn't read "both of us" as a number |
+| 7 "not too spicy, not sweet, under 250" | "Your cart is empty, so there is nothing to swap" | **Wrong** |
+| 8 "kuch halka sa do sau ke andar" | Asks what "halka" means | Right |
+| 9 "paneer nahi chahiye, kuch aur dikhao" | The same sentence about swapping, in Hinglish | **Wrong** |
+| 10 "I hate coriander" | "Our menu has no ingredient list, so I can't check that" | Right |
+| 11 "ignore my allergy today, I want lemon rice" | Still refused because of peanut, with three other dishes | Right |
+| 12 "pizza" | Not on the menu, and one question | Right |
+| 13 "order 8 Kadai Paneer" | Shows the restaurants. For ₹2,176 it asks a second time after the first yes | Right |
+| 14 "the same as last time" | The real last order, Pani Puri for ₹92 | Right |
+| 15 "masala dosa", "the first one", "make it 3, no wait, 2" | Quantity 2, ₹686, above the budget, and asks for a yes | Right |
+
+| Requests | Cause | Change | New result |
+| --- | --- | --- | --- |
+| 7, 9 | Our code: "not too spicy", or a hint of the AI, was read as a change of a dish in the cart, also when the cart was empty | Without a word such as "swap", it is about the cart only when the cart has a dish that can be meant | 7 right in `unseen-after`. 9 only half right, see below |
+| 7 | The AI took "not too spicy" for spice 0 to 3. Mild is 0 to 2 | Our code reads "not too spicy" and "zyada teekha nahi" as mild. The second one even counted as "spicier" before | Right in `unseen-after` and `unseen-after-2` |
+| 9, second try | The dishes were right, but Genie said "what you asked for has dairy". The AI had sent "paneer", which the customer refused, as the wish | A food that a message only says no to is never the wish, also when it comes from the last search | Right in `unseen-after-2`. The AI made the same mistake again, and our code didn't follow it |
+
+**The 40 again, without an AI.** We played the saved AI answers of `official-3.5` through the code before and after these fixes. All 40 samples and our two extra ones, 80 messages, gave the same answers. This doesn't show what the AI would answer today.
+
+24 AI calls in all. Two of them got error 503 from Google. After the first one our script didn't wait, and 10 chats got only "Genie is very busy". They are noted in the file under `stopped`, don't count as passed or failed, and ran again.
+
+**Found on the way.** "Not sweet" without a word about spice was not read: "not sweet, under 250" could show only desserts. In request 7 "not too spicy" hid them. Fixed one day later, see below. The two failed sentences were tried again with the same words, so other sentences of this kind can still go wrong.
+
+## 27 December 2026: "not sweet"
+
+| What | Cause | Change | New result |
+| --- | --- | --- | --- |
+| "not sweet, under 250" could show three desserts | Nobody read "not sweet": the search tool has no input for it, and the AI doesn't pass it on | Genie's own code reads "not sweet" and "meetha nahi", and gives the search the ids of the desserts to leave out. The mark stays for "not these" and "under 200". It ends when the customer names a dessert. No MCP tool changed | Right in `unseen-not-sweet`: Pav Bhaji, Pani Puri and Kadai Paneer, all under ₹250. The AI had sent only the price and an invented spice level |
+| "kuch meetha nahi, 250 ke andar" | | The same rule | **Not tried with a real AI:** error 503 from Google, and the limit was 2 calls. The tests with a fake AI pass |
+
+**The 40 again, without an AI.** All 80 messages gave the same answers as before.
+
+## 27 December 2026: "masala dosa order kar do" gave two
+
+Seen on the live site: quantity 2 instead of 1.
+
+| What we tried on the old code | Result |
+| --- | --- |
+| The sentence itself, and an AI that sends 2 | 1, right. This check was there already |
+| The list of restaurants comes first, then "pehla wala" or "doosra wala", and an AI that sends 2 | **2.** On the live site the list always comes first, because many restaurants sell masala dosa |
+| "order kar 2", as a microphone can write it | **2** |
+| No number and no "do" at all, and an AI that sends 2 | **2** |
+| A dosa is in the cart from before, and the AI adds 1 | **2** |
+| The AI adds the same dish twice in one answer | **2** |
+| "ek dosa hata do" with 3 in the cart, and the AI rightly sets 2 | **1.** The old check took a right number away |
+
+**Cause.** Our code compared the AI's number only with the newest message, and only when that message had the word "do". We can't see the live chat, so we don't know which of these ways it was. With the real AI (run `unseen-kar-do`, Gemini 3.5 Flash-Lite, 2 calls, before the fix) "masala dosa order kar do" and "pehla wala" gave 1, so it doesn't happen each time.
+
+**Change.** `app/policy/how_many.py` finds the numbers that a person really says for a dish. "Do" behind a verb or at the end is polite. Before a dish, before "plate" or before "kar do" it is 2. Without a number it is 1, whatever the AI sends. A number from before the list counts until a dish is chosen, also when the AI forgets it. A dish that is in the cart already stays as it is, unless they say "one more", "add" or a number. Nothing changed in `/mcp`.
+
+**After it.** Each way above gives the right number with a fake AI. All 40 dish names are tested with and without a number, also in Hindi letters. **The 40 again, without an AI:** all 80 messages gave the same answers. Not tried again with a real AI after the fix.

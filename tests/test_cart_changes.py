@@ -191,7 +191,7 @@ def test_a_total_above_a_price_they_named(server, play):
     ask(chat, play, "Mysore masala dosa", [add(DOSA)])
     ask(chat, play, "make it two")
     assert text_of(chat) == (
-        "That's 2 Mysore Masala Dosa now.\n₹686 is more than the ₹350 you named.\n"
+        "That's 2 Mysore Masala Dosa now.\nThe total is ₹686, ₹336 over the ₹350 you named.\n"
         f"Here is your order. {TWO_DOSAS}"
     )
 
@@ -202,8 +202,9 @@ def test_a_total_above_the_budget_is_said_once(server, play):
     ask(chat, play, "Mysore masala dosa", [add(DOSA)])
     ask(chat, play, "make it two")
     assert text_of(chat) == (
-        "That's 2 Mysore Masala Dosa now.\nHere is your order. "
-        f"This order is above your budget of ₹350. {TWO_DOSAS}"
+        "That's 2 Mysore Masala Dosa now.\n"
+        "Here is your order: 2 Mysore Masala Dosa from Chaat Hub 1. "
+        "The total is ₹686, ₹336 over your ₹350 budget. Is that okay?"
     )
     chat.say("yes")
     assert count_orders(chat) == 0  # above the budget it needs the second yes
@@ -513,6 +514,67 @@ def test_nothing_to_swap(server, play):
         "Your cart is empty, so there is nothing to swap. What would you like?"
     )
     assert "Mild" in buttons(chat)
+
+
+# Without a word such as "swap" it is a wish, also when the AI says "swap_out".
+@pytest.mark.parametrize(
+    ("text", "sent"),
+    [
+        ("not too spicy, not sweet, under 250", look(spice_max=3, max_price=250)),
+        ("something less spicy", look(spice_max=2)),
+        ("something cheaper please", look(prefer="cheapest")),
+        ("paneer nahi chahiye, kuch aur dikhao", swap("paneer", last="more")),
+        ("no rice today, show me something else", swap("rice", last="more", cuisine="Chinese")),
+    ],
+)
+def test_a_wish_with_an_empty_cart_is_no_swap(server, play, text, sent):
+    chat = open_chat(server, diet="veg", allergies=["peanut"])
+    ask(chat, play, text, sent)
+    assert "swap" not in text_of(chat) and "badal" not in text_of(chat)
+    assert shown(chat)
+
+
+def test_no_paneer_shows_no_paneer(server, play):
+    chat = open_chat(server, diet="veg", allergies=["peanut"])
+    ask(chat, play, "paneer nahi chahiye, kuch aur dikhao", swap("paneer", last="more"))
+    with transaction() as db:
+        dishes = [db.get_one(Dish, one) for one in shown(chat)]
+        assert len(dishes) == 3
+        assert not any("Paneer" in one.name or "dairy" in one.allergens for one in dishes)
+
+
+# A real AI sent the food that they refused as the dish that they want.
+def test_the_refused_food_is_not_what_they_asked_for(server, play):
+    chat = open_chat(server, diet="veg", allergies=["peanut"])
+    sent = swap("paneer", query="paneer")
+    ask(chat, play, "paneer nahi chahiye, kuch aur dikhao", sent)
+    assert text_of(chat).startswith("Yeh 3 dishes")
+    assert len(shown(chat)) == 3 and "query" not in last_search(chat)
+
+
+@pytest.mark.parametrize("sent", [{}, {"query": "paneer"}])
+def test_no_paneer_after_a_list_of_paneer_dishes(server, play, sent):
+    chat = open_chat(server, diet="veg", allergies=["peanut"])
+    ask(chat, play, "something with paneer", look(query="paneer"))
+    assert shown(chat)
+    ask(chat, play, "no paneer, show me something else", look(last="more", **sent))
+    assert "can't offer" not in text_of(chat) and "query" not in last_search(chat)
+    with transaction() as db:
+        names = [db.get_one(Dish, one).name for one in shown(chat)]
+    assert len(names) == 3 and not any("Paneer" in name for name in names)
+
+
+def test_no_dish_is_swapped_for_one_that_is_not_in_the_cart(server, play):
+    """The AI says "swap_out", and the person never did. The dosa has nothing to do with it."""
+    chat = open_chat(server, diet="veg", allergies=["peanut"])
+    put(chat, D0001=1)
+    ask(chat, play, "paneer nahi chahiye, kuch aur dikhao", swap("paneer", last="more"))
+    assert len(shown(chat)) == 3 and cart(chat) == {DOSA: 1}
+
+
+def test_in_other_words_a_dish_in_the_cart_is_still_swapped(paneer_chat, play):
+    ask(paneer_chat, play, "paneer nahi chahiye, kuch aur dikhao", swap("paneer"))
+    assert text_of(paneer_chat).startswith("Kadai Paneer ki jagah")
 
 
 def test_the_ai_cannot_choose_the_new_dish(paneer_chat, play):

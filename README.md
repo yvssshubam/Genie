@@ -132,7 +132,7 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 5. "Swap the paneer for something less spicy" shows up to three dishes from the same restaurant. The cart changes only after the person picks one, and then a new preview is needed.
 6. The chat saves the person's wishes, such as "mild" or "under 300", in the database and not in the AI's memory. They end with the order. Allergies are kept apart from them.
 7. An allergy in a message, such as "a snack, no peanuts", is read by our own code before any AI, so the same search already leaves those dishes out. If it isn't in the food rules, Genie asks once if it should be saved. Only a tap on "Save to my food rules" or "Only this chat" answers that: no AI and no typed word can change the food rules. The end of a chat never removes an allergy that was also given through Claude or Cursor.
-8. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount.
+8. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount. To the budget question "Is that okay?" (in Hinglish "Chalega?") also "fine", "that's okay" or "chalega" is a yes, but these words never place an order: the second question needs a clear yes.
 9. "My usual" and "the same as last time" are read by our own code, so no AI can invent a past order. Two or more delivered orders of a dish make it a usual, one is "last time". The first yes only puts the dish in the cart. The order then has its own question, as always. A message that says more, such as "my usual and a coke", goes to the AI, which is told that it can't see earlier orders.
 10. Only our own code says that the cart is empty, after it has read the cart. An AI can say so without looking. Such a sentence is taken out of the AI's answer now, and our code writes what is true: "Your cart is empty now.", or "Your cart has 1 Masala Dosa, ₹272. Shall I take it out?".
 11. The order and the message "Order placed" are saved together, so the message appears exactly once.
@@ -146,7 +146,7 @@ The AI never gets the person's name, email or address. When one AI reaches its l
 - If the stream breaks, or says nothing for 25 seconds, the page asks `GET /api/orders/updates` every 10 seconds and tries the stream again after a minute. It shows no error for that.
 - Our own code writes the lines, not an AI. They are worked out from the times of the order and not saved as chat messages, because a typed yes counts only for the last message of the chat. The page never shows the same status of an order twice.
 - The person comes from the login, and it is checked again every 3 seconds. Nothing in the request can choose another person or order.
-- With the speaker on, the browser's own voice reads a new status, but never while Genie speaks or answers, or while the microphone is on.
+- A new status is only written, never read aloud. The voice reads only Genie's answers.
 
 ## Voice
 

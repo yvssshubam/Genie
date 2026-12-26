@@ -70,4 +70,4 @@ def above_named_price(memory: ChatState, cart: CartAnswer, budget: int | None) -
     limit = (memory.last_search or {}).get("max_price")
     if limit is None or cart.total <= limit or (budget and cart.total > budget):
         return None
-    return f"₹{cart.total} is more than the ₹{limit} you named."
+    return f"The total is ₹{cart.total}, ₹{cart.total - limit} over the ₹{limit} you named."

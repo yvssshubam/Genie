@@ -12,7 +12,13 @@ from app.db.session import transaction
 from app.genie.find import combine
 from app.genie.waiter import plan
 from app.genie.words import reason_for
-from app.policy.chat_words import lets_us_choose, means_anything, means_mildly_spicy, names_diet
+from app.policy.chat_words import (
+    lets_us_choose,
+    means_anything,
+    means_mildly_spicy,
+    means_not_spicy,
+    names_diet,
+)
 from app.services.chat import open_chat as open_saved_chat
 from app.services.chat_state import ChatState, read_state
 from app.services.no_match import available_cuisines
@@ -265,6 +271,36 @@ def test_mildly_spicy_is_two_to_three_whatever_the_ai_sends(server, play, text, 
     with transaction() as db:
         levels = {db.get_one(Dish, dish_id).spice_level for dish_id in shown(chat)}
     assert levels and levels <= {2, 3}
+
+
+# "Not too spicy" is mild, and mild is 0 to 2. An AI sent 3 for it.
+@pytest.mark.parametrize("sent", [{"spice_max": 3}, {"spice_min": 1, "spice_max": 3}, {}])
+@pytest.mark.parametrize(
+    "text",
+    [
+        "not too spicy, not sweet, under 250",
+        "something not very spicy under 250",
+        "nothing too spicy, under 250",
+        "zyada teekha nahi, 250 ke andar",
+        "250 ke andar, zyada spicy mat dena",
+    ],
+)
+def test_not_too_spicy_is_mild_whatever_the_ai_sends(server, play, text, sent):
+    chat = open_chat(server, diet="veg", allergies=["peanut"])
+    ask(chat, play, text, look(max_price=250, **sent))
+    search = last_search(chat)
+    assert search["spice_max"] == 2 and "spice_min" not in search
+    dishes = dishes_of(chat)
+    assert dishes and all(dish.spice_level <= 2 and dish.price <= 250 for dish, _ in dishes)
+    assert "Desserts" not in [cuisine for _, cuisine in dishes]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["spicy", "not too mild", "teekha", "not spicy enough", "kuch teekha na", "not cheap, spicy"],
+)
+def test_these_are_not_a_no_to_spice(text):
+    assert not means_not_spicy(text)
 
 
 @pytest.mark.parametrize("text", ["mild", "spicy", "not spicy", "less spicy", "not thoda spicy"])
@@ -544,9 +580,9 @@ def test_not_these_twice_and_then_a_question(server, play):
 
     ask(chat, play, "Not these")
     assert text_of(chat) == "What was wrong with them?"
-    assert set(buttons(chat)) >= {"Too expensive", "Wrong kind"}
+    assert set(buttons(chat)) >= {"Something cheaper", "Wrong kind"}
     middle = sorted(one.price for one in dishes[-3:])[1]
-    ask(chat, play, "too expensive")
+    ask(chat, play, "something cheaper")
     with transaction() as db:
         assert all(db.get_one(Dish, one).price < middle for one in shown(chat))
     assert shown(chat) and not set(shown(chat)) & set(seen)

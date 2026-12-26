@@ -110,9 +110,9 @@ def test_only_the_reason_of_a_dish_line_changes():
 
 
 def test_names_and_numbers_stay():
-    text = "This order is above your budget of ₹1,350.50. Shall I place it for ₹686?"
+    text = "Your budget for this chat is ₹1,350.50 now. The total went up from ₹343 to ₹686."
     hinglish = say_in("hinglish", text)
-    assert re.findall(r"₹[\d,.]*\d", hinglish) == ["₹1,350.50", "₹686"]
+    assert re.findall(r"₹[\d,.]*\d", hinglish) == ["₹1,350.50", "₹343", "₹686"]
     asked = say_in("hinglish", "There is no And Or Dosa in your cart.")
     assert asked == "Aapke cart mein And Or Dosa nahi hai."
 

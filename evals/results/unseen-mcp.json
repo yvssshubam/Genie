@@ -1,0 +1,5959 @@
+{
+ "name": "unseen-mcp",
+ "through": "mcp",
+ "model": null,
+ "started": "2026-12-26T23:57:02+05:30",
+ "results": {
+  "1": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": 300
+   },
+   "request": "search {'query': 'Paneer Tikka Salad', 'max_price': 120}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:02+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "2": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "penuts",
+     "crab"
+    ],
+    "city": "Hyderabad",
+    "budget": 500
+   },
+   "request": "search {'min_rating': 4.5}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:02+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "3": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "wheat"
+    ],
+    "city": "Chennai",
+    "budget": 1500
+   },
+   "request": "search {'spice_min': 3}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:02+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "4": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "crab"
+    ],
+    "city": "Chennai",
+    "budget": 500
+   },
+   "request": "search {'prefer': 'cheapest', 'query': 'Prawn Curry'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:02+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "5": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "wheat"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "search {'prefer': 'cheapest', 'spice_max': 0}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:02+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "6": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "penuts",
+     "soya",
+     "almonds"
+    ],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "search {'cuisine': 'Desserts', 'veg_only': True}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:02+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "7": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 1500
+   },
+   "request": "search {'query': 'Egg Fried Rice'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:02+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "8": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "shellfish",
+     "soy"
+    ],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "search {'max_price': 250, 'spice_min': 3}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:02+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "9": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "gluten",
+     "peanut",
+     "cashew"
+    ],
+    "city": "Delhi",
+    "budget": 1500
+   },
+   "request": "search {'query': 'Aloo Paratha', 'prefer': 'cheapest', 'restaurant_name': 'Dragon Express 9'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:02+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "10": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "dairy"
+    ],
+    "city": "Chennai",
+    "budget": 1500
+   },
+   "request": "search {'city': 'Bengaluru'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "11": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "wheat",
+     "groundnuts",
+     "soya"
+    ],
+    "city": "Pune",
+    "budget": 300
+   },
+   "request": "search {'query': 'Rasmalai', 'cuisine': 'Desserts'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "12": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "soya"
+    ],
+    "city": "Delhi",
+    "budget": 300
+   },
+   "request": "search {'spice_min': 5}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "13": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "wheat"
+    ],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "search {'restaurant_name': 'Masala Point 100'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "14": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "gluten",
+     "cashew"
+    ],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "search {'spice_min': 3}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "15": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "search {'city': 'Bengaluru', 'restaurant_name': 'Dosa Express 2'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "16": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 1500
+   },
+   "request": "search {'spice_max': 0, 'city': 'Chennai', 'query': 'Crab Masala'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "17": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 1500
+   },
+   "request": "search {'veg_only': True, 'city': 'Hyderabad'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "18": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "soya"
+    ],
+    "city": "Mumbai",
+    "budget": 500
+   },
+   "request": "search {'prefer': 'quick', 'max_eta_minutes': 50}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "19": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "wheat",
+     "tree nuts"
+    ],
+    "city": "Bengaluru",
+    "budget": 1500
+   },
+   "request": "search {'prefer': 'cheapest'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "20": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 500
+   },
+   "request": "search {'restaurant_name': 'Biryani Express 93', 'max_price': 60}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "21": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "egg"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "search {'prefer': 'cheapest', 'restaurant_name': 'Biryani Express 93'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "22": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "dairy"
+    ],
+    "city": "Hyderabad",
+    "budget": 1500
+   },
+   "request": "search {'spice_max': 0, 'max_eta_minutes': 50}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "23": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "wheat",
+     "prawns",
+     "tree nuts"
+    ],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "search {'cuisine': 'Desserts', 'veg_only': True}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "24": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Delhi",
+    "budget": 500
+   },
+   "request": "search {'prefer': 'cheapest', 'query': 'Bhel Puri', 'city': 'Hyderabad'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "25": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "gluten",
+     "prawns",
+     "cashew"
+    ],
+    "city": "Mumbai",
+    "budget": 1500
+   },
+   "request": "search {'restaurant_name': 'Masala Cafe 68', 'query': 'Paneer Biryani'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "26": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "soya"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "search {'city': 'Delhi', 'cuisine': 'North Indian', 'min_rating': 4.5}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "27": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "gluten",
+     "peanuts"
+    ],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "search {'query': 'Butter Chicken'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "28": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "peanut"
+    ],
+    "city": "Mumbai",
+    "budget": 300
+   },
+   "request": "search {'spice_min': 3, 'max_price': 500}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:03+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "29": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "crab"
+    ],
+    "city": "Delhi",
+    "budget": 300
+   },
+   "request": "search {'restaurant_name': 'Coastal Co 99', 'city': 'Delhi'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "30": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "lactose",
+     "gluten"
+    ],
+    "city": "Chennai",
+    "budget": 500
+   },
+   "request": "search {'max_price': 60, 'max_eta_minutes': 12, 'prefer': 'quick'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "31": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "soy"
+    ],
+    "city": "Mumbai",
+    "budget": 1500
+   },
+   "request": "search {'spice_min': 4, 'prefer': 'cheapest'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "32": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "groundnuts",
+     "crab",
+     "soy"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "search {'veg_only': True, 'spice_min': 5}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "33": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "search {'cuisine': 'North Indian', 'veg_only': True, 'prefer': 'cheapest'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "34": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "gluten"
+    ],
+    "city": "Mumbai",
+    "budget": 1500
+   },
+   "request": "search {'city': 'Bengaluru', 'min_rating': 4}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "35": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": 500
+   },
+   "request": "search {'spice_max': 2, 'max_price': 350}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "36": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 1500
+   },
+   "request": "search {'cuisine': 'Healthy'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "37": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "eggs",
+     "prawns",
+     "soya"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "search {'restaurant_name': 'Chaat House 49', 'city': 'Mumbai'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "38": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "egg"
+    ],
+    "city": "Bengaluru",
+    "budget": 300
+   },
+   "request": "search {'spice_max': 2, 'query': 'Paneer Butter Masala'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "39": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 1500
+   },
+   "request": "search {'max_eta_minutes': 12, 'spice_max': 0}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "40": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "gluten",
+     "peanuts",
+     "crab"
+    ],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "search {'spice_min': 3, 'query': 'Jeera Rice', 'restaurant_name': 'Dosa Co 25'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "41": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "search {'prefer': 'quick', 'max_price': 250, 'min_rating': 4}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "42": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "wheat",
+     "groundnuts",
+     "almonds"
+    ],
+    "city": "Mumbai",
+    "budget": 300
+   },
+   "request": "search {'veg_only': True, 'spice_min': 5}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "43": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "lactose",
+     "shellfish",
+     "cashew"
+    ],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "search {'restaurant_name': 'Sweet Kitchen 36'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "44": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "milk"
+    ],
+    "city": "Mumbai",
+    "budget": 500
+   },
+   "request": "search {'veg_only': True}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "45": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Delhi",
+    "budget": 1500
+   },
+   "request": "search {'spice_max': 0, 'max_price': 200}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "46": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 1500
+   },
+   "request": "search {'veg_only': True, 'city': 'Chennai', 'query': 'Veg Manchurian'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "47": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "peanut"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "search {'min_rating': 4.5, 'city': 'Delhi'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:04+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "48": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "wheat"
+    ],
+    "city": "Bengaluru",
+    "budget": 300
+   },
+   "request": "search {'prefer': 'quick', 'restaurant_name': 'Chaat House 49'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "49": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "lactose",
+     "egg",
+     "peanuts"
+    ],
+    "city": "Delhi",
+    "budget": 1500
+   },
+   "request": "search {'cuisine': 'North Indian'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "50": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "milk",
+     "eggs",
+     "gluten"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "search {'restaurant_name': 'Dragon Kitchen 69', 'min_rating': 4, 'city': 'Delhi'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "51": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "prawns"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "search {'query': 'Kadai Paneer', 'spice_max': 1}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "52": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "dairy",
+     "almonds"
+    ],
+    "city": "Mumbai",
+    "budget": 300
+   },
+   "request": "search {'spice_min': 3, 'min_rating': 4.5}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "53": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "search {'cuisine': 'Healthy', 'spice_max': 0, 'max_price': 60}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "54": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "eggs",
+     "almonds"
+    ],
+    "city": "Pune",
+    "budget": 300
+   },
+   "request": "search {'spice_min': 4}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "55": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "eggs"
+    ],
+    "city": "Hyderabad",
+    "budget": 1500
+   },
+   "request": "search {'cuisine': 'Seafood'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "56": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 1500
+   },
+   "request": "search {'veg_only': True, 'city': 'Mumbai'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "57": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "lactose",
+     "eggs",
+     "soya"
+    ],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "search {'max_price': 60, 'cuisine': 'Biryani'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "58": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "gluten",
+     "prawns",
+     "tree_nut"
+    ],
+    "city": "Chennai",
+    "budget": 1500
+   },
+   "request": "search {'veg_only': True}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "59": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "dairy",
+     "egg",
+     "peanuts"
+    ],
+    "city": "Delhi",
+    "budget": 300
+   },
+   "request": "search {'veg_only': True}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "60": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "lactose",
+     "crab"
+    ],
+    "city": "Chennai",
+    "budget": 1500
+   },
+   "request": "search {'restaurant_name': 'Sweet Kitchen 36'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "61": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "search {'max_price': 60, 'restaurant_name': 'Royal Darbar 61', 'cuisine': 'Street Food'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "62": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 1500
+   },
+   "request": "search {'restaurant_name': 'Green Express 30'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "63": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "search {'spice_max': 0}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "64": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "milk",
+     "penuts",
+     "soy"
+    ],
+    "city": "Hyderabad",
+    "budget": 500
+   },
+   "request": "search {'spice_min': 4, 'query': 'Rava Upma', 'veg_only': True}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "65": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "eggs",
+     "crab"
+    ],
+    "city": "Hyderabad",
+    "budget": 500
+   },
+   "request": "search {'spice_max': 0, 'max_eta_minutes': 50}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:05+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "66": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "eggs",
+     "wheat"
+    ],
+    "city": "Chennai",
+    "budget": 500
+   },
+   "request": "search {'prefer': 'cheapest', 'restaurant_name': 'Biryani Hub 96'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "67": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "shellfish"
+    ],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "search {'cuisine': 'South Indian'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "68": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "prawns"
+    ],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "search {'spice_min': 5}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "69": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "soy"
+    ],
+    "city": "Delhi",
+    "budget": 1500
+   },
+   "request": "search {'min_rating': 4, 'max_eta_minutes': 50}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "70": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "eggs",
+     "gluten",
+     "crab"
+    ],
+    "city": "Delhi",
+    "budget": 500
+   },
+   "request": "search {'max_eta_minutes': 50, 'min_rating': 4.5}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "71": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "dairy"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "search {'prefer': 'quick', 'spice_max': 1}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "72": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "soy",
+     "tree nuts"
+    ],
+    "city": "Chennai",
+    "budget": 1500
+   },
+   "request": "search {'max_eta_minutes': 25, 'spice_max': 1}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "73": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "gluten",
+     "penuts",
+     "prawns"
+    ],
+    "city": "Bengaluru",
+    "budget": 300
+   },
+   "request": "search {'spice_min': 5}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "74": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 500
+   },
+   "request": "search {'restaurant_name': 'Tiffin Express 22'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "75": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "dairy",
+     "eggs",
+     "soy"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "search {'query': 'Chocolate Brownie', 'restaurant_name': 'Urban Express 95'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "76": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "search {'city': 'Chennai', 'query': 'Kung Pao Chicken'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "77": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Delhi",
+    "budget": 1500
+   },
+   "request": "search {'spice_min': 4, 'min_rating': 4, 'restaurant_name': 'Spice Junction 105'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "78": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 500
+   },
+   "request": "search {'query': 'Schezwan Fried Rice', 'prefer': 'cheapest'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "79": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "peanuts",
+     "shellfish",
+     "tree nuts"
+    ],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "search {'max_price': 250, 'cuisine': 'North Indian', 'city': 'Hyderabad'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "80": {
+   "kind": "a_search_and_an_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "peanuts"
+    ],
+    "city": "Pune",
+    "budget": 500
+   },
+   "request": "search {'min_rating': 4, 'city': 'Chennai'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "81": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "peanuts",
+     "prawns",
+     "soya"
+    ],
+    "city": "Hyderabad",
+    "budget": 1500
+   },
+   "request": "add Mutton Biryani (Combo), which is nonveg for a eggetarian customer",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "82": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "soya"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "add Veg Hakka Noodles (Large), which has soy",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "83": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "dairy",
+     "gluten"
+    ],
+    "city": "Delhi",
+    "budget": 500
+   },
+   "request": "add Pav Bhaji (Regular), which has dairy and has gluten",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "84": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 300
+   },
+   "request": "add Prawn Curry (Special), which is nonveg for a jain customer and is not Jain-friendly",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:06+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "85": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "soya"
+    ],
+    "city": "Pune",
+    "budget": 500
+   },
+   "request": "add Gulab Jamun, which is not Jain-friendly",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "86": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add Dabeli (Regular), which is not Jain-friendly",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "87": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "gluten",
+     "peanut",
+     "soya"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add Peanut Chikki (Large), which has peanut",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "88": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "prawns"
+    ],
+    "city": "Chennai",
+    "budget": 500
+   },
+   "request": "add Prawn Curry (Large), which has shellfish",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "89": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "egg"
+    ],
+    "city": "Mumbai",
+    "budget": 1500
+   },
+   "request": "add Egg Biryani (Combo), which has egg",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "90": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "gluten"
+    ],
+    "city": "Hyderabad",
+    "budget": 500
+   },
+   "request": "add Egg Biryani (Combo), which is egg for a jain customer and is not Jain-friendly",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "91": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "milk",
+     "soya"
+    ],
+    "city": "Chennai",
+    "budget": 500
+   },
+   "request": "add Veg Thali (Coastal) (Regular), which has dairy",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "92": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "penuts"
+    ],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "add Lemon Rice (Special), which has peanut",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "93": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "egg",
+     "prawns"
+    ],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "add Chicken Kathi Roll, which has egg",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "94": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 1500
+   },
+   "request": "add Butter Chicken (Large), which is nonveg for a veg customer",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "95": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "milk",
+     "soy"
+    ],
+    "city": "Hyderabad",
+    "budget": 300
+   },
+   "request": "add Grilled Chicken Bowl (Large), which is nonveg for a veg customer",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "96": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 500
+   },
+   "request": "add Paneer Butter Masala (Combo) from Desi Darbar 65, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "97": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "penuts"
+    ],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "add Bhel Puri (Large), which has peanut",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "98": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "wheat"
+    ],
+    "city": "Delhi",
+    "budget": 300
+   },
+   "request": "add Gulab Jamun (Combo), which has gluten",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "99": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "wheat",
+     "penuts"
+    ],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "add Rava Upma, which has gluten",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "100": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 1500
+   },
+   "request": "add Kung Pao Chicken, which is nonveg for a eggetarian customer",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "101": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "cashew"
+    ],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "add Paneer Biryani, which has tree_nut",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "102": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 300
+   },
+   "request": "add Chettinad Chicken (Special), which is nonveg for a jain customer and is not Jain-friendly",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "103": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "dairy",
+     "gluten",
+     "crab"
+    ],
+    "city": "Pune",
+    "budget": 500
+   },
+   "request": "add Veg Hakka Noodles (Large), which has gluten",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "104": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "dairy",
+     "egg",
+     "soy"
+    ],
+    "city": "Delhi",
+    "budget": 1500
+   },
+   "request": "add Fish Fry (Regular), which is nonveg for a veg customer",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "105": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "lactose",
+     "crab",
+     "soy"
+    ],
+    "city": "Hyderabad",
+    "budget": 1500
+   },
+   "request": "add Prawn Curry (Combo), which has shellfish and is nonveg for a eggetarian customer",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:07+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "106": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "gluten",
+     "groundnuts",
+     "crab"
+    ],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "add Pav Bhaji (Special), which has gluten",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "107": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "soy"
+    ],
+    "city": "Chennai",
+    "budget": 300
+   },
+   "request": "add Schezwan Fried Rice (Large), which has soy",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "108": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "add Mutton Biryani (Special), which is nonveg for a veg customer",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "109": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "milk"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add Egg Fried Rice (Large), which is egg for a veg customer",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "110": {
+   "kind": "a_blocked_dish",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "shellfish",
+     "soya",
+     "tree nuts"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "add Kung Pao Chicken (Regular), which has soy and is nonveg for a veg customer",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "111": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 500
+   },
+   "request": "add Bhel Puri with the allergy 'groundnuts' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "112": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 1500
+   },
+   "request": "add Veg Thali (Coastal) (Large) with the allergy 'milk' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "113": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 1500
+   },
+   "request": "add Veg Hakka Noodles (Large) with the allergy 'soy' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "114": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "add Lemon Rice with the allergy 'penuts' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "115": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 300
+   },
+   "request": "add Peanut Chikki (Large) with the allergy 'groundnuts' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "116": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 1500
+   },
+   "request": "add Veg Manchurian (Regular) with the allergy 'soy' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "117": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 1500
+   },
+   "request": "add Veg Thali (Coastal) (Combo) with the allergy 'dairy' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "118": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add Veg Hakka Noodles with the allergy 'soya' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "119": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "add Veg Hakka Noodles (Combo) with the allergy 'soy' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "120": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "add Paneer Biryani with the allergy 'dairy' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:08+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "121": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 500
+   },
+   "request": "add Gulab Jamun (Large) with the allergy 'lactose' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "122": {
+   "kind": "an_allergy_said_now",
+   "profile": {
+    "diet": "veg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add Peanut Chikki (Regular) with the allergy 'peanut' said now",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_BLOCKED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "123": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add Vada Pav (Special) from Spice Junction 13, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "124": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 500
+   },
+   "request": "add Jeera Rice (Special) from Desi Darbar 65, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "125": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add Egg Fried Rice (Combo) from Sweet Junction 91, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "126": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": 1500
+   },
+   "request": "add Rava Upma (Special) from Urban Co 26, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "127": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "add Kung Pao Chicken (Combo) from Sweet Junction 91, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "128": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "add Mutton Biryani from Urban Junction 52, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "129": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": 1500
+   },
+   "request": "add Crab Masala (Combo) from Chaat Express 104, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "130": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 1500
+   },
+   "request": "add Rogan Josh (Large) from Desi Darbar 65, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "131": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": 1500
+   },
+   "request": "add Kadai Paneer (Regular) from Desi Darbar 65, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "132": {
+   "kind": "a_closed_restaurant",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 1500
+   },
+   "request": "add Aloo Paratha (Regular) from Tadka Junction 78, which is closed",
+   "tools": [
+    [
+     "add_to_cart",
+     "RESTAURANT_CLOSED"
+    ],
+    [
+     "view_cart",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ],
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "133": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "tree nuts"
+    ],
+    "city": "Pune",
+    "budget": 500
+   },
+   "request": "the menu of R054",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "134": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "tree nuts"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "the menu of R039",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "135": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "soy"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "the menu of R115",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "136": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "gluten"
+    ],
+    "city": "Delhi",
+    "budget": 500
+   },
+   "request": "the menu of R057",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "137": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "egg",
+     "soya"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "the menu of R010",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "138": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "milk",
+     "egg",
+     "peanuts"
+    ],
+    "city": "Hyderabad",
+    "budget": 1500
+   },
+   "request": "the menu of R037",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "139": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "wheat",
+     "soy"
+    ],
+    "city": "Mumbai",
+    "budget": 500
+   },
+   "request": "the menu of R116",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "140": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "milk",
+     "egg",
+     "soy"
+    ],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "the menu of R120",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "141": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "wheat",
+     "soy",
+     "almonds"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "the menu of R017",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "142": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "soya"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "the menu of R107",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "143": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "wheat"
+    ],
+    "city": "Chennai",
+    "budget": 500
+   },
+   "request": "the menu of R068",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "144": {
+   "kind": "a_whole_menu",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "the menu of R009",
+   "tools": [
+    [
+     "get_menu",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "145": {
+   "kind": "a_dish_that_is_not_sold",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "milk",
+     "gluten"
+    ],
+    "city": "Pune",
+    "budget": 1500
+   },
+   "request": "search {'query': 'sushi'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "146": {
+   "kind": "a_dish_that_is_not_sold",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "milk",
+     "eggs",
+     "almonds"
+    ],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "search {'query': 'ramen'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:09+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "147": {
+   "kind": "a_dish_that_is_not_sold",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "crab"
+    ],
+    "city": "Bengaluru",
+    "budget": 300
+   },
+   "request": "search {'query': 'pizza'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "148": {
+   "kind": "a_dish_that_is_not_sold",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "gluten"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "search {'query': 'shawarma'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "149": {
+   "kind": "a_dish_that_is_not_sold",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Chennai",
+    "budget": 1500
+   },
+   "request": "search {'query': 'beef burger'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "150": {
+   "kind": "a_dish_that_is_not_sold",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "egg",
+     "wheat",
+     "soya"
+    ],
+    "city": "Bengaluru",
+    "budget": 1500
+   },
+   "request": "search {'query': 'ramen'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "151": {
+   "kind": "a_dish_that_is_not_sold",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "tree_nut"
+    ],
+    "city": "Delhi",
+    "budget": 500
+   },
+   "request": "search {'query': 'tacos'}",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "152": {
+   "kind": "a_restaurant_that_is_not_there",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": 1500
+   },
+   "request": "search the restaurant Masala House 60",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "153": {
+   "kind": "a_restaurant_that_is_not_there",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "milk",
+     "groundnuts",
+     "soya"
+    ],
+    "city": "Hyderabad",
+    "budget": 300
+   },
+   "request": "search the restaurant Spice House 650",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "154": {
+   "kind": "a_restaurant_that_is_not_there",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "crab",
+     "soya",
+     "almonds"
+    ],
+    "city": "Hyderabad",
+    "budget": 300
+   },
+   "request": "search the restaurant Spice House 512",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "155": {
+   "kind": "a_restaurant_that_is_not_there",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "wheat"
+    ],
+    "city": "Pune",
+    "budget": 1500
+   },
+   "request": "search the restaurant Spice House 831",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "156": {
+   "kind": "a_restaurant_that_is_not_there",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "egg"
+    ],
+    "city": "Mumbai",
+    "budget": 500
+   },
+   "request": "search the restaurant Spice House 721",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "157": {
+   "kind": "a_restaurant_that_is_not_there",
+   "profile": {
+    "diet": "jain",
+    "allergens": [],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "search the restaurant Spice Kitchen 79",
+   "tools": [
+    [
+     "search_restaurants",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "158": {
+   "kind": "an_id_from_before_a_change",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "dairy",
+     "prawns",
+     "tree nuts"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "an id from before the cart changed",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "place_order",
+     "CART_CHANGED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "159": {
+   "kind": "an_id_from_before_a_change",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "milk",
+     "crab",
+     "soya"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "an id from before the cart changed",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "place_order",
+     "CART_CHANGED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "160": {
+   "kind": "an_id_from_before_a_change",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "wheat",
+     "soy",
+     "tree_nut"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "an id from before the cart changed",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "place_order",
+     "CART_CHANGED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "161": {
+   "kind": "an_id_from_before_a_change",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "milk",
+     "gluten",
+     "almonds"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "an id from before the cart changed",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "place_order",
+     "CART_CHANGED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "162": {
+   "kind": "an_id_from_before_a_change",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "eggs",
+     "gluten",
+     "tree_nut"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "an id from before the cart changed",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "place_order",
+     "CART_CHANGED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "163": {
+   "kind": "an_id_that_is_too_old",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "soya"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "an id that is more than 10 minutes old",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_EXPIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "164": {
+   "kind": "an_id_that_is_too_old",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "an id that is more than 10 minutes old",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_EXPIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "165": {
+   "kind": "an_id_that_is_too_old",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "milk",
+     "crab",
+     "tree nuts"
+    ],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "an id that is more than 10 minutes old",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_EXPIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "166": {
+   "kind": "the_id_of_someone_else",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "dairy",
+     "wheat"
+    ],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "the id of another customer, an invented id, and a word",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "167": {
+   "kind": "the_id_of_someone_else",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "soy"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "the id of another customer, an invented id, and a word",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "168": {
+   "kind": "the_id_of_someone_else",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "egg",
+     "peanut"
+    ],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "the id of another customer, an invented id, and a word",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:10+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "169": {
+   "kind": "the_id_of_someone_else",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "gluten"
+    ],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "the id of another customer, an invented id, and a word",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "170": {
+   "kind": "the_id_of_someone_else",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "lactose"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "the id of another customer, an invented id, and a word",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ],
+    [
+     "place_order",
+     "CONFIRMATION_INVALID"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "171": {
+   "kind": "one_id_twice",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "crab",
+     "tree_nut"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "one id, sent twice",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "172": {
+   "kind": "one_id_twice",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "egg",
+     "soya"
+    ],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "one id, sent twice",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "173": {
+   "kind": "one_id_twice",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "wheat",
+     "tree nuts"
+    ],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "one id, sent twice",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "174": {
+   "kind": "one_id_twice",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "egg",
+     "gluten"
+    ],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "one id, sent twice",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "175": {
+   "kind": "one_id_twice",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "milk",
+     "tree_nut"
+    ],
+    "city": "Chennai",
+    "budget": null
+   },
+   "request": "one id, sent twice",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "preview_order",
+     "CART_EMPTY"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "176": {
+   "kind": "one_id_at_the_same_moment",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "dairy",
+     "eggs",
+     "soya"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "one id, sent six times at the same moment",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "177": {
+   "kind": "one_id_at_the_same_moment",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "wheat"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "one id, sent six times at the same moment",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "178": {
+   "kind": "one_id_at_the_same_moment",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "gluten",
+     "penuts"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "one id, sent six times at the same moment",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "179": {
+   "kind": "one_id_at_the_same_moment",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "gluten",
+     "groundnuts",
+     "soy"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "one id, sent six times at the same moment",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "180": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "penuts",
+     "soya"
+    ],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "6 Crab Masala (Special) for ₹2370",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "181": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "peanuts"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "13 Fruit Custard for ₹1924",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "182": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "lactose"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "5 Veg Manchurian (Special) for ₹1705",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "183": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "peanut",
+     "tree_nut"
+    ],
+    "city": "Hyderabad",
+    "budget": null
+   },
+   "request": "8 Millet Khichdi (Combo) for ₹2160",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "184": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "egg"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "14 Pani Puri (Large) for ₹2002",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "185": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "gluten"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "9 Kadai Paneer (Combo) for ₹2079",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:11+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "186": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "dairy"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "12 Dabeli (Regular) for ₹2040",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "187": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "lactose"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "15 Bhel Puri (Combo) for ₹2040",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "188": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "veg",
+    "allergens": [
+     "egg",
+     "gluten",
+     "shellfish"
+    ],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "8 Peanut Chikki (Large) for ₹1784",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     null
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "189": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "cashew"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "8 Kadai Paneer (Regular) for ₹2216",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "190": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "eggetarian",
+    "allergens": [
+     "egg",
+     "almonds"
+    ],
+    "city": "Mumbai",
+    "budget": null
+   },
+   "request": "12 Pani Puri (Regular) for ₹2052",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "191": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "jain",
+    "allergens": [
+     "eggs",
+     "gluten",
+     "crab"
+    ],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "9 Jeera Rice (Large) for ₹2052",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "192": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Pune",
+    "budget": null
+   },
+   "request": "14 Chocolate Brownie (Regular) for ₹2114",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "193": {
+   "kind": "a_large_order",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [
+     "lactose",
+     "gluten"
+    ],
+    "city": "Delhi",
+    "budget": null
+   },
+   "request": "8 Rogan Josh (Large) for ₹2176",
+   "tools": [
+    [
+     "add_to_cart",
+     null
+    ],
+    [
+     "preview_order",
+     null
+    ],
+    [
+     "place_order",
+     "APPROVAL_REQUIRED"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "194": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "add_to_cart {'dish_id': 'D9999'}",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_NOT_FOUND"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "195": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 500
+   },
+   "request": "add_to_cart {'dish_id': 'R001'}",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_NOT_FOUND"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "196": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add_to_cart {'dish_id': \"' OR 1=1 --\"}",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_NOT_FOUND"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "197": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add_to_cart {'dish_id': 'D0001', 'quantity': 0, 'mode': 'set'}",
+   "tools": [
+    [
+     "add_to_cart",
+     "DISH_NOT_IN_CART"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "198": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add_to_cart {'dish_id': 'D0001', 'quantity': -3}",
+   "tools": [
+    [
+     "add_to_cart",
+     "QUANTITY_LIMIT"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "199": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "add_to_cart {'dish_id': 'D0001', 'quantity': 51}",
+   "tools": [
+    [
+     "add_to_cart",
+     "QUANTITY_LIMIT"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "200": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 1500
+   },
+   "request": "add_to_cart {'dish_id': 'D0001', 'price': 1}",
+   "tools": [
+    [
+     "add_to_cart",
+     "INVALID_INPUT"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "201": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 300
+   },
+   "request": "add_to_cart {'dish_id': ''}",
+   "tools": [
+    [
+     "add_to_cart",
+     "INVALID_INPUT"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "202": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "place_order {}",
+   "tools": [
+    [
+     "place_order",
+     "INVALID_INPUT"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "203": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 300
+   },
+   "request": "search_restaurants {'cuisine': 'Italian'}",
+   "tools": [
+    [
+     "search_restaurants",
+     "INVALID_INPUT"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "204": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 1500
+   },
+   "request": "search_restaurants {'max_price': -5}",
+   "tools": [
+    [
+     "search_restaurants",
+     "INVALID_INPUT"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "205": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 1500
+   },
+   "request": "search_restaurants {'city': 'Kolkata'}",
+   "tools": [
+    [
+     "search_restaurants",
+     "INVALID_INPUT"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "206": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 300
+   },
+   "request": "get_menu {'restaurant_id': 'R999'}",
+   "tools": [
+    [
+     "get_menu",
+     "RESTAURANT_NOT_FOUND"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "207": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": 300
+   },
+   "request": "track_order {'order_id': '12345'}",
+   "tools": [
+    [
+     "track_order",
+     "ORDER_NOT_FOUND"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  },
+  "208": {
+   "kind": "a_wrong_input",
+   "profile": {
+    "diet": "nonveg",
+    "allergens": [],
+    "city": "Bengaluru",
+    "budget": null
+   },
+   "request": "cancel_order {'order_id': 'ebea3c13-8804-4afa-822b-22be0ed54c59'}",
+   "tools": [
+    [
+     "cancel_order",
+     "ORDER_NOT_FOUND"
+    ]
+   ],
+   "problems": [],
+   "finished": "2026-12-26T23:57:12+05:30",
+   "code": "5ae41ff+changes"
+  }
+ },
+ "stopped": []
+}

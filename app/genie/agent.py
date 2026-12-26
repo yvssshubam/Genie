@@ -26,6 +26,7 @@ from app.config import ANSWER_TOKENS, AiChoice, ai_key, ai_tool_calls
 from app.db.session import transaction
 from app.genie.ai_state import usable_choices
 from app.genie.find import (
+    NOT_SWEET,
     Find,
     is_given,
     without_empty_query,
@@ -43,7 +44,10 @@ from app.genie.lines import (
 )
 from app.genie.named import (
     Refused,
+    drop_refused_food,
     names_a_pick,
+    note_numbers,
+    numbers_said,
     say_not_there,
     show_all_versions,
     why_not_add,
@@ -71,7 +75,9 @@ from app.policy.chat_words import (
     wants_only_one,
 )
 from app.policy.food_rules import allergens_in
-from app.policy.hinglish_rules import limits_said, minutes_said, only_gives
+from app.policy.hinglish_rules import limits_said, minutes_said, says_do
+from app.policy.how_many import Count, adds_to_it, without_dish
+from app.policy.picks import DESSERTS
 from app.policy.reply_rules import prices_in
 from app.services.answers import CartAnswer
 from app.services.profiles import require_profile
@@ -299,6 +305,7 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
         raise ToolFailed(reason)
     find = None
     if name == "search_restaurants":
+        await to_thread.run_sync(drop_refused, turn, arguments)
         try:
             if is_only_search(context):  # "do dosa 100 ke andar aur ek thali" has two
                 if price := price_said(turn.text):
@@ -313,7 +320,7 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
             raise ToolFailed(json.dumps(explain_input_error(error))) from error
         if find.question:
             return await ask_first(context, find)
-        arguments, used_budget = tool_inputs(find, turn.budget)
+        arguments, used_budget = await to_thread.run_sync(inputs_for, turn, find)
         turn.used_default_budget |= used_budget and turn.memory.budget is None
     if name == "add_to_cart":
         turn.tried_to_add = True
@@ -321,9 +328,10 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
             turn.failed_calls.add(context.tool_call_id)
             finish_step(turn, context.tool_call_id, "Not changed: you choose the new dish")
             raise ToolFailed(reason)
-        if refused := await to_thread.run_sync(check_add, turn, arguments):
-            refuse_to_add(context, arguments, refused)
-        as_they_said(turn, arguments)
+        refused, said = await to_thread.run_sync(check_add, turn, arguments)
+        if refused:
+            refuse_to_add(context, arguments, refused, said)
+        as_they_said(turn, arguments, said)
     if name in ("add_to_cart", "cancel_order"):
         turn.preview = None  # an older preview is not what the person will see
     try:
@@ -391,9 +399,22 @@ def why_no_swap(turn: Turn, arguments: dict) -> str | None:
     return None
 
 
-def check_add(turn: Turn, arguments: dict) -> Refused | None:
+def check_add(turn: Turn, arguments: dict) -> tuple[Refused | None, list[Count]]:
+    """Why this dish can't be added, and how many of it they said."""
     with transaction() as db:
-        return why_not_add(db, turn, arguments)
+        refused = why_not_add(db, turn, arguments)
+        return refused, numbers_said(db, turn, arguments.get("dish_id"))
+
+
+def inputs_for(turn: Turn, find: Find) -> tuple[dict, bool]:
+    with transaction() as db:
+        return tool_inputs(db, require_profile(db, turn.user_id), find, turn.budget)
+
+
+def drop_refused(turn: Turn, arguments: dict) -> None:
+    with transaction() as db:
+        drop_refused_food(db, turn, arguments)
+        note_numbers(db, turn)
 
 
 def check_picks(turn: Turn, find: Find) -> None:
@@ -405,7 +426,9 @@ def check_picks(turn: Turn, find: Find) -> None:
         find.for_choosing = find.for_choosing or not names_a_pick(db, turn, find)
 
 
-def refuse_to_add(context: RunContext[Turn], arguments: dict, refused: Refused) -> NoReturn:
+def refuse_to_add(
+    context: RunContext[Turn], arguments: dict, refused: Refused, said: list[Count]
+) -> NoReturn:
     """The cart stays as it is. With dishes to choose from, our question comes after the last
     change, and the AI is not asked again."""
     turn = context.deps
@@ -413,8 +436,8 @@ def refuse_to_add(context: RunContext[Turn], arguments: dict, refused: Refused) 
     finish_step(turn, context.tool_call_id, "Not added yet: you choose the dish")
     if find := refused.find:
         quantity = arguments.get("quantity") or 1
-        if quantity > 1 and not only_gives(turn.text):  # "two dosas": of the one they pick
-            turn.memory.pending_quantity = quantity
+        if quantity > 1 and any(one.number == quantity for one in said):
+            turn.memory.pending_quantity = quantity  # "two dosas": of the one they pick
         find.for_choosing, turn.left_out = True, refused.reason
         for finds in (turn.finds, turn.refused):
             if not any(one is find for one in finds):
@@ -423,11 +446,19 @@ def refuse_to_add(context: RunContext[Turn], arguments: dict, refused: Refused) 
     raise ToolFailed(refused.reason)
 
 
-def as_they_said(turn: Turn, arguments: dict) -> None:
-    """What the person said before counts, also when the AI has forgotten it: the number of "make
-    it two", the dish to be replaced, and that nobody said its restaurant's food can go."""
-    if arguments.get("quantity") == 2 and only_gives(turn.text):
-        arguments["quantity"] = 1  # "dosa do" is "give me a dosa"
+def as_they_said(turn: Turn, arguments: dict, said: list[Count]) -> None:
+    """What the person said counts, also when the AI has forgotten it or made up something: the
+    number, the dish to be replaced, and that nobody said its restaurant's food can go.
+    `said`: the numbers that they said for this dish."""
+    dish_id, sent = arguments.get("dish_id"), arguments.get("quantity")
+    in_cart = next((item.quantity for item in turn.cart.items if item.dish_id == dish_id), 0)
+    is_change = arguments.get("mode") == "set" and in_cart > 0  # "make the dosa two"
+    numbers = [turn.quantity, *(one.number for one in said)]
+    if is_change:
+        if sent == 2 and not said and says_do(turn.text):
+            arguments["quantity"] = 1  # "dosa do" is "give me a dosa"
+    elif isinstance(sent, int) and sent > 1 and sent not in numbers:
+        arguments["quantity"] = 1  # nobody said this number
     swap, results = turn.memory.swap, [dish.dish_id for dish in turn.memory.results]
     if swap and arguments.get("dish_id") in results and arguments.get("quantity") != 0:
         arguments["replaces_dish_id"] = swap.dish_id
@@ -435,10 +466,27 @@ def as_they_said(turn: Turn, arguments: dict) -> None:
     if arguments.get("quantity") in (None, 1) and not wants_only_one(turn.text):
         if arguments.get("replaces_dish_id"):
             arguments.pop("quantity", None)  # a swap keeps the number of the old dish
-        elif turn.quantity:
+        elif not is_change and len(sure := {one.number for one in said if one.dish}) == 1:
+            [arguments["quantity"]] = sure  # "do dosa", and then "the first one"
+        elif turn.quantity and not said:
             arguments["quantity"] = turn.quantity
+    if in_cart and not is_change and sent != 0 and not arguments.get("replaces_dish_id"):
+        keep_the_number(turn, arguments, said, in_cart)
     if arguments.get("replace_cart") and not turn.may_clear and not clears_the_cart(turn.text):
         arguments["replace_cart"] = False
+
+
+def keep_the_number(turn: Turn, arguments: dict, said: list[Count], in_cart: int) -> None:
+    """The dish is in the cart already. "Masala dosa order kar do" means that one, and an AI that
+    adds the same dish twice in one answer means it once."""
+    if arguments["dish_id"] in turn.changed:
+        whole = in_cart + (arguments.get("quantity") or 1)
+        whole = min(whole, max(in_cart, sum(one.number for one in said) or 1))
+    elif said or turn.quantity or adds_to_it(turn.text):
+        return
+    else:
+        whole = in_cart
+    arguments |= {"mode": "set", "quantity": whole}
 
 
 def note_change(turn: Turn, arguments: dict, now: CartAnswer) -> None:
@@ -448,6 +496,8 @@ def note_change(turn: Turn, arguments: dict, now: CartAnswer) -> None:
     turn.changed.append(arguments["dish_id"])
     if not turn.left_out:  # else it can be the number of a dish that they still choose
         turn.memory.pending_quantity = None
+    name = next(item.name for item in now.items if item.dish_id == arguments["dish_id"])
+    turn.memory.counts = without_dish(turn.memory.counts, name)
     names = {item.dish_id: item.name for item in (*before.items, *now.items)}
     old, new = arguments.get("replaces_dish_id"), arguments["dish_id"]
     if old in names and old != new:
@@ -580,6 +630,10 @@ def read_search(turn: Turn, arguments: dict) -> Find:
 
 
 def plan_wish(turn: Turn, arguments: dict, feeling: str | None, last: str | None) -> Find:
+    if turn.not_sweet:
+        if arguments.get("cuisine") == DESSERTS:  # the AI heard only "sweet"
+            arguments = {name: one for name, one in arguments.items() if name != "cuisine"}
+        arguments = {**arguments, NOT_SWEET: True}
     return plan(
         turn.memory,
         turn.text,

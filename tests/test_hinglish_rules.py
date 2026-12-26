@@ -26,7 +26,6 @@ from app.policy.food_rules import exact_meaning
 from app.policy.hinglish import SPELLINGS, read_language, same_spelling
 from app.policy.hinglish_rules import (
     limits_said,
-    only_gives,
     says_no_in_hinglish,
     what_do_means_is_open,
 )
@@ -267,13 +266,6 @@ def test_do_is_not_clear(text):
 @pytest.mark.parametrize("text", ["do kar do", "kar do", "dosa do", "do dosa", "de do", "do plate"])
 def test_do_is_clear(text):
     assert not what_do_means_is_open(text)
-
-
-def test_give_or_two():
-    for text in ("dosa do", "kuch teekha do", "dosa do aur naan do", "idli do mujhe"):
-        assert only_gives(text)
-    for text in ("do dosa", "do dosa do", "dosa do do", "dosa do plate", "2 dosa do", "dosa"):
-        assert not only_gives(text)
 
 
 # Price, time, veg and Jain

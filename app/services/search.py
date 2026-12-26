@@ -2,19 +2,25 @@
 
 from dataclasses import fields, replace
 
-from sqlalchemy import select
+from sqlalchemy import func, select, true
 from sqlalchemy.orm import Session, defer
 
 from app.db.models import Dish, Profile, Restaurant
 from app.policy.dish_names import MenuNames
 from app.policy.location import CITY_POINTS, distance_km, eta_minutes
 from app.policy.lookup import did_you_mean, find_by_name
-from app.policy.picks import Picks, choose_picks
+from app.policy.picks import DESSERTS, Picks, choose_picks
 from app.policy.query_words import Asked, read_query, stricter_diet
 from app.policy.ranking import Option, pick_dishes, rank
 from app.policy.restaurant_text import clean_name
 from app.policy.safety import ALLERGEN_NOTE, Reason, Status, base_name, check_dish
-from app.policy.wishes import Wishes, matching, read_cuisine, without_refused
+from app.policy.wishes import (
+    Wishes,
+    matching,
+    read_cuisine,
+    split_words,
+    without_refused,
+)
 from app.services.answers import (
     ListedRestaurant,
     MenuAnswer,
@@ -190,6 +196,29 @@ def dish_and_place(db: Session, dish_id: str) -> tuple[str, str, str] | None:
         query.join(Restaurant, Dish.restaurant_id == Restaurant.id).where(Dish.id == dish_id)
     ).first()
     return tuple(row) if row else None
+
+
+def desserts_in(
+    db: Session, city: str, place: str | None = None, query: str | None = None
+) -> list[str]:
+    """Ids for exclude_dish_ids, so that a search leaves out every dessert. One of each name is
+    enough: the search leaves out its other sizes too. Only with a query it doesn't, and then these
+    are all desserts that the query could find."""
+    rows = db.execute(
+        select(Dish.id, Dish.name)
+        .join(Restaurant, Dish.restaurant_id == Restaurant.id)
+        .where(Restaurant.cuisine == DESSERTS, Restaurant.city == city)
+        .where(func.lower(Restaurant.name) == place.lower() if place else true())
+        .order_by(Dish.id)
+    )
+    if query:
+        return [dish_id for dish_id, name in rows if split_words(query) <= split_words(name)]
+    return list({base_name(name): dish_id for dish_id, name in rows}.values())
+
+
+def dessert_names(db: Session) -> set[str]:
+    query = select(Dish.name).join(Restaurant, Dish.restaurant_id == Restaurant.id)
+    return {base_name(name) for name in db.scalars(query.where(Restaurant.cuisine == DESSERTS))}
 
 
 def names_at(db: Session, restaurant_id: str) -> tuple[str, ...]:

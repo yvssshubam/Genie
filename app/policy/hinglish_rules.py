@@ -21,12 +21,14 @@ ONLY_DO = re.compile(rf"(?:(?:{SMALL}) )*do(?: (?:{SMALL}|na))*")
 
 # After these verbs it only helps the verb: "kar do", "de do", "bhej do".
 VERBS = set("kar de la laa bhej mangwa manga dikha bata hata nikal daal dal laga rehne".split())
-VERBS |= set("badal bana khila rakh kha chhod pack parcel".split())
+VERBS |= set("badal bana khila rakh kha chhod pack parcel karke dila le likh chun suna".split())
+VERBS |= set("karwa karva bhijwa bhijva mangva dilwa dilva banwa banva pahuncha pahucha".split())
 # Before these it is the end of "dosa do": give me a dosa.
 AFTER_GIVE = set(
     "please na ji bhai yaar jaldi aur ya par lekin to toh genie mujhe hume abhi".split()
 )
-AFTER_GIVE |= set("kuch jisme bina".split())
+AFTER_GIVE |= set("kuch jisme bina cart ghar office mere mera meri hamare humare hamein".split())
+AFTER_GIVE |= set("humein zara jara fatafat aaj thanks".split())
 
 
 def what_do_means_is_open(text: str) -> bool:
@@ -34,19 +36,17 @@ def what_do_means_is_open(text: str) -> bool:
     return bool(ONLY_DO.fullmatch(plain_words(text)))
 
 
-def only_gives(text: str) -> bool:
-    """ "Dosa do" is "give me a dosa", and not two of them. False when any word can mean two."""
-    words = plain_words(text).split()
-    if "do" not in words or {"2", "two", "dono", "couple", "pair"} & set(words):
-        return False
-    return not any(is_two(words, place) for place, word in enumerate(words) if word == "do")
+def says_do(text: str) -> bool:
+    return "do" in plain_words(text).split()
 
 
 def is_two(words: list[str], place: int) -> bool:
+    """The "do" at this place counts something: "do dosa", "dosa do plate", "do kar do". Not in
+    "kar do", which is polite, and in "dosa do", which is "give me a dosa"."""
     if place and words[place - 1] in VERBS:
         return False
-    after = words[place + 1 : place + 2]
-    return bool(after) and after[0] not in AFTER_GIVE and not after[0].isdigit()
+    after = words[place + 1] if place + 1 < len(words) else ""
+    return bool(re.match(r"\w", after)) and after not in AFTER_GIVE and not after.isdigit()
 
 
 # "Ruko" and "nahi", while an order waits for its yes

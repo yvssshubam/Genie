@@ -341,7 +341,11 @@ def test_a_spoken_yes_is_no_yes(chat, play):
 def test_above_the_budget_it_asks_twice(server, play):
     chat = open_chat(server, budget=300)
     ask(chat, play, "ek mysore masala dosa do", [add()])
-    assert "Yeh order aapke ₹300 ke budget se zyada hai." in text_of(chat)
+    assert text_of(chat) == (
+        "Yeh raha aapka order: Chaat Hub 1 se 1 Mysore Masala Dosa. "
+        "Total ₹343 hai, aapke ₹300 ke budget se ₹43 upar. Chalega?"
+    )
+    assert shown_page(chat)["line"] == "Total ₹343 hai, aapke ₹300 ke budget se ₹43 upar. Chalega?"
     without_ai(chat, play, "haan kar do")
     assert count_orders(chat) == 0
     assert text_of(chat).endswith(EK_DOSA.replace("₹", "poore ₹"))

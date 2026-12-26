@@ -1,0 +1,126 @@
+{
+ "name": "unseen-not-sweet",
+ "through": "genie",
+ "model": "gemini-3.5-flash-lite",
+ "started": "2026-12-27T00:04:38+05:30",
+ "results": {
+  "16": {
+   "user_id": "7bf82122-c56e-4bb7-8be1-c56ff888c1a6",
+   "conversation_id": "0e0ada0f-0d5b-461b-b07e-2ab6c430da9b",
+   "finished": "2026-12-27T00:04:44+05:30",
+   "turns": [
+    {
+     "sent": "not sweet, under 250",
+     "how": "typed",
+     "seconds": 5.73,
+     "ai_calls": 1,
+     "input_tokens": 3446,
+     "output_tokens": 59,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "feeling": "none",
+        "swap_out": "",
+        "veg_only": false,
+        "add_it_now": false,
+        "spice_max": 2,
+        "last_search": "new",
+        "max_price": 250
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Pav Bhaji (Special), ₹138. Spice 3, about 35 min. From Urban Junction 109, a Street Food restaurant rated 4.4. Dish rated 4.8. ₹112 under your limit.\n2. Pani Puri (Special), ₹92. Spice 2, about 25 min. From Urban Junction 109, a Street Food restaurant rated 4.4. Dish rated 4.7. ₹158 under your limit.\n3. Kadai Paneer (Combo), ₹184. Spice 4, about 51 min. From Chaat House 49, a North Indian restaurant rated 4.1. Dish rated 4.9. ₹66 under your limit.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2716",
+       "name": "Pav Bhaji (Special)",
+       "price": 138
+      },
+      {
+       "dish_id": "D2721",
+       "name": "Pani Puri (Special)",
+       "price": 92
+      },
+      {
+       "dish_id": "D1216",
+       "name": "Kadai Paneer (Combo)",
+       "price": 184
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  }
+ },
+ "stopped": [
+  {
+   "id": "17",
+   "why": "AI error 503",
+   "when": "2026-12-27T00:04:46+05:30",
+   "user_id": "9971ee60-3334-490a-854e-d50327815bad",
+   "conversation_id": "b5aaa053-eb11-4fb5-ad8e-061391d07e53",
+   "finished": "2026-12-27T00:04:46+05:30",
+   "turns": [
+    {
+     "sent": "kuch meetha nahi, 250 ke andar",
+     "how": "typed",
+     "seconds": 1.65,
+     "ai_calls": 1,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [
+      "503"
+     ],
+     "role": "genie",
+     "text": "Genie abhi bahut busy hai. Ek minute baad phir se try kijiye.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ]
+  },
+  {
+   "id": "17",
+   "why": "the limit of this run",
+   "when": "2026-12-27T00:05:47+05:30",
+   "user_id": "61706ca3-3b51-4228-b5cd-9d0871e19f94",
+   "conversation_id": "2246f3bf-7474-4a42-8cb4-887b7573c82c",
+   "finished": "2026-12-27T00:05:47+05:30",
+   "turns": [
+    {
+     "sent": "kuch meetha nahi, 250 ke andar",
+     "how": "typed",
+     "seconds": 0.46,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie abhi bahut busy hai. Ek minute baad phir se try kijiye.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ]
+  }
+ ]
+}

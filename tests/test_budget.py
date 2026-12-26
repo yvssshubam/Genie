@@ -122,8 +122,9 @@ def test_a_smaller_budget_for_the_chat_needs_a_second_yes(server, play):
     with_preview(chat, play)
     set_for_chat(chat, 200)
     assert chat.last()["text"] == (
-        "Your budget for this chat is ₹200 now. This order is above your budget of ₹200. "
-        f"{ONE_DOSA}"
+        "Your budget for this chat is ₹200 now. "
+        "Here is your order: 1 Mysore Masala Dosa from Chaat Hub 1. "
+        "The total is ₹343, ₹143 over your ₹200 budget. Is that okay?"
     )
     chat.say("yes")
     assert count_orders(chat) == 0 and chat.last()["asks_again"]
@@ -140,7 +141,7 @@ def test_a_second_question_about_an_old_budget_is_asked_again(server, play):
     set_for_chat(chat, 200)
     chat.confirm(old["id"])  # a page that was open before the change
     assert count_orders(chat) == 0
-    assert "above your budget of ₹200" in chat.last()["text"] and chat.last()["asks_again"]
+    assert "₹143 over your ₹200 budget." in chat.last()["text"] and chat.last()["asks_again"]
     chat.confirm(chat.last()["id"])
     assert count_orders(chat) == 1
 
@@ -163,4 +164,4 @@ def test_the_same_budget_again_says_nothing(server, play):
 
 
 def test_a_rough_wish_uses_the_budget_it_is_given():
-    assert tool_inputs(Find({"spice_min": 4}), 250)[0]["max_price"] == 250
+    assert tool_inputs(None, None, Find({"spice_min": 4}), 250)[0]["max_price"] == 250

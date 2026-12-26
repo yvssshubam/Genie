@@ -38,6 +38,8 @@ def plan_swap(
         return go_on(memory, new, than, cart, is_more=wants_more(text))
     if not is_about_the_cart(memory, text, new, swap_out, last_changed):
         return None
+    if not names_swap(text) and not can_be_in(cart, words_for_the_dish(swap_out, text)):
+        return None  # "not too spicy" is a wish, and so is "no paneer" when the cart has none
     if not cart.items:
         if memory.last_search:
             return None
@@ -97,6 +99,11 @@ def words_for_the_dish(swap_out: str, text: str) -> set[str]:
     paneer", also when there are two paneer dishes."""
     words = split_words(swap_out) - NO_NAME
     return (words & split_words(text)) or words
+
+
+def can_be_in(cart: CartAnswer, words: set[str]) -> bool:
+    """Is there a dish that they can mean? Without words, any dish can be the one."""
+    return bool(cart.items) and (not words or bool(find_in_cart(cart.items, words)))
 
 
 def find_in_cart(items: list[CartLine], words: set[str]) -> list[CartLine]:

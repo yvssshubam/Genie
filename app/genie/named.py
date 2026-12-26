@@ -12,29 +12,97 @@ from app.genie.find import LIMITS, Find
 from app.genie.turn import Turn
 from app.genie.versions import let_them_choose, versions_left
 from app.genie.waiter import heading, list_again, run_choice
-from app.policy.chat_words import price_said, wants_one_more
+from app.policy.chat_words import (
+    means_not_sweet,
+    mentions_sweet,
+    names_swap,
+    price_said,
+    wants_one_more,
+)
 from app.policy.dish_names import (
     MenuNames,
     Shown,
     dishes_meant,
     is_inside,
     is_named,
+    is_only_refused,
     names_place,
     other_place,
     read,
     whole_names_in,
 )
 from app.policy.hinglish_rules import minutes_said
+from app.policy.how_many import Count, counts_for, counts_in, still_counting
 from app.policy.safety import base_name
 from app.services.chat_state import Choice, ShownDish, Swap
 from app.services.profiles import require_profile
-from app.services.search import dish_and_place, find_place, is_sold, menu_names, names_at
+from app.services.search import (
+    dessert_names,
+    dish_and_place,
+    find_place,
+    is_sold,
+    menu_names,
+    names_at,
+)
 
 NOT_NAMED = (
     "Their message names no such dish, and only they can choose one. Call search_restaurants with "
     "add_it_now false."
 )
 UNCLEAR = "They have to choose a dish first. Show no order now."
+
+
+def says_not_sweet(db: Session, text: str) -> bool:
+    """Not in "not sweet, but gulab jamun is fine": a dessert that they name is what they want."""
+    if not means_not_sweet(text):
+        return False
+    menu = menu_names(db)
+    return not any(is_named(text, name, menu) for name in dessert_names(db))
+
+
+def drop_refused_food(db: Session, turn: Turn, arguments: dict) -> None:
+    """ "No paneer, show me something else". Paneer is no wish then: not when the AI sends it as
+    the dish, and not from their last search either. The same for a dessert after "not sweet"."""
+    before = turn.memory.last_search or {}
+    turn.not_sweet = says_not_sweet(db, turn.text)
+    if not arguments.get("query") and not before.get("query"):
+        return
+    menu = menu_names(db)
+
+    def is_refused(search: dict) -> bool:
+        food = search.get("query")
+        if not isinstance(food, str) or not food:
+            return False
+        if turn.not_sweet and (mentions_sweet(food) or is_dessert(food)):
+            return True
+        return is_only_refused(turn.text, food, menu)
+
+    def is_dessert(food: str) -> bool:
+        return any(is_named(food, name, menu) for name in dessert_names(db))
+
+    if is_refused(arguments):
+        arguments.pop("query")
+    if is_refused(before) and not names_swap(turn.text):  # "swap the paneer" is about the cart
+        turn.memory.last_search = {name: before[name] for name in before if name != "query"}
+
+
+def numbers_said(db: Session, turn: Turn, dish_id: str | None) -> list[Count]:
+    """How many of this dish they said. Empty: no number, whatever the AI sends."""
+    note_numbers(db, turn)
+    found = dish_and_place(db, dish_id) if isinstance(dish_id, str) else None
+    return counts_for(turn.counts, found[0]) if found else []
+
+
+def note_numbers(db: Session, turn: Turn) -> None:
+    """Once for each message: its own numbers, and the earlier ones that still count."""
+    if turn.counts is not None:
+        return
+    menu, earlier = menu_names(db), turn.memory.counts
+    new = counts_in(turn.text, menu)
+    kept = still_counting(earlier, turn.text, new, menu, on_screen(turn))
+    if len(kept) < len(earlier):
+        turn.quantity = turn.memory.pending_quantity = None  # it was that number
+    turn.counts = turn.memory.counts = [*kept, *new]
 
 
 @dataclass

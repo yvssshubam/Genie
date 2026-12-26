@@ -15,7 +15,7 @@ from app.services.aloud import NO_AI, SIZES, answer_aloud
 from app.services.chat import ChatPage
 from app.services.order_answers import PreviewPage
 from tests.helpers import FakeAI, open_chat
-from tests.test_chat import with_preview
+from tests.test_chat import add, with_preview
 from tests.test_chat_pages import shown_page
 from tests.test_hinglish_chat import cart, count_orders, order_one_dosa, send, text_of
 from tests.test_menu_chat import tap
@@ -315,14 +315,42 @@ def test_an_order_with_two_sizes_and_a_change_of_the_cart(server, play):
     order["preview"]["notes"] = ["Also avoiding: soy (you said this in chat).", NO_PEANUT]
     page["messages"][-1]["text"] = (
         "I swapped Medu Vada (Large) for Rava Upma (Large). The total went up from ₹300 to ₹343."
-        "\nHere is your order. This order is above your budget of ₹200. "
-        "Shall I order 2 Masala Dosa (Large) from Chaat Hub 1 for ₹343?"
+        "\nHere is your order: 2 Masala Dosa (Large) from Chaat Hub 1. "
+        "The total is ₹343, ₹143 over your ₹200 budget. Is that okay?"
     )
     assert aloud(chat, page, order) == (
-        "I swapped Medu Vada for Rava Upma. This order is above your budget of 200 rupees. "
+        "I swapped Medu Vada for Rava Upma. "
         "2 Large Masala Dosa, 1 Regular Masala Dosa, 1 Rava Upma. "
-        "The total is 343 rupees. Tap the button to place the order."
+        "The total is 343 rupees, 143 rupees over your 200 rupee budget. Is that okay? "
+        "Tap the button to place the order."
     )
+
+
+def test_an_order_above_the_budget_in_hinglish(server, play):
+    """The order and the total are said once, and in the end there is one question."""
+    chat = open_chat(server, address_text=HOME, budget=300)
+    play(FakeAI([add()]))
+    chat.say("ek mysore masala dosa order kar do")
+    assert aloud(chat, order=order_on_screen(chat)) == (
+        "1 Mysore Masala Dosa. "
+        "Total 343 rupees hai, aapke 300 rupees ke budget se 43 rupees upar. Chalega? "
+        "Order karne ke liye button dabaiye."
+    )
+    chat.say("haan kar do")
+    assert aloud(chat, order=order_on_screen(chat)) == (
+        "1 Mysore Masala Dosa. "
+        "Total 343 rupees hai, aapke 300 rupees ke budget se 43 rupees upar. "
+        "Order karne ke liye button dabaiye."
+    )
+
+
+def test_a_total_on_the_page_that_is_newer_than_the_message(server, play):
+    chat = open_chat(server, address_text=HOME, budget=300)
+    with_preview(chat, play)
+    order = order_on_screen(chat)
+    order["preview"]["total"] = 686
+    words = aloud(chat, order=order)
+    assert "The total is 686 rupees." in words and "343" not in words
 
 
 def test_a_missing_address_is_asked_for_and_the_total_is_read(server, play):

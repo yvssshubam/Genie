@@ -16,9 +16,9 @@ import { rulesInWords } from '../rules.js'
 import ChatAllergies, { afterRemoving } from '../browse/ChatAllergies.jsx'
 import { useIsWide } from '../useIsWide.js'
 import { useVoice } from '../useVoice.js'
-import { answerAloud, lineAloud } from '../voice/answerAloud.js'
+import { answerAloud } from '../voice/answerAloud.js'
 import { nextStep } from '../voice/nextStep.js'
-import { isReading, readAloud, stopReading, wakePlayer } from '../voice/startSpeaking.js'
+import { readAloud, stopReading, wakePlayer } from '../voice/startSpeaking.js'
 import { useSpeaker } from '../voice/useSpeaker.js'
 import { afterAnswer } from './afterAnswer.js'
 import { checkoutPages } from './CheckoutPages.jsx'
@@ -431,30 +431,14 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (speaker.isOn) wakePlayer()
   }
 
-  // The voice stops when the page changes, and then it reads what is new on the next page.
+  // The voice stops when the page changes, and then it reads what is new on the next page. Only an
+  // answer of Genie is read. The status of an order comes by itself, so it is only written.
   useEffect(() => stopReading, [path])
   useEffect(() => {
     if (!newAnswer || !speaker.isOn || voice.isListening || voice.isWriting) return
     readAloud(toRead(newAnswer))
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [newAnswer])
-
-  // The status of an order is never as important as Genie's words or the person's. When it can't be
-  // read now, it stays silent: it is on the screen. Only the browser's own voice reads it.
-  function readStatus(lines) {
-    if (!speaker.isOn || !isFree || isReading() || voice.isListening || voice.isWriting || heard) return
-    const news = lines.filter((line) => line.isChange).map((line) => line.text)
-    const text = lineAloud(news, chat.language)
-    if (text) readAloud({ text, language: chat.language })
-  }
-
-  const linesSeen = useRef(orders.lines.length)
-  useEffect(() => {
-    const isNew = orders.lines.length > linesSeen.current
-    if (isNew) readStatus(orders.lines.slice(linesSeen.current))
-    linesSeen.current = orders.lines.length
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [orders.lines])
 
   function toggleMic() {
     stopReading() // or the microphone hears our own voice

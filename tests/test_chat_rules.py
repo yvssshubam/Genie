@@ -277,6 +277,9 @@ def test_numbers_in_words_and_only_one():
     [
         ("swap the paneer for something less spicy", ["less_spicy"]),
         ("something milder", ["less_spicy"]),
+        ("zyada teekha nahi chahiye", ["less_spicy"]),
+        ("zyada mirch mat dalna", ["less_spicy"]),
+        ("zyada teekha chahiye", ["spicier"]),
         ("not so spicy please", ["less_spicy"]),
         ("a cheaper and less spicy one", ["less_spicy", "cheaper"]),
         ("something spicier", ["spicier"]),

@@ -1,0 +1,130 @@
+{
+ "name": "unseen-after-2",
+ "through": "genie",
+ "model": "gemini-3.5-flash-lite",
+ "started": "2026-12-26T23:48:36+05:30",
+ "results": {
+  "7": {
+   "user_id": "85472f30-177d-40d8-93ad-4792eaab6393",
+   "conversation_id": "25e890e2-dc8f-41f6-a435-42482577cf5e",
+   "finished": "2026-12-26T23:48:41+05:30",
+   "turns": [
+    {
+     "sent": "not too spicy, not sweet, under 250",
+     "how": "typed",
+     "seconds": 4.18,
+     "ai_calls": 1,
+     "input_tokens": 3455,
+     "output_tokens": 65,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "max_price": 250,
+        "feeling": "none",
+        "swap_out": "",
+        "last_search": "new",
+        "veg_only": false,
+        "add_it_now": false,
+        "spice_min": null,
+        "spice_max": 2
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit, all with the spice level you asked for:\n\n1. Pani Puri (Special), ₹92. Spice 2, about 25 min. From Urban Junction 109, a Street Food restaurant rated 4.4. Dish rated 4.7.\n2. Aloo Paratha (Combo), ₹228. Spice 2, about 41 min. From Dosa Junction 97, a North Indian restaurant rated 3.8. Dish rated 4.5.\n3. Veg Hakka Noodles (Combo), ₹228. Spice 2, about 33 min. From Royal Co 19, a Chinese restaurant rated 4.4. Dish rated 3.8.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2721",
+       "name": "Pani Puri (Special)",
+       "price": 92
+      },
+      {
+       "dish_id": "D2410",
+       "name": "Aloo Paratha (Combo)",
+       "price": 228
+      },
+      {
+       "dish_id": "D0465",
+       "name": "Veg Hakka Noodles (Combo)",
+       "price": 228
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "9": {
+   "user_id": "1bdc907e-4d45-4ceb-8fec-702198abc830",
+   "conversation_id": "e8e0217c-c34a-45b1-8ab5-2bd6f91552ca",
+   "finished": "2026-12-26T23:48:43+05:30",
+   "turns": [
+    {
+     "sent": "paneer nahi chahiye, kuch aur dikhao",
+     "how": "typed",
+     "seconds": 1.58,
+     "ai_calls": 1,
+     "input_tokens": 3725,
+     "output_tokens": 61,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "query": "paneer",
+        "feeling": "none",
+        "swap_out": "paneer",
+        "last_search": "new",
+        "exclude_dish_ids": [],
+        "add_it_now": false,
+        "veg_only": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Yeh 3 dishes aapke liye sahi hain:\n\n1. Idli Sambar (Combo), ₹343. Spice 2, about 49 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.9.\n2. Medu Vada, ₹341. Spice 1, about 22 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.9.\n3. Masala Dosa (Combo), ₹343. Spice 3, about 36 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.8.\n\nListed nahi hai: dairy ya peanut. Yeh restaurant ki allergen list se hai. Hamein nahi pata ki kitchen mein yeh khana doosre khane ko chhoota hai ya nahi.\n\nKaunsi chahiye?\n\nMaine aapka usual budget ₹500 hi rakha hai. Yahi rakhein, ya is chat ke liye doosri limit chahiye?\n\nAapne dairy bataya, jo aapke food rules mein nahi hai. Ise save kar doon?",
+     "steps": [
+      "Menu dekhe: aapke liye 3 dishes mili"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "price": 341
+      },
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  }
+ },
+ "stopped": []
+}

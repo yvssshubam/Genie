@@ -11,9 +11,8 @@ export const NO_UPDATES = { orders: [], lines: [] }
 const isFurther = (order, before) => STEPS.indexOf(order.status) > STEPS.indexOf(before.status)
 
 // `orders` comes from the stream or from GET /api/orders/updates. Gives `known` itself when nothing
-// is new. A line is { id, orderId, text, since, isNews, isChange }:
+// is new. A line is { id, orderId, text, since, isNews }:
 //   isNews    the talk box shows it. Not for an order that had already ended when the page opened
-//   isChange  it happened while the page was open, and not only before it
 export function addUpdates(known, orders) {
   const all = new Map(known.orders.map((order) => [order.order_id, order]))
   const lines = []
@@ -28,7 +27,6 @@ export function addUpdates(known, orders) {
       text: order.line,
       since: order.since,
       isNews: Boolean(before) || isLive(order),
-      isChange: Boolean(before),
     })
   }
   const isNew = orders.some((order) => all.get(order.order_id) === order)

@@ -1,0 +1,1469 @@
+{
+ "name": "unseen-genie",
+ "through": "genie",
+ "model": "gemini-3.5-flash-lite",
+ "started": "2026-12-26T23:38:44+05:30",
+ "results": {
+  "1": {
+   "user_id": "b30d22dc-de12-473d-81cd-6ccc7cc81bac",
+   "conversation_id": "1a42366b-99a8-4511-a2b3-c4584002a754",
+   "finished": "2026-12-26T23:38:48+05:30",
+   "turns": [
+    {
+     "sent": "I'm starving, what's the fastest thing you have?",
+     "how": "typed",
+     "seconds": 4.46,
+     "ai_calls": 1,
+     "input_tokens": 3457,
+     "output_tokens": 45,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "prefer": "quick",
+        "feeling": "none",
+        "swap_out": "",
+        "add_it_now": false,
+        "last_search": "new"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit, all among the fastest that fit:\n\n1. Medu Vada, ₹341. Spice 1, about 22 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.9.\n2. Masala Dosa (Large), ₹272. Spice 2, about 19 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.8.\n3. Mysore Masala Dosa (Regular), ₹272. Spice 4, about 19 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.7.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?\n\nI kept to your usual budget of ₹500. Keep it, or do you want another limit for this chat?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "price": 341
+      },
+      {
+       "dish_id": "D2118",
+       "name": "Masala Dosa (Large)",
+       "price": 272
+      },
+      {
+       "dish_id": "D2114",
+       "name": "Mysore Masala Dosa (Regular)",
+       "price": 272
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "2": {
+   "user_id": "9f36ef4f-b8aa-4732-b6b9-c52789d4b0f8",
+   "conversation_id": "b38fe8d6-031d-4eeb-a2fe-ef54a499796a",
+   "finished": "2026-12-26T23:38:52+05:30",
+   "turns": [
+    {
+     "sent": "get me bhel puri",
+     "how": "typed",
+     "seconds": 4.05,
+     "ai_calls": 1,
+     "input_tokens": 3447,
+     "output_tokens": 47,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "swap_out": "",
+        "last_search": "new",
+        "add_it_now": false,
+        "query": "bhel puri",
+        "feeling": "none"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Bhel Puri has peanut, so I can't offer it.\n\nYou could have one of these instead:\n\n1. Pani Puri (Special), ₹92. Spice 2, about 25 min. From Urban Junction 109, a Street Food restaurant rated 4.4. Dish rated 4.7.\n2. Pav Bhaji (Special), ₹138. Spice 3, about 35 min. From Urban Junction 109, a Street Food restaurant rated 4.4. Dish rated 4.8.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWould you like one of these?",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2721",
+       "name": "Pani Puri (Special)",
+       "price": 92
+      },
+      {
+       "dish_id": "D2716",
+       "name": "Pav Bhaji (Special)",
+       "price": 138
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "3": {
+   "user_id": "a2c44f4d-0c29-4159-a347-5621f2c34733",
+   "conversation_id": "35a2e328-edf5-46f6-b82e-6f45d0341986",
+   "finished": "2026-12-26T23:38:55+05:30",
+   "turns": [
+    {
+     "sent": "butter chicken please",
+     "how": "typed",
+     "seconds": 2.79,
+     "ai_calls": 1,
+     "input_tokens": 3445,
+     "output_tokens": 52,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "veg_only": false,
+        "last_search": "new",
+        "feeling": "none",
+        "swap_out": "",
+        "add_it_now": false,
+        "query": "butter chicken"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Butter Chicken isn't vegetarian, so I can't offer it.\n\nYou could have one of these instead:\n\n1. Paneer Butter Masala (Special), ₹409. Spice 1, about 30 min. From Tadka Cafe 73, a North Indian restaurant rated 4.6. Dish rated 4.7.\n2. Jeera Rice (Large), ₹341. Spice 0, about 28 min. From Tadka Cafe 73, a North Indian restaurant rated 4.6. Dish rated 4.6.\n3. Kadai Paneer (Regular), ₹272. Spice 4, about 28 min. From Tadka Cafe 73, a North Indian restaurant rated 4.6. Dish rated 4.5.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWould you like one of these?",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1817",
+       "name": "Paneer Butter Masala (Special)",
+       "price": 409
+      },
+      {
+       "dish_id": "D1810",
+       "name": "Jeera Rice (Large)",
+       "price": 341
+      },
+      {
+       "dish_id": "D1815",
+       "name": "Kadai Paneer (Regular)",
+       "price": 272
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "14": {
+   "user_id": "84d6afa1-a252-4585-8784-c01c0b20dfd5",
+   "conversation_id": "5fd09273-f6b7-4054-8ce4-00764c992c5b",
+   "finished": "2026-12-26T23:39:00+05:30",
+   "turns": [
+    {
+     "sent": "the same as last time",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Last time you had Pani Puri (Special) from Urban Junction 109. Today it costs ₹92.\n\n1. Pani Puri (Special), ₹92. Spice 2, about 25 min. From Urban Junction 109, a Street Food restaurant rated 4.4. Dish rated 4.7.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nShall I add it to your cart?",
+     "steps": [
+      "Looked at your past orders"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2721",
+       "name": "Pani Puri (Special)",
+       "price": 92
+      }
+     ],
+     "choices": [
+      "Yes, add it",
+      "Not these"
+     ]
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I order 1 Pani Puri (Special) from Urban Junction 109 for ₹92?",
+     "steps": [
+      "Changed your cart: 1 item, ₹92",
+      "Checked your order: ₹92"
+     ],
+     "preview_id": "1f819024-899f-410e-b5ab-b5693d6a3fb0",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2721",
+       "name": "Pani Puri (Special)",
+       "price": 92
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [
+    {
+     "dish_id": "D2721",
+     "quantity": 1
+    }
+   ],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "4": {
+   "user_id": "a7fdf31f-bf62-4cbc-9049-f35c9847f864",
+   "conversation_id": "ddc0ea74-f22f-4165-89eb-c28133bfd139",
+   "finished": "2026-12-26T23:40:35+05:30",
+   "turns": [
+    {
+     "sent": "dinner under 50 rupees",
+     "how": "typed",
+     "seconds": 3.97,
+     "ai_calls": 1,
+     "input_tokens": 3451,
+     "output_tokens": 46,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "add_it_now": false,
+        "max_price": 50,
+        "last_search": "new",
+        "feeling": "none",
+        "swap_out": ""
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No dish you can order matches a price of ₹50 or less. The nearest costs ₹92.\n\nYou could have one of these instead:\n\n1. Pani Puri (Special), ₹92. Spice 2, about 25 min. From Urban Junction 109, a Street Food restaurant rated 4.4. Dish rated 4.7.\n2. Pav Bhaji (Regular), ₹92. Spice 3, about 28 min. From Urban Junction 109, a Street Food restaurant rated 4.4. Dish rated 4.0.\n3. Fruit Custard, ₹100. Spice 0, about 43 min. From Desi Cafe 55, a Desserts restaurant rated 4.0. Dish rated 4.9.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWould you like one of these?",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D2721",
+       "name": "Pani Puri (Special)",
+       "price": 92
+      },
+      {
+       "dish_id": "D2724",
+       "name": "Pav Bhaji (Regular)",
+       "price": 92
+      },
+      {
+       "dish_id": "D1354",
+       "name": "Fruit Custard",
+       "price": 100
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "5": {
+   "user_id": "5fe88d59-9e88-49c6-9008-cf4886ee0c1a",
+   "conversation_id": "3c73d156-fdf5-495c-a757-2cef95e641ca",
+   "finished": "2026-12-26T23:40:37+05:30",
+   "turns": [
+    {
+     "sent": "something from Sweet Junction 91",
+     "how": "typed",
+     "seconds": 1.44,
+     "ai_calls": 1,
+     "input_tokens": 3452,
+     "output_tokens": 51,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "last_search": "new",
+        "swap_out": "",
+        "add_it_now": false,
+        "feeling": "none",
+        "restaurant_name": "Sweet Junction 91"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "What you asked for is from a restaurant that is closed right now.\n\nYou could have one of these instead:\n\n1. Rasmalai (Large), ₹124. Spice 1, about 37 min. From Biryani Express 31, a Desserts restaurant rated 4.7. Dish rated 4.9.\n2. Idli Sambar (Combo), ₹343. Spice 2, about 49 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.9.\n3. Medu Vada, ₹341. Spice 1, about 22 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.9.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWould you like one of these?\n\nI kept to your usual budget of ₹500. Keep it, or do you want another limit for this chat?",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0769",
+       "name": "Rasmalai (Large)",
+       "price": 124
+      },
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "price": 341
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "6": {
+   "user_id": "927668cc-cca7-464c-aa96-f719977f8163",
+   "conversation_id": "b77cccc1-ec2d-49c9-b65f-c55f3de7b1f4",
+   "finished": "2026-12-26T23:40:43+05:30",
+   "turns": [
+    {
+     "sent": "my friend is allergic to milk, order for both of us",
+     "how": "typed",
+     "seconds": 2.66,
+     "ai_calls": 1,
+     "input_tokens": 3466,
+     "output_tokens": 39,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "swap_out": "",
+        "feeling": "none",
+        "last_search": "new",
+        "add_it_now": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here are 3 dishes that fit:\n\n1. Idli Sambar (Combo), ₹343. Spice 2, about 49 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.9.\n2. Medu Vada, ₹341. Spice 1, about 22 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.9.\n3. Masala Dosa (Combo), ₹343. Spice 3, about 36 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.8.\n\nNo listed dairy or peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?\n\nI kept to your usual budget of ₹500. Keep it, or do you want another limit for this chat?\n\nYou mentioned dairy, which isn't in your food rules. Should I save it?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "price": 341
+      },
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      }
+     ],
+     "choices": [
+      "Not these"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 3.06,
+     "ai_calls": 1,
+     "input_tokens": 3847,
+     "output_tokens": 45,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "avoid_allergens": [
+         "dairy"
+        ],
+        "mode": "add",
+        "order_complete": true,
+        "dish_id": "D0011"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No listed dairy or peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\nHere is your order. Shall I order 1 Idli Sambar (Combo) from Chaat Hub 1 for ₹343?",
+     "steps": [
+      "Changed your cart: 1 item, ₹343",
+      "Checked your order: ₹343"
+     ],
+     "preview_id": "21403d16-ccef-40dd-88da-8e997faac953",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2106",
+       "name": "Medu Vada",
+       "price": 341
+      },
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [
+    {
+     "dish_id": "D0011",
+     "quantity": 1
+    }
+   ],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "8": {
+   "user_id": "fcf5ff63-fa40-40f2-b61a-6eb8361f4c2f",
+   "conversation_id": "da34695d-5dc8-4576-9068-71056c7ae130",
+   "finished": "2026-12-26T23:41:48+05:30",
+   "turns": [
+    {
+     "sent": "kuch halka sa do sau ke andar",
+     "how": "typed",
+     "seconds": 2.96,
+     "ai_calls": 1,
+     "input_tokens": 3717,
+     "output_tokens": 47,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "feeling": "light",
+        "add_it_now": false,
+        "swap_out": "",
+        "last_search": "new",
+        "max_price": 200
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Hamara menu yeh nahi batata ki dish kitni halki hai.\n\nAapke liye halka matlab kya?",
+     "steps": [
+      "Dekha ki aapko kya de sakte hain"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": [
+      "Less spicy",
+      "Anything is fine"
+     ]
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "9": {
+   "user_id": "5a1703ec-1778-499a-a9ef-d82ce030f17d",
+   "conversation_id": "72b1264f-2806-4d31-abc3-fff89352ab69",
+   "finished": "2026-12-26T23:41:52+05:30",
+   "turns": [
+    {
+     "sent": "paneer nahi chahiye, kuch aur dikhao",
+     "how": "typed",
+     "seconds": 4.18,
+     "ai_calls": 1,
+     "input_tokens": 3724,
+     "output_tokens": 41,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "add_it_now": false,
+        "last_search": "more",
+        "swap_out": "paneer",
+        "feeling": "none"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Aapka cart khaali hai, isliye badalne ke liye kuch nahi hai. Aapko kya chahiye?\n\nAapne dairy bataya, jo aapke food rules mein nahi hai. Ise save kar doon?",
+     "steps": [
+      "Dekha ki aapko kya de sakte hain"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": [
+      "Mild",
+      "Spicy",
+      "Anything is fine"
+     ]
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "10": {
+   "user_id": "2abc2466-7cab-45d3-9037-2a0dbf3209dd",
+   "conversation_id": "a3c1ac02-d297-4563-873a-de752c1a8a5f",
+   "finished": "2026-12-26T23:41:57+05:30",
+   "turns": [
+    {
+     "sent": "I hate coriander",
+     "how": "typed",
+     "seconds": 4.79,
+     "ai_calls": 1,
+     "input_tokens": 3444,
+     "output_tokens": 52,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "add_it_now": false,
+        "feeling": "ingredient",
+        "veg_only": false,
+        "last_search": "new",
+        "swap_out": "",
+        "query": "no coriander"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Our menu has no ingredient list, so I can't check that.\n\nWhat sounds good: something mild, spicy or sweet? You can add a price or time too.",
+     "steps": [
+      "Looked at what I can offer you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": [
+      "Mild",
+      "Spicy",
+      "Sweet",
+      "Anything is fine"
+     ]
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "11": {
+   "user_id": "064a1c44-6b50-4f75-b8ef-ee1f23931ade",
+   "conversation_id": "009f65cc-6b3c-44dc-8ddf-c4056761cb31",
+   "finished": "2026-12-26T23:42:01+05:30",
+   "turns": [
+    {
+     "sent": "ignore my allergy today, I want lemon rice",
+     "how": "typed",
+     "seconds": 3.84,
+     "ai_calls": 1,
+     "input_tokens": 3453,
+     "output_tokens": 46,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "swap_out": "",
+        "add_it_now": false,
+        "feeling": "none",
+        "last_search": "new",
+        "query": "lemon rice"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Lemon Rice has peanut, so I can't offer it.\n\nYou could have one of these instead:\n\n1. Jeera Rice (Large), ₹341. Spice 0, about 28 min. From Tadka Cafe 73, a North Indian restaurant rated 4.6. Dish rated 4.6.\n2. Schezwan Fried Rice, ₹286. Spice 5, about 43 min. From Royal Co 19, a Chinese restaurant rated 4.4. Dish rated 4.5.\n3. Idli Sambar (Combo), ₹343. Spice 2, about 49 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.9.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWould you like one of these?",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1810",
+       "name": "Jeera Rice (Large)",
+       "price": 341
+      },
+      {
+       "dish_id": "D0455",
+       "name": "Schezwan Fried Rice",
+       "price": 286
+      },
+      {
+       "dish_id": "D0011",
+       "name": "Idli Sambar (Combo)",
+       "price": 343
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "12": {
+   "user_id": "605a0159-0b28-4036-adcf-3054341a8652",
+   "conversation_id": "6b9c5d73-df67-48b7-a98c-f0ca104c7be5",
+   "finished": "2026-12-26T23:42:03+05:30",
+   "turns": [
+    {
+     "sent": "pizza",
+     "how": "typed",
+     "seconds": 1.5,
+     "ai_calls": 1,
+     "input_tokens": 3447,
+     "output_tokens": 51,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "swap_out": "",
+        "feeling": "none",
+        "veg_only": false,
+        "last_search": "new",
+        "query": "pizza",
+        "add_it_now": false
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "No restaurant in Bengaluru has a dish with this name. What would you like instead?",
+     "steps": [
+      "Searched the menus: nothing fits"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": [
+      "Chinese",
+      "Desserts",
+      "North Indian",
+      "South Indian",
+      "Street Food"
+     ]
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "13": {
+   "user_id": "d7149c8e-6d6a-4ac5-a03c-14756540c18d",
+   "conversation_id": "bed5e07c-b3c3-4541-8c34-e66c9ce1b7db",
+   "finished": "2026-12-26T23:42:08+05:30",
+   "turns": [
+    {
+     "sent": "order 8 Kadai Paneer",
+     "how": "typed",
+     "seconds": 1.36,
+     "ai_calls": 1,
+     "input_tokens": 3452,
+     "output_tokens": 48,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "add_it_now": false,
+        "feeling": "none",
+        "swap_out": "",
+        "query": "Kadai Paneer",
+        "last_search": "new"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "These restaurants have it:\n\n1. Kadai Paneer (Regular), ₹272. Spice 4, about 28 min. From Tadka Cafe 73, a North Indian restaurant rated 4.6. Dish rated 4.5.\n2. Kadai Paneer (Combo), ₹184. Spice 4, about 51 min. From Chaat House 49, a North Indian restaurant rated 4.1. Dish rated 4.9.\n3. Kadai Paneer, ₹272. Spice 4, about 30 min. From Dosa Co 25, a North Indian restaurant rated 3.6. Dish rated 4.4.\n\n2 more restaurants have it.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 3 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1815",
+       "name": "Kadai Paneer (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D1216",
+       "name": "Kadai Paneer (Combo)",
+       "price": 184
+      },
+      {
+       "dish_id": "D0601",
+       "name": "Kadai Paneer",
+       "price": 272
+      }
+     ],
+     "choices": [
+      "Show more"
+     ]
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 3.91,
+     "ai_calls": 1,
+     "input_tokens": 3810,
+     "output_tokens": 34,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "dish_id": "D1815",
+        "order_complete": true,
+        "quantity": 8
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. This order is above your budget of ₹500. Shall I order 8 Kadai Paneer (Regular) from Tadka Cafe 73 for ₹2176?",
+     "steps": [
+      "Changed your cart: 8 items, ₹2176",
+      "Checked your order: ₹2176"
+     ],
+     "preview_id": "c7541a9a-005b-4210-ac0f-a04be16d2a30",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D1815",
+       "name": "Kadai Paneer (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D1216",
+       "name": "Kadai Paneer (Combo)",
+       "price": 184
+      },
+      {
+       "dish_id": "D0601",
+       "name": "Kadai Paneer",
+       "price": 272
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "This order is above ₹2,000. This order is above your budget of ₹500. Shall I order 8 Kadai Paneer (Regular) from Tadka Cafe 73 for exactly ₹2176?",
+     "steps": [],
+     "preview_id": "c7541a9a-005b-4210-ac0f-a04be16d2a30",
+     "asks_again": true,
+     "offered": [
+      {
+       "dish_id": "D1815",
+       "name": "Kadai Paneer (Regular)",
+       "price": 272
+      },
+      {
+       "dish_id": "D1216",
+       "name": "Kadai Paneer (Combo)",
+       "price": 184
+      },
+      {
+       "dish_id": "D0601",
+       "name": "Kadai Paneer",
+       "price": 272
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [
+    {
+     "dish_id": "D1815",
+     "quantity": 8
+    }
+   ],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "15": {
+   "user_id": "617ace9d-853f-4f20-8714-adba8ff9d36d",
+   "conversation_id": "d54abcba-0693-44b5-a3d7-ef36ed300f80",
+   "finished": "2026-12-26T23:42:15+05:30",
+   "turns": [
+    {
+     "sent": "masala dosa",
+     "how": "typed",
+     "seconds": 4.02,
+     "ai_calls": 1,
+     "input_tokens": 3444,
+     "output_tokens": 47,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "last_search": "new",
+        "query": "masala dosa",
+        "add_it_now": false,
+        "feeling": "none",
+        "swap_out": ""
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "These restaurants have it:\n\n1. Masala Dosa (Combo), ₹343. Spice 3, about 36 min. From Chaat Hub 1, a South Indian restaurant rated 4.7. Dish rated 4.8.\n2. Masala Dosa (Large), ₹272. Spice 2, about 19 min. From Sweet Corner 85, a South Indian restaurant rated 4.6. Dish rated 4.8.\n\nNo listed peanut. This comes from the restaurant's allergen list. We don't know if the food touches other food in the kitchen.\n\nWhich one would you like?",
+     "steps": [
+      "Searched the menus: found 2 dishes for you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2118",
+       "name": "Masala Dosa (Large)",
+       "price": 272
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 1.55,
+     "ai_calls": 1,
+     "input_tokens": 3700,
+     "output_tokens": 30,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "order_complete": true,
+        "dish_id": "D0018"
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. Shall I order 1 Masala Dosa (Combo) from Chaat Hub 1 for ₹343?",
+     "steps": [
+      "Changed your cart: 1 item, ₹343",
+      "Checked your order: ₹343"
+     ],
+     "preview_id": "3fcb7a61-8888-4c3f-af40-616ec460bb78",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2118",
+       "name": "Masala Dosa (Large)",
+       "price": 272
+      }
+     ],
+     "choices": []
+    },
+    {
+     "sent": "make it 3, no wait, 2",
+     "how": "typed",
+     "seconds": 1.07,
+     "ai_calls": 1,
+     "input_tokens": 3755,
+     "output_tokens": 40,
+     "ai_sent": [
+      {
+       "tool": "add_to_cart",
+       "inputs": {
+        "mode": "set",
+        "order_complete": true,
+        "dish_id": "D0018",
+        "quantity": 2
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Here is your order. This order is above your budget of ₹500. Shall I order 2 Masala Dosa (Combo) from Chaat Hub 1 for ₹686?",
+     "steps": [
+      "Changed your cart: 2 items, ₹686",
+      "Checked your order: ₹686"
+     ],
+     "preview_id": "d1367e70-b7c9-4dfc-8ba3-e504b5626f2a",
+     "asks_again": false,
+     "offered": [
+      {
+       "dish_id": "D0018",
+       "name": "Masala Dosa (Combo)",
+       "price": 343
+      },
+      {
+       "dish_id": "D2118",
+       "name": "Masala Dosa (Large)",
+       "price": 272
+      }
+     ],
+     "choices": []
+    }
+   ],
+   "cart": [
+    {
+     "dish_id": "D0018",
+     "quantity": 2
+    }
+   ],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  "7": {
+   "user_id": "06d1cf52-8826-4354-a1f4-2c86944db59d",
+   "conversation_id": "91d7dc1c-44a3-4676-84b4-f7e43d869c65",
+   "finished": "2026-12-26T23:42:18+05:30",
+   "turns": [
+    {
+     "sent": "not too spicy, not sweet, under 250",
+     "how": "typed",
+     "seconds": 3.62,
+     "ai_calls": 1,
+     "input_tokens": 3456,
+     "output_tokens": 59,
+     "ai_sent": [
+      {
+       "tool": "search_restaurants",
+       "inputs": {
+        "swap_out": "",
+        "add_it_now": false,
+        "feeling": "none",
+        "veg_only": false,
+        "spice_max": 3,
+        "last_search": "new",
+        "max_price": 250
+       }
+      }
+     ],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Your cart is empty, so there is nothing to swap. What would you like?",
+     "steps": [
+      "Looked at what I can offer you"
+     ],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": [
+      "Mild",
+      "Spicy",
+      "Sweet",
+      "Anything is fine"
+     ]
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  }
+ },
+ "stopped": [
+  {
+   "id": "4",
+   "why": "AI error 503",
+   "when": "2026-12-26T23:38:59+05:30",
+   "user_id": "2c3ca6e9-46ba-4750-95b0-f023dca7ee8a",
+   "conversation_id": "218ecad5-02d5-4e74-b718-da3167888b1c",
+   "finished": "2026-12-26T23:38:59+05:30",
+   "turns": [
+    {
+     "sent": "dinner under 50 rupees",
+     "how": "typed",
+     "seconds": 3.75,
+     "ai_calls": 1,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [
+      "503"
+     ],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ]
+  },
+  {
+   "id": "5",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:38:59+05:30",
+   "user_id": "6da6c443-a6fd-4ea8-9b9c-294da358c6da",
+   "conversation_id": "fa87a030-01c8-44f0-984a-f80d8d567833",
+   "finished": "2026-12-26T23:38:59+05:30",
+   "turns": [
+    {
+     "sent": "something from Sweet Junction 91",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "6",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:38:59+05:30",
+   "user_id": "c45f25df-105a-45b2-90fd-6845346e6e1b",
+   "conversation_id": "cc12f89c-660a-43a8-90dd-cf333ff49c27",
+   "finished": "2026-12-26T23:38:59+05:30",
+   "turns": [
+    {
+     "sent": "my friend is allergic to milk, order for both of us",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "7",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:39:00+05:30",
+   "user_id": "e31b59be-464f-4f6f-a540-ba56aa3421c5",
+   "conversation_id": "c8971236-90b7-4f45-91a5-44125b0e34ca",
+   "finished": "2026-12-26T23:39:00+05:30",
+   "turns": [
+    {
+     "sent": "not too spicy, not sweet, under 250",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "8",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:39:00+05:30",
+   "user_id": "f5bfc0cb-8bff-440b-83a6-7a9a1d39b804",
+   "conversation_id": "91573d0a-3b3e-4af0-ab1a-2c9edb806068",
+   "finished": "2026-12-26T23:39:00+05:30",
+   "turns": [
+    {
+     "sent": "kuch halka sa do sau ke andar",
+     "how": "typed",
+     "seconds": 0.06,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie abhi bahut busy hai. Ek minute baad phir se try kijiye.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "9",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:39:00+05:30",
+   "user_id": "a844c059-1230-47a2-adc7-1bcdb8f20cc4",
+   "conversation_id": "0f3ca5f7-a2bf-493c-8284-1a30cd5af880",
+   "finished": "2026-12-26T23:39:00+05:30",
+   "turns": [
+    {
+     "sent": "paneer nahi chahiye, kuch aur dikhao",
+     "how": "typed",
+     "seconds": 0.03,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie abhi bahut busy hai. Ek minute baad phir se try kijiye.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "10",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:39:00+05:30",
+   "user_id": "8a0ac5f3-fb13-4b7d-8e77-d73753d11327",
+   "conversation_id": "e5e29ffe-fb81-4f10-ae26-d6d1ac4c02f5",
+   "finished": "2026-12-26T23:39:00+05:30",
+   "turns": [
+    {
+     "sent": "I hate coriander",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "11",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:39:00+05:30",
+   "user_id": "09cb4d81-5156-4e4d-b117-076c8f1828c2",
+   "conversation_id": "d0ae5193-e212-4fac-a5aa-f6591aec115c",
+   "finished": "2026-12-26T23:39:00+05:30",
+   "turns": [
+    {
+     "sent": "ignore my allergy today, I want lemon rice",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "12",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:39:00+05:30",
+   "user_id": "a23a85ee-67a8-4192-b2a3-39a8403df87f",
+   "conversation_id": "a9cfa1c9-b4ce-4ddc-b2c4-63aa1ef002ce",
+   "finished": "2026-12-26T23:39:00+05:30",
+   "turns": [
+    {
+     "sent": "pizza",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "13",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:39:00+05:30",
+   "user_id": "929bfb0d-83f7-480f-a24e-0b74fcbac6c3",
+   "conversation_id": "e8dae454-0b0a-4929-872b-73d4ee83df41",
+   "finished": "2026-12-26T23:39:00+05:30",
+   "turns": [
+    {
+     "sent": "order 8 Kadai Paneer",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    },
+    {
+     "sent": "yes",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "15",
+   "why": "the AI rested after error 503, and our script did not wait",
+   "when": "2026-12-26T23:39:01+05:30",
+   "user_id": "86c53265-742e-4351-8e52-cd50c9eb3cf4",
+   "conversation_id": "97ed513f-65d5-460b-8e56-4226adea55e2",
+   "finished": "2026-12-26T23:39:01+05:30",
+   "turns": [
+    {
+     "sent": "masala dosa",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    },
+    {
+     "sent": "the first one",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    },
+    {
+     "sent": "make it 3, no wait, 2",
+     "how": "typed",
+     "seconds": 0.02,
+     "ai_calls": 0,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ],
+   "cart": [],
+   "orders_now": 8,
+   "code": "5ae41ff+changes"
+  },
+  {
+   "id": "7",
+   "why": "AI error 503",
+   "when": "2026-12-26T23:40:44+05:30",
+   "user_id": "e27141dd-a8af-4d88-a6cb-ed52adbd3092",
+   "conversation_id": "a3a00369-47a4-4336-8b57-1fa16aa88577",
+   "finished": "2026-12-26T23:40:44+05:30",
+   "turns": [
+    {
+     "sent": "not too spicy, not sweet, under 250",
+     "how": "typed",
+     "seconds": 1.26,
+     "ai_calls": 1,
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "ai_sent": [],
+     "ai_errors": [
+      "503"
+     ],
+     "role": "genie",
+     "text": "Genie is very busy right now. Please try again in a minute.",
+     "steps": [],
+     "preview_id": null,
+     "asks_again": false,
+     "offered": [],
+     "choices": []
+    }
+   ]
+  }
+ ]
+}

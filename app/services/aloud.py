@@ -64,8 +64,17 @@ SAID_BY_THE_CHECKOUT = re.compile(
     r"|Neeche wale box mein likhiye\."
     # As chats from before 27 December have it
     r"|Shall I place it for (?:exactly )?₹\d+\?|(?:Poore )?₹\d+ mein order kar doon\?"
+    # Above the budget. The dishes come right after
+    r"|Here is your order: .+?\.(?= The total is ₹)|Yeh raha aapka order: .+?\.(?= Total ₹)"
     # The total comes right after
     r"|The total went up from ₹\d+ to ₹\d+\.|Total ₹\d+ se badhkar ₹\d+ ho gaya\."
+)
+# With the difference. It is said in the place of the total, and only when its total is still true.
+OVER_BUDGET = re.compile(
+    r"The total is ₹(?P<total>\d+), ₹\d+ over (?:your ₹\d+ budget|the ₹\d+ you named)\."
+    r"(?: Is that okay\?)?"
+    r"|Total ₹(?P<total_hinglish>\d+) hai, aapke (?:₹\d+ ke budget|bataye ₹\d+) se ₹\d+ upar\."
+    r"(?: Chalega\?)?"
 )
 NO_AI = {
     "Genie has used up": "I’ve used up today’s free AI. I’m back at 1:30 PM.",
@@ -152,12 +161,14 @@ def lines_of(page: ChatPage, order: PreviewPage | None) -> list[str]:
 
 
 def order_lines(language: str, message: MessageInfo, order: PreviewPage) -> list[str]:
-    news = SAID_BY_THE_CHECKOUT.sub("", message.text)
+    over = OVER_BUDGET.search(message.text)
+    is_true = over and str(order.total) in over.groups()
+    news = OVER_BUDGET.sub("", SAID_BY_THE_CHECKOUT.sub("", message.text))
     return [
         *news.split("\n"),
         ", ".join(f"{item.quantity} {item.name}" for item in order.items),
         *(around_dishes(note) for note in order.notes),
-        TOTAL[language].format(order.total),
+        over[0] if is_true else TOTAL[language].format(order.total),
         order.question or TAP_TO_ORDER[language],
     ]
 
@@ -231,6 +242,7 @@ def without_symbols(text: str, language: str) -> str:
     text = re.sub(
         r"₹\s?([0-9]+(?:,[0-9]{2,3})*)", lambda found: found[1].replace(",", "") + " rupees", text
     )
+    text = text.replace(" rupees budget", " rupee budget")
     text = re.sub(r"([0-9.]*[0-9]) ?/ ?(5|10)\b", OUT_OF[language], text)  # a rating or a spice
     text = re.sub(r"([0-9]) ?%", r"\1 percent", text)
     text = re.sub(r"\s*&\s*", AND[language], text)

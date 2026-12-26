@@ -158,6 +158,7 @@ class Read:
     mentions: tuple[Mention, ...]
     places: tuple[tuple[str, str], ...]  # ("dosa junction", "7"). No number: ""
     others: frozenset[str]  # all words that are not part of a restaurant's name
+    refused: tuple[frozenset[str], ...] = ()  # "not the masala dosa": they said no to these
 
 
 def known_word(token: str, known: frozenset[str]) -> str | None:
@@ -224,10 +225,29 @@ def tokens_of(text: str, menu: MenuNames) -> list[tuple[str, str | None]]:
 @lru_cache(64)
 def read(text: str, menu: MenuNames) -> Read:
     dishes = vocabulary(menu)[0]
-    names = {base_place(name) for name in menu.places}
-    tokens, places = tokens_of(text, menu), []
+    tokens = tokens_of(text, menu)
     # A restaurant's name goes first: the "Dosa" of Dosa Junction 7 is no dish.
-    at = 0
+    places = take_out_places(tokens, menu)
+    mentions, refused, run, start = [], [], [], 0
+    for place, (_, word) in enumerate([*tokens, ("|", None)]):
+        if word in dishes:
+            start = place if not run else start
+            run.append(word)
+            continue
+        dish = [one for one in run if one not in SIZES]
+        if dish and is_refused([token for token, _ in tokens], start, place):
+            refused.append(frozenset(dish))
+        elif dish:
+            number = number_before(tokens, start)
+            mentions += [Mention(one, number) for one in split_run(tuple(dish), menu)]
+        run = []
+    others = frozenset(word or raw for raw, word in tokens)
+    return Read(tuple(mentions), tuple(places), others, tuple(refused))
+
+
+def take_out_places(tokens: list[tuple[str, str | None]], menu: MenuNames) -> list[tuple]:
+    """Puts a "|" in the place of each restaurant, and returns those that they didn't refuse."""
+    names, places, at = {base_place(name) for name in menu.places}, [], 0
     while at + 1 < len(tokens):
         name = f"{tokens[at][1]} {tokens[at + 1][1]}"
         if name in names:
@@ -238,19 +258,14 @@ def read(text: str, menu: MenuNames) -> Read:
                 places.append((name, number))
             tokens[at:end] = [("|", None)]
         at += 1
+    return places
 
-    mentions, run, start = [], [], 0
-    for place, (_, word) in enumerate([*tokens, ("|", None)]):
-        if word in dishes:
-            start = place if not run else start
-            run.append(word)
-            continue
-        dish = [one for one in run if one not in SIZES]
-        if dish and not is_refused([token for token, _ in tokens], start, place):
-            number = number_before(tokens, start)
-            mentions += [Mention(one, number) for one in split_run(tuple(dish), menu)]
-        run = []
-    return Read(tuple(mentions), tuple(places), frozenset(word or raw for raw, word in tokens))
+
+def is_only_refused(text: str, food: str, menu: MenuNames) -> bool:
+    """ "No paneer, show me something else": the message names this food only to say no to it. An
+    AI may still send it as the dish that they want."""
+    words, asked = {word for _, word in tokens_of(food, menu)}, read(text, menu)
+    return words in asked.refused and not any(words & one.words for one in asked.mentions)
 
 
 def is_refused(tokens: list[str], start: int, end: int) -> bool:

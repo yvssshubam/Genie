@@ -6,6 +6,7 @@ import pytest
 
 from app.mcp.server import INSTRUCTIONS
 from app.policy.approval import above_saved_budget
+from app.policy.in_hinglish import SENTENCES
 from tests.helpers import (
     ONE_DOSA,
     Assistant,
@@ -227,4 +228,20 @@ def test_the_assistant_and_the_approval_page_name_the_same_place(server):
 def test_the_approval_page_still_warns_about_the_budget(server):
     browser, person = connect(server, budget=150)
     page = browser.get(f"/api/previews/{person.preview(DOSA)['confirmation_id']}").json()
-    assert [one["code"] for one in page["approval"]["reasons"]] == ["OVER_BUDGET"]
+    [reason] = page["approval"]["reasons"]
+    assert reason["code"] == "OVER_BUDGET"
+    assert reason["message"] == "The total is ₹343, ₹193 over your ₹150 budget. Is that okay?"
+
+
+NOT_FRIENDLY = ("zyada", "too expensive", "exceeds", "you can't")
+
+
+def test_no_word_about_a_total_judges_the_customer():
+    about_money = {
+        english: hinglish
+        for english, hinglish in SENTENCES.items()
+        if "budget" in english or "total" in english or "₹2,000" in english or "limit" in english
+    }
+    assert len(about_money) >= 8
+    for words in (*about_money, *about_money.values()):
+        assert not any(one in words.casefold() for one in NOT_FRIENDLY), words
