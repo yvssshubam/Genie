@@ -7,7 +7,7 @@ I designed Twiggy and Genie, planned how they should work, and tested them. AI d
 - **My part:** the product idea, the design concept and customer journey, the architecture rules, the choice of voice, the safety decisions, and testing by hand on my laptop and on the live site.
 - **Claude's part:** research I asked for, options and objections, the written build spec, and drawing the pages and pictures from my description.
 - **Claude Code's part:** the code and the automated tests.
-- **Git and secrets:** I made every commit and push myself. I blocked Claude Code from committing, pushing and deleting, so nothing could reach GitHub unless I put it there. I did this to keep secret keys, passwords and private notes out of the public repo.
+- **Git and secrets:** I made every commit and push myself. I blocked Claude Code from committing, pushing and deleting, so nothing could reach GitHub unless I put it there. I did this to keep secret keys, passwords and private notes out of the public repo. Before submitting, I had the whole git history checked for secrets, and none were found.
 
 Dates and times are in India time. Test counts are the ones Claude Code reported after running the tests on my laptop.
 

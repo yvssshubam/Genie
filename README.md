@@ -413,7 +413,7 @@ The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets onl
 | Hinglish | Working | with real AI models. Rare spellings can be missed |
 | Preview, budget question, exactly one order | Working | on the live site, and 50 requests at once |
 | Live order status | Working | in Chrome, also with a lost connection |
-| MCP server, test token, personal keys | Working | with MCP Inspector and Claude Code |
+| MCP server, test token, personal keys | Working | with MCP Inspector, Claude Code and the Claude app |
 | Microphone and reading aloud | Partial | on the live site with a real microphone. The browser's own voice reads the answers there for now |
 | Limits, staying on food, admin page | Working | with real AI models, on a local computer |
 | Sign in with Twiggy (OAuth) | Not built | ChatGPT and Gemini on the web need it |
@@ -519,7 +519,7 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
 
    Close the window afterwards.
 
-2. In Vercel, add the environment variable `DATABASE_URL` with Neon's **pooled** address, as a secret and for Production only. Add `GEMINI_API_KEY` and `GROQ_API_KEY` in the same way. Then deploy again.
+2. In Vercel, add the environment variable `DATABASE_URL` with Neon's **pooled** address, as a secret and for Production only. Add `GEMINI_API_KEY` and `GROQ_API_KEY` in the same way. Two more are optional, for the voice: `GNANI_API_KEY`, and `GNANI_ANSWERS_PER_DAY`, how many answers Gnani reads aloud in a day (300 if you don't set it). Without the key, the browser does the voice. With the key and `GNANI_ANSWERS_PER_DAY=0`, Gnani only listens, and the browser reads the answers. Then deploy again.
 
 3. Check the site. `/healthz` says the server is up, and `/readyz` says the database answers too. This command makes a test user, checks the eight tools and a refused allergy, and places one order:
 
@@ -672,7 +672,7 @@ No tool can approve an order, and no input can change this. The server decides i
 - Claude Code 2.1.357, with a personal key: search, add and preview. The order was placed when the person approved it on the website.
 - Claude Code with a personal key: an order approved on the live approval page, then tracked.
 
-The steps for a Claude connector and for Cursor follow their documentation. We haven't tried them by hand yet.
+Claude with a personal key as a custom connector, on 27 December: search, an order approved on the website, then cancelled. The steps for Cursor follow its documentation. We haven't tried them by hand yet.
 
 ## Tests
 
