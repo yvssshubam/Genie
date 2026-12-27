@@ -33,11 +33,11 @@ export default function ThisChat({ cart, choices, loadCart, savedBudget }) {
       setSaid(afterRemoving(newCart))
     })
 
-  const startAgain = () =>
+  const startOver = () =>
     form.run(async () => {
       show(await callServer('POST', '/api/chat/new'))
       await loadCart()
-      setSaid('Your chat is empty now. Your cart is as it was.')
+      setSaid('Your wishes are cleared. Your cart is as it was.')
     })
 
   if (!chat) return null
@@ -64,8 +64,8 @@ export default function ThisChat({ cart, choices, loadCart, savedBudget }) {
           </button>
         )}
       </form>
-      <button className="second-button" disabled={form.busy || chat.messages.length === 0} onClick={startAgain}>
-        Start a new chat
+      <button className="second-button" disabled={form.busy || chat.messages.length === 0} onClick={startOver}>
+        Start over
       </button>
       <Problem problem={form.problem} />
       <p className="small" role="status">

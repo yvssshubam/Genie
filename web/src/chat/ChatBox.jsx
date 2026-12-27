@@ -180,7 +180,7 @@ export default function ChatBox({
               disabled={busy || isAnswering}
               onClick={onNewChat}
             >
-              New chat
+              Start over
             </button>
           </div>
         )}
@@ -192,7 +192,7 @@ export default function ChatBox({
   const cartCount = cart?.item_count ?? 0
   const newChat = (
     <button type="button" className="plain" disabled={busy || isAnswering} onClick={onNewChat}>
-      New chat
+      Start over
     </button>
   )
   return (

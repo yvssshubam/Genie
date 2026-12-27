@@ -28,6 +28,7 @@ Twiggy is for people who can't decide what to eat, or don't want to read a whole
   - [Does it have nuts?](#does-it-have-nuts)
   - [Change your order in the chat](#change-your-order-in-the-chat)
   - [Wishes that Genie remembers](#wishes-that-genie-remembers)
+  - [Start over](#start-over)
   - [My usual and the same as last time](#my-usual-and-the-same-as-last-time)
   - [Hinglish](#hinglish)
   - [Speak to Genie](#speak-to-genie)
@@ -194,7 +195,7 @@ Each part says what it does, why it is there and how to try it. The examples use
 
 **Why it is there.** One question gives better dishes. Many questions are annoying.
 
-**How to try it.** Type "something nice". In a new chat with an empty cart, type "make it two": Genie asks what you would like two of.
+**How to try it.** Type "something nice". With an empty cart, tap **Start over** and type "make it two": Genie asks what you would like two of.
 
 ### When something doesn't fit
 
@@ -206,7 +207,7 @@ Each part says what it does, why it is there and how to try it. The examples use
 
 ### An allergy in the chat
 
-**What it does.** An allergy in a message counts at once. If it isn't in your food rules yet, a small question appears: **Save to my food rules** or **Only this chat**. Only a tap answers it. You can take an allergy out again under "This chat", on the page with your food rules.
+**What it does.** An allergy in a message counts at once. If it isn't in your food rules yet, a small question appears: **Save to my food rules** or **Only this chat**. Only a tap answers it. You can take an allergy out again under "This chat", on the page with your food rules. **Start over** ends one that you told only Genie and didn't save, and Genie says so. One in your food rules stays, and so does one that you gave through Claude or Cursor.
 
 **Why it is there.** People often remember an allergy while they order, or order for a friend. We never change your food rules without your tap.
 
@@ -235,6 +236,14 @@ Each part says what it does, why it is there and how to try it. The examples use
 **Why it is there.** You don't have to repeat yourself in a long chat, and you can see what Genie thinks you want.
 
 **How to try it.** Tap **Under ₹300**, then type "something spicy": the price limit still counts.
+
+### Start over
+
+**What it does.** **Start over** clears your wishes and opens the first menu page, and Genie asks what you feel like now. Your cart, your food rules and the orders you placed stay as they are. An order that still waits for your yes is not placed: you find its dishes in your cart. The button is there when Genie shows dishes, wishes or an answer, and also under "This chat" on the page with your food rules. Typing or saying "start over", "new chat" or "phir se shuru karo" does the same, without AI.
+
+**Why it is there.** Sometimes you want something completely different, and removing wishes one by one is slow.
+
+**How to try it.** Tap **Something spicy**, then **Start over**.
 
 ### My usual and the same as last time
 

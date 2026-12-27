@@ -290,7 +290,7 @@ COMPARES = {
 }
 VAGUE = re.compile(r"\b(?:something|anything|some other|another|kuch|koi)\b")
 CLEARS = re.compile(
-    r"\b(?:clear|empty|replace) (?:my |the )?cart\b|\bstart over\b"
+    r"\b(?:clear|empty|replace) (?:my |the )?cart\b"
     r"|\bcart (?:ko )?(?:khali|khaali|clear|saaf) kar"
 )
 # "Sweet Corner 85" is a restaurant, and no wish.
@@ -389,6 +389,29 @@ def leaves_it_open(text: str) -> bool:
 def clears_the_cart(text: str) -> bool:
     """They said themselves that the food in the cart can go."""
     return bool(CLEARS.search(plain_words(text)))
+
+
+# The whole message, with only small words around it. "Start over, no peanuts" has something that
+# must be read, so it goes on like any other message. "Chaat" is food, and never "chat".
+SMALL_WORDS = (
+    r"(?:ok|okay|please|genie|hey|hi|now|again|let's|lets|let us|i want to|i'd like to"
+    r"|(?:can|could) (?:we|you|i)|chalo|yaar|bhai|ab|abhi|theek hai)"
+)
+KARO = r"(?:karo|kar do|kar dijiye|kijiye|karte hain|karein|kare|karna hai|karna chahta hoon)"
+SHURU = r"(?:shuru|shuroo|suru|शुरू|शुरु)"
+AGAIN = r"(?:(?:phir|fir|फिर) se|phirse|firse|फिरसे|dobara|dubara|दोबारा|दुबारा|shuru se|शुरू से)"
+STARTS_OVER = re.compile(
+    rf"(?:{SMALL_WORDS} )*"
+    rf"(?:start (?:all )?over|स्टार्ट ओवर|{AGAIN} {SHURU}"
+    r"|(?:start |open |begin )?(?:a |the )?(?:new|nayi|nayee|nai|naya|न्यू|नई|नयी|नया) (?:chat|चैट))"
+    rf"(?: {SHURU})?(?: {KARO})?"
+    rf"(?: {SMALL_WORDS})*"
+)
+
+
+def starts_over(text: str) -> bool:
+    """ "Start over", "new chat", "phir se shuru karo": the same as the button on the page."""
+    return bool(STARTS_OVER.fullmatch(plain_words(text.replace("?", " "))))
 
 
 REMOVES = re.compile(

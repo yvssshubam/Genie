@@ -13,6 +13,7 @@ from app.policy.chat_words import (
     number_in_words,
     read_budget,
     read_quantity,
+    starts_over,
     wants_only_one,
 )
 
@@ -307,5 +308,44 @@ def test_when_the_new_dish_is_still_open():
 
 
 def test_who_may_clear_the_cart():
-    assert clears_the_cart("clear my cart and add a dosa") and clears_the_cart("start over")
+    assert clears_the_cart("clear my cart and add a dosa")
+    assert not clears_the_cart("start over") and not clears_the_cart("start over with a dosa")
     assert not clears_the_cart("the first one") and not clears_the_cart("is my cart empty?")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        *(
+            "start over",
+            "Start over.",
+            "START OVER!",
+            "ok, start over please",
+            "can we start over?",
+        ),
+        *("let's start over", "I want to start over", "start all over again", "Genie, start over"),
+        *("new chat", "New chat please", "start a new chat", "open a new chat"),
+        *("phir se shuru karo", "Phir se shuru karo!", "fir se shuru kro", "phirse shuru kar do"),
+        *("chalo phir se shuru karte hain", "phir se shuru karein", "dobara shuru karo"),
+        *("nayi chat", "nayi chat shuru karo", "फिर से शुरू करो", "फिर से शुरु करो।"),
+        *("स्टार्ट ओवर", "न्यू चैट", "नई चैट शुरू करो"),
+        *("new chat shuru karo", "start over karo", "new chat kar do", "phir se shuru"),
+    ],
+)
+def test_words_that_start_over(text):
+    assert starts_over(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # Something else is in the message, so it must be read: an allergy, a dish, a question
+        *("start over, no peanuts", "start over with a dosa", "phir se shuru karo, peanut nahi"),
+        *("start a new order", "don't start over", "phir se shuru mat karo", "new chaat"),
+        *("chat", "over", "start", "please", "", "?", "nayi chaat", "phir se dikhao", "phir se"),
+        *("what does start over do?", "is there a new chat button?", "same again", "clear my cart"),
+        *("start over under 300", "when does the kitchen start?", "shuru karo", "order again"),
+    ],
+)
+def test_words_that_do_not_start_over(text):
+    assert not starts_over(text)

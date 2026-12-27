@@ -84,12 +84,15 @@ def open_chat(db: Session, user_id: UUID) -> Conversation:
     return newest_conversation(db, user_id) or new_chat(db, user_id)
 
 
-def new_chat(db: Session, user_id: UUID) -> Conversation:
-    """An empty chat. The dishes in the cart, the food rules and the orders stay."""
+def new_chat(db: Session, user_id: UUID, language: Language | None = None) -> Conversation:
+    """An empty chat: "Start over". The dishes in the cart, the food rules and the orders stay, and
+    so does the language, if the person didn't just use another one."""
     require_profile(db, user_id)
-    if newest_conversation(db, user_id):  # else what is on the cart came from another app
+    state = ChatState()
+    if before := newest_conversation(db, user_id):  # else the cart is from another app
         end_chat(db, user_id)
-    conversation = Conversation(user_id=user_id, state=ChatState().model_dump())
+        state.language = language or read_state(before).language
+    conversation = Conversation(user_id=user_id, state=state.model_dump())
     db.add(conversation)
     db.flush()
     return conversation

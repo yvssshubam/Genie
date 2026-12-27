@@ -2,7 +2,7 @@
 
 The allergy counts at once, whatever they answer. The question is only about later:
 - "Save to my food rules": it goes into the profile.
-- "Only this chat": it ends when they start a new chat. But if they gave it to Claude or Cursor
+- "Only this chat": it ends when they start over. But if they gave it to Claude or Cursor
   too, it stays until they remove it on the cart page.
 - No answer: the same, and the page keeps the two buttons until a tap. Genie says the question once.
 

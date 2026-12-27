@@ -38,7 +38,7 @@ export function addUpdates(known, orders) {
   }
 }
 
-// For a new chat. The orders stay known, so only what happens from now on gives a line.
+// For "Start over". The orders stay known, so only what happens from now on gives a line.
 export const withoutLines = (known) => ({ ...known, lines: [] })
 
 // The lines for the talk box: the newest one of each order, unless it was closed.

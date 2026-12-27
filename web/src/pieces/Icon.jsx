@@ -20,6 +20,7 @@ const LINES = {
   close: 'M6 6l12 12 M18 6L6 18',
   minus: 'M6 12h12',
   plus: 'M6 12h12 M12 6v12',
+  again: 'M4.5 12a7.5 7.5 0 1 0 2.4-5.5 M4.5 4v4h4',
   offline: 'M3 3l18 18 M8.5 15.5a5 5 0 0 1 6-.7 M5 12a10 10 0 0 1 4-2.5 M19 12a10 10 0 0 0-5.5-2.8 M2 8.5a15 15 0 0 1 4.5-2.7 M22 8.5A15 15 0 0 0 10.5 5 M12 19h.01',
   // the five steps of an order
   placed: 'M5.5 8h13l1 12.5h-15z M8.7 10.5V7a3.3 3.3 0 0 1 6.6 0v3.5',

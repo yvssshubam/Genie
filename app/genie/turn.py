@@ -79,6 +79,7 @@ from app.policy.chat_words import (
     read_budget,
     read_quantity,
     says_not_okay,
+    starts_over,
     wants_only_one,
 )
 from app.policy.emergency import EMERGENCY
@@ -104,6 +105,7 @@ from app.services.chat import (
     current_budget,
     first_question,
     is_a_yes,
+    new_chat,
     open_question,
     order_question,
     picked_question,
@@ -202,6 +204,8 @@ class Turn:
 
 
 def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "typed") -> Turn:
+    if starts_over(text):
+        return start_over(user_id, conversation_id, text)
     whole, scope = text, read_scope(text)
     text = scope.food_part or text
     words = answer_without_ai(whole, scope)
@@ -349,6 +353,15 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         turn.note = write_note(turn, turn.cart, latest_order(db, user_id))
         turn.token = create_token(db, user_id, "genie")
     return turn
+
+
+def start_over(user_id: UUID, conversation_id: UUID, text: str) -> Turn:
+    """The same as the button. The page finds an empty chat after it, opens the first menu page and
+    says the words, so nothing is saved here as an answer."""
+    with transaction() as db:
+        require_chat(db, user_id, conversation_id)
+        new_chat(db, user_id, language=read_language(text))
+    return Turn(user_id, conversation_id, text, ChatState(), answered=True)
 
 
 def read_which_allergy(choice: Choice | None, text: str) -> list[str] | None:

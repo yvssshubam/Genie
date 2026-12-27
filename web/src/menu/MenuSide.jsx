@@ -53,7 +53,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const [closed, setClosed] = useState(null) // the message whose question or long text was closed
   const [asking, setAsking] = useState(null) // our own question: { line, question, choices }
   const [isLogOpen, setIsLogOpen] = useState(false)
-  const [afterNewChat, setAfterNewChat] = useState(null) // what the first page says after "New chat"
+  const [startedOver, setStartedOver] = useState(null) // what the first page says after "Start over"
   const [isEmptied, setIsEmptied] = useState(false) // the first page says that the cart is empty now
   const [lastOrder, setLastOrder] = useState(null) // the order on the status page
   const [closedNews, setClosedNews] = useState([]) // ids of the status lines that were closed
@@ -119,6 +119,9 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
 
   // After each answer: the page that belongs to it. A reload shows the same one.
   async function showAnswer(newChat) {
+    // An empty chat after a message: the person wrote or said "start over".
+    const isNew = newChat.conversation_id !== chat.conversation_id && newChat.messages.length === 0
+    if (isNew) return showFresh(newChat)
     const { loadOrders } = orders
     const now = window.location.pathname
     const next = await afterAnswer({ chat: newChat, path: now, shown: checkout.order, loadCart, loadOrders })
@@ -143,35 +146,36 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       if (isCart) checkout.set(newOrder)
       else loadAgain()
       showChat(newChat, newOrder)
-      setAfterNewChat(null)
+      setStartedOver(null)
       setClosed(null)
       setAnswerPath(path)
     })
 
   // The dishes in the cart stay. The server ends the rest, and an order that waited for a yes.
-  const startNewChat = () =>
-    twiggy.run(async () => {
-      const before = cart?.avoid_allergens ?? []
-      const newChat = await callServer('POST', '/api/chat/new')
-      const newCart = await loadCart()
-      const counts = [...newCart.avoid_allergens, ...(user.profile.allergens ?? [])]
-      const ended = before.filter((name) => !counts.includes(name))
-      const say = talkLines(newChat.language)
-      const line = [
-        say.newChat,
-        newCart.items.length > 0 && say.cartStays(newCart.items.length),
-        ended.length > 0 && say.showAgain(inWords(ended)),
-      ]
-      voice.cancel()
-      forgetHeard()
-      const show = () => {
-        twiggy.setPage(newChat)
-        orders.clearLines()
-        setAfterNewChat(line.filter(Boolean).join(' '))
-        setAnswerPath(null)
-      }
-      move('/', show, { direction: 'back', looksTheSame: path === '/' && !isTurned })
-    })
+  const startOver = () => twiggy.run(async () => showFresh(await callServer('POST', '/api/chat/new')))
+
+  // After "Start over", tapped, typed or said: the first menu page, and Genie asks again.
+  async function showFresh(newChat) {
+    const before = cart?.avoid_allergens ?? []
+    const newCart = await keepTrying(loadCart, { times: 3 })
+    const counts = [...newCart.avoid_allergens, ...(user.profile.allergens ?? [])]
+    const ended = before.filter((name) => !counts.includes(name))
+    const say = talkLines(newChat.language)
+    const line = [
+      say.startOver,
+      newCart.items.length > 0 && say.cartStays,
+      ended.length > 0 && say.showAgain(inWords(ended)),
+    ]
+    voice.cancel()
+    forgetHeard()
+    const show = () => {
+      twiggy.setPage(newChat)
+      orders.clearLines()
+      setStartedOver(line.filter(Boolean).join(' '))
+      setAnswerPath(null)
+    }
+    move('/', show, { direction: 'back', looksTheSame: path === '/' && !isTurned })
+  }
 
   // "peanut and tree nuts"
   const inWords = (names) =>
@@ -310,7 +314,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         const body = { conversation_id: chat.conversation_id, dish_id: dish.id, replace_cart: replaceCart }
         await callServer('POST', '/api/chat/add', body)
         setAsking(null)
-        setAfterNewChat(null)
+        setStartedOver(null)
         await loadCart()
         if (isCart) checkout.set(await checkout.read(chat))
       } catch (error) {
@@ -460,6 +464,12 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const cartButton = cart?.item_count > 0 && !isCart ? { count: cart.item_count, total: cart.total } : null
   const talk = talkNow()
 
+  // "Start over" is only where Genie has a list (with its wishes) or an answer. Never on the first
+  // menu page, "Your order" or the order status.
+  const saysSomething = Boolean(answer.line || answer.question || answer.steps.length > 0)
+  const hasAnswer = showsAnswer && closed !== lastId && saysSomething
+  const canStartOver = path !== '/' && !isCart && !isStatus && (dishesAreOpen || hasAnswer)
+
   function talkNow() {
     const wishes = isWide ? WISHES : SHORT_WISHES
     const noAi = chat.ai_state === 'ready' ? null : chat.ai_state
@@ -516,8 +526,8 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (twiggy.problem) return { ...page, line: withEmptied(twiggy.problem.message), hasNews: true }
     if (isCart && checkout.news) return { ...page, line: checkout.news, hasNews: true }
 
-    if (afterNewChat && path === '/' && chat.messages.length === 0) {
-      return { ...page, line: afterNewChat, hasNews: true }
+    if (startedOver && path === '/' && chat.messages.length === 0) {
+      return { ...page, line: startedOver, hasNews: true }
     }
     if (emptied && !showsAnswer) return { ...page, line: withEmptied(page.line), hasNews: true }
     if (!showsAnswer || closed === lastId) return page
@@ -674,7 +684,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
           onSave: () => answerAllergy('save'),
           onOnlyHere: () => answerAllergy('this_chat'),
         }}
-        onNewChat={chat.messages.length > 0 ? startNewChat : undefined}
+        onStartOver={canStartOver ? startOver : undefined}
         orderNews={news.length > 0 ? { lines: news, onClose: closeNews } : undefined}
         isBusy={!isFree}
       />

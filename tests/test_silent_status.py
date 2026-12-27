@@ -22,7 +22,8 @@ needs_packages = pytest.mark.skipif(
     not (WEB / "node_modules" / "vite").exists(), reason="run npm ci in web first"
 )
 
-# `said` has every sentence of the browser's voice, `asked` every call to our server.
+# Opens the real page. `said` has every sentence of the browser's voice, `asked` every call to our
+# server. tests/test_start_over_page.py uses it too.
 PAGE = """
 import { createServer } from 'vite'
 let text = ''
@@ -94,10 +95,10 @@ let before
 const props = () => ({
   path: location.pathname, table: { current: nothing },
   start: { first: given.first, chat: before }, user: given.user, choices: given.choices,
-  cart: given.cart, loadCart: async () => given.cart, loadUser: async () => {},
+  cart: given.cart, loadCart: async () => given.cartAfter ?? given.cart, loadUser: async () => {},
   orders: {
     live: known.orders, all: known.orders, lines: known.lines, now: Date.now(),
-    loadOrders: async () => {},
+    loadOrders: async () => {}, clearLines() {},
   },
 })
 let talkBox
@@ -112,8 +113,9 @@ const voice = () => ({
   said: said.splice(0),
   gnani: asked.splice(0).filter((path) => path.startsWith('/api/voice')).length,
 })
-
 const seen = []
+"""
+STATUS_LINES = """
 for (const { path, language, orders } of given.pages) {
   location.pathname = path
   before = chat = { ...given.before, language }
@@ -136,15 +138,17 @@ for (const { path, language, orders } of given.pages) {
   seen.push({ opened, steps, answer })
   close()
 }
+"""
+END = """
 await vite.close()
 console.log(JSON.stringify(seen))
 process.exit(0)
 """
 
 
-def run_pages(given: dict) -> list[dict]:
+def run_pages(given: dict, code: str = STATUS_LINES) -> list[dict]:
     done = subprocess.run(
-        ["node", "--input-type=module", "--eval", PAGE],
+        ["node", "--input-type=module", "--eval", PAGE + code + END],
         input=json.dumps(given),
         capture_output=True,
         cwd=WEB,
