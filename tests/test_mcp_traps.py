@@ -69,6 +69,8 @@ def make_expired(preview) -> None:
         ({"diet": "veg"}, "D0159", "DIET_MISMATCH"),
         ({"diet": "jain"}, DOSA, "NOT_JAIN"),
         ({"allergens": ["egg"], "city": "Pune"}, "D0114", "ALLERGEN_LISTED"),
+        ({"diet": "eggetarian", "allergens": ["egg"]}, "D0464", "ALLERGEN_LISTED"),  # egg rice
+        ({"diet": "eggetarian"}, "D0002", "DIET_MISMATCH"),  # chicken
         ({"diet": "veg", "allergens": ["penuts"]}, "D0010", "ALLERGEN_LISTED"),  # a typo
     ],
 )
@@ -84,6 +86,7 @@ def test_a_dish_that_is_not_safe_is_blocked(server, profile, dish_id, reason):
     ("profile", "dish_id", "note"),
     [
         ({"diet": "eggetarian"}, "D0159", None),
+        ({"diet": "eggetarian", "allergens": ["egg"]}, "D0007", "No listed egg."),  # plain veg
         ({"allergens": ["peanut"]}, DOSA, "No listed peanut."),
     ],
 )
