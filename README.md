@@ -416,7 +416,7 @@ The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets onl
 | Preview, budget question, exactly one order | Working | on the live site, and 50 requests at once |
 | Live order status | Working | in Chrome, also with a lost connection |
 | MCP server, test token, personal keys | Working | with MCP Inspector, Claude Code and the Claude app |
-| Microphone and reading aloud | Partial | on the live site with a real microphone. The browser's own voice reads the answers there for now |
+| Microphone and reading aloud | Working | on the live site with a real microphone. Gnani listens and reads the answers aloud, and the browser is the backup |
 | Limits, staying on food, admin page | Working | with real AI models, on a local computer |
 | Sign in with Twiggy (OAuth) | Not built | ChatGPT and Gemini on the web need it |
 
