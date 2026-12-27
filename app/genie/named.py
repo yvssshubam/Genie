@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from sqlalchemy.orm import Session
 
 from app.genie.find import LIMITS, Find
+from app.genie.list_pick import note_numbers, on_screen
 from app.genie.turn import Turn
 from app.genie.versions import let_them_choose, versions_left
 from app.genie.waiter import heading, list_again, run_choice
@@ -21,7 +22,6 @@ from app.policy.chat_words import (
 )
 from app.policy.dish_names import (
     MenuNames,
-    Shown,
     dishes_meant,
     is_inside,
     is_named,
@@ -30,11 +30,12 @@ from app.policy.dish_names import (
     other_place,
     read,
     whole_names_in,
+    words_of,
 )
 from app.policy.hinglish_rules import minutes_said
-from app.policy.how_many import Count, counts_for, counts_in, still_counting
+from app.policy.how_many import Count, counts_for
 from app.policy.safety import base_name
-from app.services.chat_state import Choice, ShownDish, Swap
+from app.services.chat_state import Choice, Swap
 from app.services.profiles import require_profile
 from app.services.search import (
     dessert_names,
@@ -93,18 +94,6 @@ def numbers_said(db: Session, turn: Turn, dish_id: str | None) -> list[Count]:
     return counts_for(turn.counts, found[0]) if found else []
 
 
-def note_numbers(db: Session, turn: Turn) -> None:
-    """Once for each message: its own numbers, and the earlier ones that still count."""
-    if turn.counts is not None:
-        return
-    menu, earlier = menu_names(db), turn.memory.counts
-    new = counts_in(turn.text, menu)
-    kept = still_counting(earlier, turn.text, new, menu, on_screen(turn))
-    if len(kept) < len(earlier):
-        turn.quantity = turn.memory.pending_quantity = None  # it was that number
-    turn.counts = turn.memory.counts = [*kept, *new]
-
-
 @dataclass
 class Refused:
     """Why the dish is not added. `find`: the dishes they choose from now."""
@@ -125,10 +114,13 @@ def why_not_add(db: Session, turn: Turn, arguments: dict) -> Refused | None:
 
     menu, shown = menu_names(db), on_screen(turn)
     meant = dishes_meant(turn.text, shown, menu)
-    if dish_id in meant.clear:
+    if dish_id in meant.clear or is_from_the_list(turn, dish_id):
         return None
     if len(meant.clear) == 1 and not meant.open and dish_id in turn.offered:
         [arguments["dish_id"]] = meant.clear
+        return None
+    if from_list := same_on_the_list(turn, found[0], menu):
+        arguments["dish_id"] = from_list
         return None
     for find in turn.finds:  # they see it already, with the question
         if find.for_choosing and find.answer and dish_id in picks_of(find):
@@ -154,6 +146,23 @@ def why_not_add(db: Session, turn: Turn, arguments: dict) -> Refused | None:
         if find := list_again(db, profile, turn.memory, turn.cart, ids):
             return Refused(UNCLEAR, find)
     return Refused(NOT_NAMED)
+
+
+def is_from_the_list(turn: Turn, dish_id: str) -> bool:
+    return turn.named is not None and not turn.named.is_open and dish_id in turn.named.ids
+
+
+def same_on_the_list(turn: Turn, name: str, menu: MenuNames) -> str | None:
+    """They named a dish of the list, also with a short name, and the AI took another one that has
+    the same words, from another restaurant."""
+    words = [one.words for one in read(turn.text, menu).mentions if one.words <= {*words_of(name)}]
+    same = [
+        dish.dish_id
+        for dish in turn.shown
+        if is_from_the_list(turn, dish.dish_id)
+        and any(one <= {*words_of(dish.name)} for one in words)
+    ]
+    return same[0] if len(same) == 1 else None
 
 
 def picks_of(find: Find) -> list[str]:
@@ -285,11 +294,3 @@ def is_about_the_cart(turn: Turn, arguments: dict) -> bool:
         or arguments.get("mode") == "set"
         or wants_one_more(turn.text)
     )
-
-
-def on_screen(turn: Turn) -> list[Shown]:
-    return [shown(dish) for dish in turn.shown]
-
-
-def shown(dish: ShownDish) -> Shown:
-    return Shown(dish.dish_id, dish.name, dish.restaurant_name, dish.price, dish.spice_level)

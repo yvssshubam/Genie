@@ -17,6 +17,10 @@ const HAS_TO_ASK =
 export const SAID_BY_THE_CHECKOUT =
   /Here is your order\.|Here is your order: .+?\.(?= The total is ₹)|Yeh raha aapka order: .+?\.(?= Total ₹)|Shall I order .+? for (exactly )?₹\d+\?|Your order is .+? for ₹\d+\.|Please type it in the box below\.|Yeh raha aapka order\.|Kya main .+? ₹\d+ mein order kar doon\?|Aapka order hai .+? ₹\d+ mein\.|Neeche wale box mein likhiye\.|Shall I place it for (exactly )?₹\d+\?|(Poore )?₹\d+ mein order kar doon\?/g
 
+// A dish picked from the list: "Masala Dosa from Chaat Hub 1, total ₹148. Shall I order it?"
+export const PICKED =
+  /^(?:.+ from .+, total ₹(\d+)\. Shall I order (?:it|them)\?|.+ se .+, total ₹(\d+)\. Order kar doon\?)$/m
+
 // Shorter words for when no AI can answer. The server's words speak of the old page.
 const NO_AI = [
   [/^Genie has used up/, 'used_up'],
@@ -53,6 +57,7 @@ export function pageFromChat(page) {
     noAi: null,
     orderId: null,
     preview: null,
+    orderLine: null, // the order in one sentence, for a dish picked from the list
     steps: last?.role === 'genie' ? last.steps : [], // what was done for this answer
   }
   if (!last || last.role === 'user') return { ...found, ...dishesOnTheTable(page) }
@@ -184,9 +189,10 @@ function splitQuestion(text) {
 
 // The page shows the order itself, so only what is new about it is said.
 function readPreview(message) {
-  const news = message.text.replace(SAID_BY_THE_CHECKOUT, '').replace(/\s+/g, ' ').trim()
+  const news = message.text.replace(PICKED, '').replace(SAID_BY_THE_CHECKOUT, '').replace(/\s+/g, ' ').trim()
   return {
     line: news || null,
+    orderLine: message.text.match(PICKED)?.[0] ?? null,
     preview: { id: message.preview_id, messageId: message.id, asksAgain: message.asks_again },
   }
 }

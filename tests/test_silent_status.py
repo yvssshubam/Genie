@@ -71,6 +71,7 @@ globalThis.fetch = async (path, options = {}) => {
   }
   if (path === '/api/chat') return json(chat)
   if (path === '/api/cart') return json(given.cart)
+  if (given.others?.[path]) return json(given.others[path])
   return json({ code: 'NOT_FOUND', message: path }, 404)
 }
 
@@ -130,7 +131,7 @@ for (const { path, language, orders } of given.pages) {
   if (given.stream) {
     talkBox.props.onSend('where is my order?', false)
     await settle(20)
-    answer = voice()
+    answer = { ...voice(), path: location.pathname, talk: JSON.stringify(talkBox.props) }
   }
   seen.push({ opened, steps, answer })
   close()
@@ -227,6 +228,39 @@ def test_genie_still_reads_the_answer_to_a_question_about_the_order(given, play,
         assert answer["said"] == ["a sound"] * 2  # the short silence of the tap, then Gnani
     else:
         assert "Your order from Chaat Hub 1 is placed." in answer["said"]
+
+
+@needs_packages
+def test_the_total_of_a_dish_from_the_list_is_in_the_talk_box(given, play):
+    """The page shows the order itself, but this sentence stays: they may have said a short name."""
+    chat, browser = given["chat"], given["chat"].browser
+    inputs = {"query": "mysore masala dosa", "restaurant_name": "Chaat Hub 1"}
+    play(FakeAI([("search_restaurants", inputs)]))
+    chat.say("mysore masala dosa at chaat hub 1?")
+    before = chat.page()
+    play(FakeAI())
+    stream = chat.say("masala dosa kar do")
+    after = chat.page()
+    words = after["messages"][-1]["text"]
+    assert words == "Chaat Hub 1 se Mysore Masala Dosa, total ₹343. Order kar doon?"
+    cart = browser.get("/api/cart").json()
+    paths = [
+        f"/api/previews/{after['messages'][-1]['preview_id']}",
+        f"/api/restaurants/{cart['restaurant']['restaurant_id']}/menu",
+    ]
+    order = with_status(given["order"], "PLACED", "english")
+    more = {
+        "pages": [{"path": "/chat", "language": "english", "orders": [order]}],
+        "before": before,
+        "after": after,
+        "stream": stream,
+        "cart": cart,
+        "others": {path: browser.get(path).json() for path in paths},
+        "gnani": False,
+    }
+    (seen,) = run_pages(given["page"] | more)
+    assert seen["answer"]["path"] == "/cart"
+    assert words in seen["answer"]["talk"]
 
 
 def test_only_an_answer_or_the_speaker_button_starts_the_voice():

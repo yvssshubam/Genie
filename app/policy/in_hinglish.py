@@ -62,6 +62,11 @@ SENTENCES = {
     "Only desserts match, and you said not sweet.": (
         "Sirf desserts milte hain, aur aapko meetha nahi chahiye."
     ),
+    "Here they are again:": "Yeh rahi phir se:",
+    "These can still be ordered:": "Inmein se yeh ab bhi mil sakti hain:",
+    "Only this one can still be ordered:": "Inmein se ab sirf yeh mil sakti hai:",
+    "None of those dishes can be ordered any more.": "Unmein se ab koi dish nahi mil sakti.",
+    "I haven't shown you any dishes yet.": "Maine abhi tak koi dish nahi dikhayi.",
     # Past orders
     "Your usual is {name} from {place}, ₹{n}.": "Aapka usual hai {name}, {place} se, ₹{n}.",
     "Last time you had {name} from {place}.": "Pichli baar aapne {name}, {place} se mangaya tha.",
@@ -344,6 +349,9 @@ SENTENCES = {
     ),
     "Here is your order.": "Yeh raha aapka order.",
     "Here is your order: {names} from {place}.": "Yeh raha aapka order: {place} se {names}.",
+    "{names} from {place}, total ₹{n}.": "{place} se {names}, total ₹{n}.",
+    "Shall I order it?": "Order kar doon?",
+    "Shall I order them?": "Order kar doon?",
     "Shall I order {names} from {place} for ₹{n}?": (
         "Kya main {place} se {names} ₹{n} mein order kar doon?"
     ),
@@ -487,6 +495,7 @@ SENTENCES = {
     "Checked your order: ₹{n}": "Order check kiya: ₹{n}",
     "Your order is {status}": "Aapka order {status}",
     "Cancelled your order": "Order cancel kar diya",
+    "Looked at the dishes on your list": "Aapki list ki dishes dekhi",
     "Looked at what I can offer you": "Dekha ki aapko kya de sakte hain",
     "Not ready to order yet": "Abhi order ke liye ready nahi",
     "Not added yet: you choose the dish": "Abhi nahi daala: dish aap chuniye",

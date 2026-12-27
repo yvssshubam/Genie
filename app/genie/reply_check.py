@@ -4,6 +4,7 @@ The rules are in app/policy/reply_rules.py. The words of our own code don't come
 """
 
 from app.genie.cart_truth import MARK
+from app.genie.earlier_list import LIST_MARK, WHAT_THEN
 from app.genie.turn import Turn
 from app.policy.in_hinglish import say_in
 from app.policy.reply_rules import (
@@ -11,11 +12,10 @@ from app.policy.reply_rules import (
     checked_sentence,
     prices_in,
     says_empty_cart,
+    speaks_of_the_list,
     split_sentences,
 )
 from app.policy.scope import ONLY_FOOD
-
-WHAT_THEN = "What would you like?"
 
 
 def add_words(turn: Turn, words: str) -> str:
@@ -58,6 +58,12 @@ def show_checked(turn: Turn, sentences: list[str]) -> str:
             if checked in "".join(turn.reply) + shown:
                 continue  # once is enough
             checked += " "
+        elif speaks_of_the_list(sentence):  # earlier_list.py says if that is true, at the end
+            turn.about_the_list.append(sentence)
+            turn.reply[-1] += shown + LIST_MARK
+            shown_before += shown
+            shown = ""
+            continue
         shown += checked
     turn.reply[-1] += shown
     return shown_before + shown

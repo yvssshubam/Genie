@@ -32,6 +32,12 @@ def dish_at(place: str, name: str) -> str:
         return db.scalars(found.order_by(Dish.id)).first()
 
 
+def picked_for(dish_id: str) -> str:
+    """The words after they named it from the list."""
+    name, place, price = details(dish_id)
+    return f"{name} from {place}, total ₹{price}. Shall I order it?"
+
+
 def question_for(dish_id: str, quantity: int = 1) -> str:
     name, place, price = details(dish_id)
     return f"Shall I order {quantity} {name} from {place} for ₹{price * quantity}?"
@@ -124,25 +130,40 @@ def two_dosas(server, play):
     return chat, shown(chat)
 
 
-@pytest.mark.parametrize("text", ["add dosa", "add that", "the dosa please", "yes"])
-def test_several_fit_so_we_ask(two_dosas, play, text):
+# Our code reads the first two. The others have more words, or no name, so the AI reads them.
+ADD_DOSA = [
+    ("add dosa", False),
+    ("the dosa please", False),
+    ("add dosa yaar, bahut bhookh lagi hai", True),
+    ("add that", True),
+    ("yes", True),
+]
+
+
+@pytest.mark.parametrize(("text", "needs_ai"), ADD_DOSA)
+def test_several_fit_so_we_ask(two_dosas, play, text, needs_ai):
     chat, on_screen = two_dosas
     assert len(on_screen) > 1
-    ask(chat, play, text, [add(on_screen[0])])
+    ask(chat, play, text, *([[add(on_screen[0])]] if needs_ai else []))
     assert cart(chat) == {} and chat.last()["preview_id"] is None
-    assert text_of(chat).startswith(WHICH) and set(shown(chat)) == set(on_screen)
-    assert text_of(chat).endswith("Which one would you like?")
+    assert set(shown(chat)) == set(on_screen)
+    if "yaar" not in text:  # that one is answered in Hinglish
+        assert text_of(chat).startswith(WHICH)
+        assert text_of(chat).endswith("Which one would you like?")
 
 
-@pytest.mark.parametrize("text", ["add dosa", "add that", "the dosa please", "yes"])
-def test_only_one_fits_so_it_is_added(server, one_version, play, text):
+@pytest.mark.parametrize(("text", "needs_ai"), ADD_DOSA)
+def test_only_one_fits_so_it_is_added(server, one_version, play, text, needs_ai):
     chat = open_chat(server)
     name, place, price = details(DOSA)
     call = look(query=name, restaurant_name=place, max_price=price)
     ask(chat, play, f"do you have {name} at {place}?", call)
     assert shown(chat) == [DOSA]
-    ask(chat, play, text, [add(DOSA)])
-    assert cart(chat) == {DOSA: 1} and text_of(chat).endswith(question_for(DOSA))
+    ask(chat, play, text, *([[add(DOSA)]] if needs_ai else []))
+    assert cart(chat) == {DOSA: 1}
+    if "yaar" not in text:
+        words = question_for(DOSA) if needs_ai else picked_for(DOSA)
+        assert text_of(chat).endswith(words)
 
 
 def test_only_the_dishes_that_fit_are_asked_about(visitor, play):
@@ -152,7 +173,7 @@ def test_only_the_dishes_that_fit_are_asked_about(visitor, play):
     names = {one: details(one)[0] for one in shown(visitor)}
     dosas = {one for one, name in names.items() if "Dosa" in name}
     assert len(dosas) > 1 and len(dosas) < len(names)
-    ask(visitor, play, "add dosa", [add(sorted(dosas)[0])])
+    ask(visitor, play, "add dosa")
     assert set(shown(visitor)) == dosas and cart(visitor) == {}
 
 
@@ -171,7 +192,7 @@ def test_the_second_one_when_the_ai_takes_the_first(two_dosas, play):
 
 def test_the_number_is_kept_while_we_ask(two_dosas, play):
     chat, on_screen = two_dosas
-    ask(chat, play, "add two dosas", [add(on_screen[0], quantity=2)])
+    ask(chat, play, "add two dosas")
     assert cart(chat) == {}
     ask(chat, play, "the first one", [add(shown(chat)[0])])
     assert cart(chat) == {on_screen[0]: 2}
@@ -185,7 +206,7 @@ def test_you_choose_is_still_our_first_pick(two_dosas, play):
 
 def test_the_question_in_hinglish(two_dosas, play):
     chat, on_screen = two_dosas
-    ask(chat, play, "mujhe dosa chahiye, add kar do", [add(on_screen[0])])
+    ask(chat, play, "mujhe dosa chahiye, add kar do")
     assert cart(chat) == {} and text_of(chat).endswith("Kaunsi chahiye?")
     assert text_of(chat).startswith("Mujhe pakka nahi pata ki aap kaunsi chahte hain:")
 
@@ -194,8 +215,8 @@ def test_one_dosa_in_hinglish(server, one_version, play):
     chat = open_chat(server)
     name, place, price = details(DOSA)
     ask(chat, play, f"{name}?", look(query=name, restaurant_name=place, max_price=price))
-    ask(chat, play, "dosa add kar do", [add(DOSA)])
-    assert cart(chat) == {DOSA: 1} and "order kar doon?" in text_of(chat)
+    ask(chat, play, "dosa add kar do")
+    assert cart(chat) == {DOSA: 1} and text_of(chat).endswith("Order kar doon?")
 
 
 # What is in the cart already

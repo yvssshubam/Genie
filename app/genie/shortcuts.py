@@ -59,7 +59,7 @@ def change_of_the_list(memory: ChatState, text: str, words: str) -> Choice | Non
     if not memory.results:
         return None
     new, than = ({"prefer": "quick"}, []) if words == "faster" else ({}, compares(words))
-    if memory.swap:
+    if memory.swap and not memory.swap.anywhere:
         return Choice(label=text, how="swap", swap=changed_swap(memory, new, than))
     prices = sorted(dish.price for dish in memory.results)
     spice = max(dish.spice_level for dish in memory.results)

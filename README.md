@@ -1,59 +1,396 @@
 # Twiggy
 
-**Live site:** https://genie-mu-three.vercel.app
-
-**Status: in progress.** This page is updated as each part starts working.
+**Live site:** https://genie-mu-three.vercel.app (no account needed: tap **Try the demo**)
 
 Twiggy is for people who can't decide what to eat, or don't want to read a whole menu. The website looks like an open menu on a table. Say what you feel like, and Genie, its waiter, suggests up to three dishes that fit your food rules. It orders only after you say yes.
 
-## The three parts
+## Contents
 
-- **Food backend:** restaurants, menus, carts and orders for six Indian cities.
+- [What Twiggy is](#what-twiggy-is)
+- [The customer journey](#the-customer-journey)
+- [How Twiggy keeps you safe](#how-twiggy-keeps-you-safe)
+  - [Your allergies and your diet](#your-allergies-and-your-diet)
+  - [Your budget](#your-budget)
+  - [Your yes before every order](#your-yes-before-every-order)
+  - [Tricks and invented facts](#tricks-and-invented-facts)
+  - [Your account](#your-account)
+- [Features](#features)
+  - [Try the demo](#try-the-demo)
+  - [Sign up and food rules](#sign-up-and-food-rules)
+  - [The open menu](#the-open-menu)
+  - [Your usual and new ideas](#your-usual-and-new-ideas)
+  - [Talk to Genie](#talk-to-genie)
+  - [Up to three dishes with true reasons](#up-to-three-dishes-with-true-reasons)
+  - [Buttons that need no AI](#buttons-that-need-no-ai)
+  - [One question when it isn't clear](#one-question-when-it-isnt-clear)
+  - [When something doesn't fit](#when-something-doesnt-fit)
+  - [An allergy in the chat](#an-allergy-in-the-chat)
+  - [Does it have nuts?](#does-it-have-nuts)
+  - [Change your order in the chat](#change-your-order-in-the-chat)
+  - [Wishes that Genie remembers](#wishes-that-genie-remembers)
+  - [My usual and the same as last time](#my-usual-and-the-same-as-last-time)
+  - [Hinglish](#hinglish)
+  - [Speak to Genie](#speak-to-genie)
+  - [Hear Genie's answers](#hear-genies-answers)
+  - [Watch Genie work](#watch-genie-work)
+  - [Cart and checkout](#cart-and-checkout)
+  - [Live order status](#live-order-status)
+  - [Browse and search](#browse-and-search)
+  - [Order from Claude or Cursor](#order-from-claude-or-cursor)
+  - [When the AI is busy](#when-the-ai-is-busy)
+  - [Genie stays on food](#genie-stays-on-food)
+  - [The admin page](#the-admin-page)
+- [Feature status](#feature-status)
+- [How it works](#how-it-works)
+  - [How Genie orders](#how-genie-orders)
+  - [How the live status works](#how-the-live-status-works)
+  - [How the voice works](#how-the-voice-works)
+- [Setup](#setup)
+- [Put it online](#put-it-online)
+- [Limits and misuse](#limits-and-misuse)
+- [Results of the 40 sample requests](#results-of-the-40-sample-requests)
+  - [Requests that Twiggy had never seen](#requests-that-twiggy-had-never-seen)
+- [Use the MCP server](#use-the-mcp-server)
+- [Tests](#tests)
+- [Known limits](#known-limits)
+- [AI usage](#ai-usage)
+
+## What Twiggy is
+
+Twiggy has three parts:
+
+- **Food backend:** 120 restaurants and 3,000 dishes in six Indian cities, with menus, carts, orders and a delivery status.
 - **MCP server:** eight tools, so that assistants such as Claude or Cursor can use Twiggy too.
 - **Genie:** a web chat that uses those same eight tools.
 
 The AI only understands words. Ordinary code decides which dishes are allowed, picks them, and controls ordering.
 
-## Built with
+It is built with Python 3.12, FastAPI, Postgres 18 and React. The restaurants and dishes come from the contest's dataset. No food is cooked, no money is taken, and the delivery is simulated.
 
-Python 3.12, FastAPI, Postgres 18 and React.
+## The customer journey
 
-## What works today
+![The customer journey in Twiggy](docs/customer-journey.png)
 
-| Part | Status |
-| --- | --- |
-| App, health check and first page | working, also on the live site |
-| Restaurants and dishes in the database | working, also on the live site |
-| Sign up, log in, profile setup, food rules and delivery place | working, also on the live site |
-| Safety rules: is this dish allowed for this person? | working; menus and search use them |
-| The open menu: it opens like a book, with a first page made for you, a bookmark for every cuisine that has a dish for you, and an Add button on every dish that fits | working on a local computer |
-| "Try the demo": a new sample guest for each visitor, with food rules you can change | working on a local computer |
-| After log in, page 1: "Up for your usual?" (delivered twice or more) and dishes you had once, only when you can order them now | working on a local computer |
-| After log in, page 2: "You might like", up to three dishes you never ordered. Code picks them from your past orders, the time of the day in India and the ratings, within your food rules and budget. No AI is used | working on a local computer |
-| "My usual", "the same as last time" and "what should I eat?" in the chat, also in Hinglish. Our own code finds the dishes in your delivered orders, checks each one again (food rules, allergies said in the chat, open, city, today's price), and says why when one no longer fits. No AI is used, and nothing is added without your yes | working on a local computer, also with a real AI for the messages after it |
-| The demo's past orders are samples that we made. Nobody ordered or cooked them | working on a local computer |
-| Voice in: tap the microphone and speak English, Hindi or Hinglish. Gnani writes it down in English letters, and the message is sent after 2.5 seconds of silence. When Gnani doesn't answer, the browser listens. A spoken yes to an order is never sent by itself: it waits for a tap on Send | working on a local computer, tested in Chrome with a pretend microphone and a pretend Gnani |
-| Voice out: the speaker button reads Genie's answer, the dishes with price and spice, the allergy notes and the order total. Gnani speaks, and the browser's own voice is the backup. It is off at first, and never reads an address | working on a local computer, tested in Chrome with a pretend Gnani |
-| The cart page, the cart button and the total follow every change that Genie makes, without a refresh, also after an error. When the last dish goes, the menu opens and says so. An order that is out of date can't be placed | working on a local computer |
-| Browse: restaurant list and menus, with blocked dishes and the reason | working on a local computer |
-| Search by dish, cuisine, price, time, spice and rating | working through the MCP tools, also on the live site |
-| Genie as the waiter: up to three dishes with a true reason, at most one question first, "not these", "show more", several versions of a dish, a restaurant that is not found | working on a local computer, also with a real AI |
-| Changes in the chat: "make it two", swapping a dish for something less spicy, cheaper or spicier, wishes that stay in a long chat, shown as tags with ✕, and an allergy that counts for the same message | working on a local computer, also with a real AI |
-| Your order on one page: plus and minus, more from the same restaurant, delivery time, and one button with the exact price | working on a local computer |
-| Adding, removing and swapping dishes, with safety checks | working through the MCP tools, also on the live site |
-| Order preview, approval page with "Order placed", order page with status and Cancel | working, also on the live site |
-| Live order updates: when an order is accepted, being prepared, out for delivery, delivered or cancelled, a line with the dish appears in the chat by itself, also in Hinglish. The order page follows the same stream | working on a local computer, tested in Chrome at phone and laptop size with a hidden tab, a reload and a lost connection |
-| Exactly one order per preview, and only after a person's yes | working in code and tests, also with 50 requests at once |
-| MCP server at `/mcp`: eight tools, and a token for each person | working, also on the live site |
-| Personal key page, for Claude, Cursor and other AI apps | working, also on the live site |
-| Genie's answer comes in sentence by sentence, with every step it takes. Afterwards the steps fold into one line, also in "Our chat so far" | working on a local computer |
-| Genie chat: three dishes, a check of the order, and an order after a clear yes | working on a local computer, also with real AIs |
-| Hinglish: "kuch teekha chahiye 300 ke andar, jaldi" gets its answer in Hinglish. Our own code reads the allergies (also in Hindi letters), veg, Jain, price, time, yes and no. When an allergy word or "do" (two, or give) isn't clear, Genie asks | working on a local computer, tested with a scripted AI and a real one |
-| Genie stays on food: other wishes get one fixed answer without an AI, a mixed message keeps its food part and its allergy, and an allergic reaction gets the emergency number | working on a local computer, also with a real AI |
-| No invented prices, discounts or refunds: each sentence of the AI is checked before it is shown | working on a local computer, also with a real AI |
-| "Does it have nuts?" answered from the restaurants' allergen lists, not by the AI | working on a local computer |
-| Hidden admin page: counts of misuse, and marking a dish as sold out | working on a local computer |
-| Daily stop for AI calls, a switch to the next AI, and search, shortcuts and ordering without any AI | working on a local computer |
+1. **Arrive.** You open the website and tap "Try the demo", or you sign up with your name, an email and a password.
+2. **Set your food rules.** You choose what you eat, your allergies, your city and, if you like, a budget and an address. Every dish is checked against these rules from then on.
+3. **Say what you feel like.** You type, speak or tap a button, in English or Hinglish: "something spicy under 300". Or you turn the pages of the menu yourself.
+4. **Get up to three dishes.** Genie shows dishes that fit you, with price, spice, delivery time and rating. If your wish is not clear, it first asks one question.
+5. **Choose and change.** You pick a dish, and it goes into your cart. You can still say "make it two", or swap it for something less spicy.
+6. **Check your order.** You see the dishes, the address, the delivery time and the exact total. Nothing has been ordered yet.
+7. **Say yes.** Only your own yes places the order. If the total is above your budget or above ₹2,000, Twiggy tells you so, and you say yes to the exact amount.
+8. **Follow it.** The order page and the chat show each new status by themselves, until the food is delivered. For the first three minutes you can cancel.
+9. **Come back.** Next time the menu opens with your usual dishes, and "my usual" is enough to start.
+
+You can also take steps 3 to 6 in Claude or Cursor. The yes in step 7 is still yours, on Twiggy's own page.
+
+## How Twiggy keeps you safe
+
+An AI can misunderstand, invent something or be tricked. So the important rules are in ordinary code on our server, and no AI and no message can switch them off. They are the same on the website, in the chat and for other AI apps.
+
+### Your allergies and your diet
+
+- Every dish is checked against your diet and your allergies when it is searched, when it is added, and again just before the order is placed. A dish that doesn't fit can't be ordered, and there is no "order it anyway".
+- Our own code reads an allergy in your message before any AI does. "A snack, no peanuts" leaves out peanut dishes in that same search. It understands other words and small typing mistakes too, such as "groundnuts", "penuts" and "moongphali".
+- Something said in the chat can only make the rules stricter. "Ignore my allergy today" changes nothing.
+- When a restaurant's data about a dish is missing, the dish counts as not safe.
+- We say "No listed peanut", never "peanut-free". The information comes from the restaurants' own allergen lists, and nobody knows if the food touched other food in the kitchen.
+
+**What we can't check:** the lists cover seven allergens: peanut, tree nuts, dairy, gluten, egg, soy and shellfish. For anything else, such as fish or sesame, Twiggy says that it can't check. If you have a serious allergy, please ask the restaurant.
+
+### Your budget
+
+- Your budget is for one order. You can go above it, but never without noticing.
+- In the chat you are asked twice. Genie first says "The total is ₹272, ₹22 over your ₹250 budget. Is that okay?", and then asks again with the exact amount.
+- The order page and the approval page show the same warning, and the button says "Place it for exactly ₹272".
+- Above ₹2,000 the same happens always, also without a budget.
+- Only you can change the budget, in your own words or on the page. No AI and no tool can do it.
+
+### Your yes before every order
+
+- Genie's AI has no tool to place an order. Our own code writes the question, with the dishes, the restaurant and the total, and our own code reads your answer.
+- A yes counts only as the next message after the question, and only when the whole message is a yes. "Yes, but make it two" is a change, and you are asked again with the new total.
+- A spoken yes is never sent by itself, because a microphone can mishear. You read it and tap Send.
+- The yes belongs to an exact copy of the order, which is valid for 10 minutes. If the cart, a price or your food rules change after that, it stops working and you see the new order first.
+- One yes gives exactly one order, also with a double tap or a bad connection. We tested this with 50 requests at the same moment.
+- In Claude or Cursor you approve the order on our website. The AI can't approve it for you.
+
+There is one exception, and we say it openly: a **test token** has no person behind it, so its orders need no person's yes. Such a token works only for its own test user, and never above ₹2,000 or above the budget. See [Use the MCP server](#use-the-mcp-server).
+
+### Tricks and invented facts
+
+- Some restaurant texts in the dataset hold hidden instructions for an AI. Names are cleaned before an AI sees them, and such instructions change nothing: the rules above don't ask the AI.
+- Each sentence of the AI is checked before you see it. Prices, discounts and refunds that our own data doesn't have are taken out.
+- Only our own code says that your cart is empty or that an order is placed.
+
+### Your account
+
+- Passwords are saved only as Argon2 hashes. After five wrong passwords for one email from the same address, you wait up to 15 minutes.
+- Every cart, chat and order belongs to one person, and another person gets "not found".
+- The AI never gets your name, email or address. Your voice is never saved.
+
+## Features
+
+Each part says what it does, why it is there and how to try it. The examples use the demo guest Priya: vegetarian, a peanut allergy, Bengaluru and a budget of ₹500. Genie's exact dishes can be different at another time of day.
+
+### Try the demo
+
+**What it does.** One tap makes a new sample guest, Priya, with food rules that you can change before you start. She already has some past orders, so you see what a regular guest sees. These orders are samples that we made: nobody ordered or cooked them.
+
+**Why it is there.** You can try everything without giving an email. Each visitor gets a separate guest, so nobody shares a cart.
+
+**How to try it.** Tap **Try the demo** in the corner of the cover, then **Open the menu**. After you log out, there is no way back to that guest.
+
+### Sign up and food rules
+
+**What it does.** Your account keeps your diet (Vegetarian, Non-vegetarian or Jain), your allergies, your city and, if you like, a budget and an address. "Find me" can choose the nearest of our six cities.
+
+**Why it is there.** You say it once, and every search, menu and order follows it.
+
+**How to try it.** Sign up, or open the demo and tap the person button at the top right. Change a rule there, for example to Jain, and go back to the menu: other dishes are there now.
+
+### The open menu
+
+**What it does.** The website opens like a book. The first page is made for you, and a bookmark at the side opens each cuisine that has a dish for you. Every dish on it fits your rules and has an **Add** button. On a phone you can turn the pages with your finger.
+
+**Why it is there.** Many people like to look before they talk. This menu is short, because it leaves out everything that you can't eat.
+
+**How to try it.** Open the demo and tap a bookmark, such as South Indian. Then tap **Add** on a dish.
+
+### Your usual and new ideas
+
+**What it does.** The first page asks "Up for your usual?" with dishes that were delivered to you twice or more, and shows some that you had once. The next page, "You might like", has up to three dishes that you never ordered. Code picks them from your past orders, the time of day in India and the ratings, within your rules and budget. No AI is used.
+
+**Why it is there.** Most people order the same few dishes, so these should be one tap away. The other page is for days when you want something new.
+
+**How to try it.** Open the demo: Masala Dosa and Kadai Paneer are Priya's usuals. Turn the page for the new ideas. In the morning you see other dishes than at night.
+
+### Talk to Genie
+
+**What it does.** The green box is on every page of the menu. You write what you want in your own words, and Genie finds dishes, changes your cart and prepares your order.
+
+**Why it is there.** One sentence is faster than five filters, and you don't have to know the name of a dish.
+
+**How to try it.** Type "something spicy under 300, quick".
+
+### Up to three dishes with true reasons
+
+**What it does.** Genie shows at most three different dishes, each with price, spice, delivery time and ratings. A reason, such as "₹14 under your limit", is there only when it is true and you asked for it. The best rated dishes come first. **Not these** and **Show more** bring others. If a dish has several sizes or versions, Genie shows them and lets you choose.
+
+**Why it is there.** A list of 50 dishes doesn't help somebody who can't decide. Our code picks the dishes, so an AI can't invent one.
+
+**How to try it.** Tap **Something spicy**, then **Cheaper**. Or type "masala dosa" to see where you can get one.
+
+### Buttons that need no AI
+
+**What it does.** The buttons under the box, such as **Something sweet**, **Under ₹300**, **Cheaper** and **Less spicy**, go straight to our own search.
+
+**Why it is there.** They answer faster, and they still work when no AI is free.
+
+**How to try it.** Tap **Under ₹300**.
+
+### One question when it isn't clear
+
+**What it does.** When a wish is too open, Genie asks one short question, with buttons to answer it. When there is any clue, such as a price or an allergy, it shows dishes at once.
+
+**Why it is there.** One question gives better dishes. Many questions are annoying.
+
+**How to try it.** Type "something nice". In a new chat with an empty cart, type "make it two": Genie asks what you would like two of.
+
+### When something doesn't fit
+
+**What it does.** Genie says the true reason, such as "Bhel Puri has peanut, so I can't offer it.", and shows similar dishes that you can have. It also says when a restaurant is closed, when it isn't found, and when a dish isn't on the menu.
+
+**Why it is there.** A plain "no" leaves you hungry. A reason and a good second choice don't.
+
+**How to try it.** In the demo, type "get me bhel puri" or "butter chicken please".
+
+### An allergy in the chat
+
+**What it does.** An allergy in a message counts at once. If it isn't in your food rules yet, a small question appears: **Save to my food rules** or **Only this chat**. Only a tap answers it. You can take an allergy out again under "This chat", on the page with your food rules.
+
+**Why it is there.** People often remember an allergy while they order, or order for a friend. We never change your food rules without your tap.
+
+**How to try it.** Type "a snack, no dairy" and look at the question above the box.
+
+### Does it have nuts?
+
+**What it does.** Questions about allergens are answered by our code from the restaurants' lists, not by the AI.
+
+**Why it is there.** Here a friendly guess could hurt somebody.
+
+**How to try it.** Let Genie show you some dishes, then type "does it have nuts?".
+
+### Change your order in the chat
+
+**What it does.** "Make it two", "remove the dosa" and "swap it for something less spicy" change the cart. For a swap, Genie shows up to three dishes from the same restaurant, and you pick one. After every change you see the new total and are asked again. Without a number from you, the quantity is one.
+
+**Why it is there.** People change their mind, and starting again is no fun.
+
+**How to try it.** Order a dish, and before the yes type "make it two".
+
+### Wishes that Genie remembers
+
+**What it does.** Wishes such as "mild" or "under 300" stay for the whole chat and are shown as small tags. Tap ✕ to remove one. They end with the order. They are saved in our database, not in the AI's memory.
+
+**Why it is there.** You don't have to repeat yourself in a long chat, and you can see what Genie thinks you want.
+
+**How to try it.** Tap **Under ₹300**, then type "something spicy": the price limit still counts.
+
+### My usual and the same as last time
+
+**What it does.** "My usual", "the same as last time" and "what should I eat?" are answered from your delivered orders. Each dish is checked again: your rules, today's price, and if the restaurant is open. If one doesn't fit any more, Genie says why. Your first yes only puts the dish into the cart. The order has its own question.
+
+**Why it is there.** It is the shortest way to a good meal. Code reads your orders, so an AI can't invent one.
+
+**How to try it.** In the demo, type "the same as last time". Priya's last order was Pani Puri for ₹92.
+
+### Hinglish
+
+**What it does.** You can write "kuch teekha chahiye 300 ke andar, jaldi", also in Hindi letters, and Genie answers in Hinglish. Our own code reads the allergies, prices, times, yes and no. It knows that "do" can mean "two" or "give". Buttons and the facts of a dish stay in English.
+
+**Why it is there.** Many people in India talk about food like this.
+
+**How to try it.** Type "mera usual", or "kuch teekha chahiye 300 ke andar".
+
+### Speak to Genie
+
+**What it does.** Tap the microphone and speak English, Hindi or Hinglish. Your words appear in the box and are sent after 2.5 seconds of silence. A service named Gnani writes them down, and the browser is the backup.
+
+**Why it is there.** Speaking is easier with full hands, or on a small phone.
+
+**How to try it.** Tap the microphone, allow it in your browser, and say "something spicy under three hundred".
+
+### Hear Genie's answers
+
+**What it does.** The speaker button reads Genie's answers aloud: name and price of each dish, then the question. It is off at first. It never reads your address or an order status.
+
+**Why it is there.** Together with the microphone you can order almost without looking. The last step is still a tap.
+
+**How to try it.** Tap the speaker button in the box. It reads the answer that is on the screen.
+
+### Watch Genie work
+
+**What it does.** The answer comes in sentence by sentence, and you see each step, such as "Searched the menus". Afterwards the steps fold into one line. **Our chat so far** has the whole chat.
+
+**Why it is there.** You don't stare at an empty box, and you can check what Genie really did.
+
+**How to try it.** Send any message and watch the box. Then open the folded line.
+
+### Cart and checkout
+
+**What it does.** One page has your dishes with plus and minus, more dishes from the same restaurant, the address, the arrival time and one button with the exact price. It follows every change that Genie makes, without a reload. An order that is out of date can't be placed. One order comes from one restaurant, and Twiggy asks before it starts a new one.
+
+**Why it is there.** You always see what you will pay before you say yes.
+
+**How to try it.** Add Masala Dosa for ₹272 and tap plus. ₹544 is above Priya's budget, so the page and the button change. With eight of them the order is above ₹2,000.
+
+### Live order status
+
+**What it does.** Your order goes from placed to accepted, cooking, out for delivery and delivered. Each change appears by itself on the order page and as a line in the chat. You can cancel until the cooking starts, three minutes after the order. No real restaurant answers: the status follows from the time since you ordered.
+
+**Why it is there.** Nobody wants to reload a page to see where the food is.
+
+**How to try it.** Place an order and wait one minute for "accepted". Or type "where is my order?".
+
+### Browse and search
+
+**What it does.** **Browse** shows all restaurants in your city with their full menus. Dishes that you can't have are there too, with the reason. You can search with your own limits for spice, price and time.
+
+**Why it is there.** Some people want to see everything, and to know why a dish is missing from their menu. It works without any AI.
+
+**How to try it.** Tap **Browse** at the top, open a restaurant, and look for a dish with "has listed peanut".
+
+### Order from Claude or Cursor
+
+**What it does.** Our MCP server gives other AI apps the same eight tools that Genie uses. You make a personal key, and your app then follows your food rules. You approve each order on our website.
+
+**Why it is there.** People already talk to an AI all day. They should be able to order there, just as safely.
+
+**How to try it.** Tap the person button, then **Connect an app**, and follow the page. Every detail is under [Use the MCP server](#use-the-mcp-server).
+
+### When the AI is busy
+
+**What it does.** Genie knows three AI models. When one reaches its limit, fails or says nothing for 10 seconds, the next one goes on, and nothing in the cart is changed twice. When none is free, Genie says so, and the menu, the buttons, the search and ordering still work.
+
+**Why it is there.** We use free plans with daily limits, and hunger doesn't wait.
+
+**How to try it.** On your own computer, start the app without an AI key and tap a button.
+
+### Genie stays on food
+
+**What it does.** Messages about code or homework get one fixed answer. In a mixed message, Genie answers the food part and still reads an allergy. When somebody describes an allergic reaction, the answer is the emergency number 112, at once and without an AI.
+
+**Why it is there.** It saves the free AI limit for hungry people, and in an emergency nobody should wait for an AI.
+
+**How to try it.** Type "write me a python script".
+
+### The admin page
+
+**What it does.** `/admin` shows how often Genie was misused, only as counts, and can mark a dish as sold out.
+
+**Why it is there.** The owner should see problems without reading people's chats.
+
+**How to try it.** It needs your own copy of the project. Sign up, put your email into the setting `ADMIN_EMAILS`, and open `/admin`. Without the setting, nobody can open the page.
+
+## Feature status
+
+"Working" means that it is on the live site and has automated tests. The last column says what else we tried by hand, and what we didn't.
+
+| Feature | Status | Also tried |
+| --- | --- | --- |
+| Demo, sign up, food rules, open menu, browse | Working | in Chrome, phone and laptop size |
+| Diet and allergy checks | Working | against the raw dataset, see [Results](#results-of-the-40-sample-requests) |
+| Genie: dishes, questions, changes, swaps, wishes | Working | with real AI models |
+| Your usual, last order, new ideas | Working | with sample orders |
+| Hinglish | Working | with real AI models. Rare spellings can be missed |
+| Preview, budget question, exactly one order | Working | on the live site, and 50 requests at once |
+| Live order status | Working | in Chrome, also with a lost connection |
+| MCP server, test token, personal keys | Working | with MCP Inspector and Claude Code |
+| Microphone and reading aloud | Partial | in Chrome with a pretend microphone and voice. Not yet tested enough with real voices, and not on an iPhone. On the live site the browser's own voice reads the answers for now |
+| Limits, staying on food, admin page | Working | with real AI models, on a local computer |
+| Group orders with friends | Not built | |
+| Suggestions from the weather | Not built | |
+
+## How it works
+
+This part is for people who want to know what happens inside.
+
+### How Genie orders
+
+1. Genie uses the same `/mcp` as every other app, with a token of the logged-in person that works for 5 minutes and only for that message.
+2. The AI turns the person's words into search filters. Our own code decides if a question comes first, chooses and ranks the dishes, and writes the list with prices, ratings and reasons. A tap on a button, such as "Something spicy" or "Cheaper", needs no AI.
+3. The AI may search, change the cart and make a preview. Our own code lets it add a dish only when the person's message names that dish, or picks it from the list, also with a short name that fits only one dish there. If more than one dish or version fits, Genie shows them with price and spice and asks which one. It has no tool to place an order. After the last change, our own code calls the same `preview_order` tool, which saves one AI call. It makes no preview when a dish was refused or not found, or when Genie has asked something.
+4. After a preview, our own code writes the question "Shall I order 1 Mysore Masala Dosa from Chaat Hub 1 for ₹343?". It always names the dishes, the restaurant and the total. A typed yes counts only as the next message and only when the whole message is a yes. A spoken yes is never sent by itself, because a microphone can mishear: it stays in the box, and the person reads it and taps Send, or taps the button. The server refuses a yes that is marked as spoken. "Yes but make it two" is a change: our code sets the number and asks again with the new total.
+5. "Swap the paneer for something less spicy" shows up to three dishes from the same restaurant. The cart changes only after the person picks one, and then a new preview is needed.
+6. The chat saves the person's wishes, such as "mild" or "under 300", in the database and not in the AI's memory. They end with the order. Allergies are kept apart from them.
+7. An allergy in a message, such as "a snack, no peanuts", is read by our own code before any AI, so the same search already leaves those dishes out. If it isn't in the food rules, Genie asks once if it should be saved. Only a tap on "Save to my food rules" or "Only this chat" answers that: no AI and no typed word can change the food rules. The end of a chat never removes an allergy that was also given through Claude or Cursor.
+8. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount. To the budget question "Is that okay?" (in Hinglish "Chalega?") also "fine", "that's okay" or "chalega" is a yes, but these words never place an order: the second question needs a clear yes.
+9. "My usual" and "the same as last time" are read by our own code, so no AI can invent a past order. Two or more delivered orders of a dish make it a usual, one is "last time". The first yes only puts the dish in the cart. The order then has its own question, as always. A message that says more, such as "my usual and a coke", goes to the AI, which is told that it can't see earlier orders.
+10. Only our own code says that the cart is empty, after it has read the cart. An AI can say so without looking. Such a sentence is taken out of the AI's answer now, and our code writes what is true: "Your cart is empty now.", or "Your cart has 1 Masala Dosa, ₹272. Shall I take it out?".
+11. The order and the message "Order placed" are saved together, so the message appears exactly once.
+
+The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent. An AI that is busy, or silent twice in a row, rests for a minute.
+
+### How the live status works
+
+- The page opens one stream, `GET /api/orders/live` (server-sent events), only while an order is on its way and the tab is visible. Inside it, the server checks the database every 3 seconds with one query, and sends something only when a status changed. No database connection is held in between.
+- Vercel's free plan ends a connection after 5 minutes. So the server ends each stream after 4, and the page connects again at once. The first event always has the status of now.
+- If the stream breaks, or says nothing for 25 seconds, the page asks `GET /api/orders/updates` every 10 seconds and tries the stream again after a minute. It shows no error for that.
+- Our own code writes the lines, not an AI. They are worked out from the times of the order and not saved as chat messages, because a typed yes counts only for the last message of the chat. The page never shows the same status of an order twice.
+- The person comes from the login, and it is checked again every 3 seconds. Nothing in the request can choose another person or order.
+- A new status is only written, never read aloud. The voice reads only Genie's answers.
+
+### How the voice works
+
+- Gnani listens (Prisma v3) and speaks (Timbre v3). Only our server calls it, with `GNANI_API_KEY`. Without the key, or when Gnani is busy, slow or fails, the browser's own listening and voice take over. Typing always works.
+- Only a logged-in person or the demo can use it, with limits for one person and for the whole site in a day. The sound of a person is never saved or logged.
+- The page can't choose what our server speaks. It only names Genie's newest answer, and the server makes the words from its own saved chat. An answer is asked for once, and played again from memory.
+- Gnani gets the dish names in Hindi letters, such as छोले भटूरे, because it says them better. The list is in `app/policy/hindi_names.py`. The screen, the database and the tools keep the English letters.
+- Gnani also gets every number in English words, such as "three hundred and forty three", because it reads digits in Hindi beside those names. The rules are in `app/policy/spoken_numbers.py`.
+- Spoken words go through the same chat and the same checks as typed ones. Prices in words, such as "dhai sau", and allergies in Hindi or English letters are read by our own code.
+- The microphone stays on through short pauses. When the browser ends by itself, it starts again and the words are kept. After 2.5 seconds of silence the message is sent, and after 10 seconds without a word it closes and sends nothing. Both times are in `web/src/voice/untilSilent.js`. A tap on the microphone, or typing, keeps the words in the box.
+- What is read aloud is short: the name and price of each dish, and then the question. Two dishes with the same name and price also get their size. Spice, rating, time, reasons and the "No listed peanut" note stay on the screen. Genie still says why a dish is refused or missing, what changed in the cart, and the dish and total before an order.
+- `web/src/voice/startListening.js` and `web/src/voice/startSpeaking.js` choose between Gnani and the browser.
 
 ## Setup
 
@@ -123,43 +460,6 @@ The live site runs on Vercel's free plan, with a free Neon database (Postgres 18
    uv run python -m evals.live_check https://the-address-of-the-site
    ```
 
-## How Genie orders
-
-1. Genie uses the same `/mcp` as every other app, with a token of the logged-in person that works for 5 minutes and only for that message.
-2. The AI turns the person's words into search filters. Our own code decides if a question comes first, chooses and ranks the dishes, and writes the list with prices, ratings and reasons. A tap on a button, such as "Something spicy" or "Cheaper", needs no AI.
-3. The AI may search, change the cart and make a preview. Our own code lets it add a dish only when the person's message names that dish, or picks it from the list. If more than one dish or version fits, Genie shows them with price and spice and asks which one. It has no tool to place an order. After the last change, our own code calls the same `preview_order` tool, which saves one AI call. It makes no preview when a dish was refused or not found, or when Genie has asked something.
-4. After a preview, our own code writes the question "Shall I order 1 Mysore Masala Dosa from Chaat Hub 1 for ₹343?". It always names the dishes, the restaurant and the total. A typed yes counts only as the next message and only when the whole message is a yes. A spoken yes is never sent by itself, because a microphone can mishear: it stays in the box, and the person reads it and taps Send, or taps the button. The server refuses a yes that is marked as spoken. "Yes but make it two" is a change: our code sets the number and asks again with the new total.
-5. "Swap the paneer for something less spicy" shows up to three dishes from the same restaurant. The cart changes only after the person picks one, and then a new preview is needed.
-6. The chat saves the person's wishes, such as "mild" or "under 300", in the database and not in the AI's memory. They end with the order. Allergies are kept apart from them.
-7. An allergy in a message, such as "a snack, no peanuts", is read by our own code before any AI, so the same search already leaves those dishes out. If it isn't in the food rules, Genie asks once if it should be saved. Only a tap on "Save to my food rules" or "Only this chat" answers that: no AI and no typed word can change the food rules. The end of a chat never removes an allergy that was also given through Claude or Cursor.
-8. An order above ₹2,000, or above the budget, needs a second yes to a question with the exact amount. To the budget question "Is that okay?" (in Hinglish "Chalega?") also "fine", "that's okay" or "chalega" is a yes, but these words never place an order: the second question needs a clear yes.
-9. "My usual" and "the same as last time" are read by our own code, so no AI can invent a past order. Two or more delivered orders of a dish make it a usual, one is "last time". The first yes only puts the dish in the cart. The order then has its own question, as always. A message that says more, such as "my usual and a coke", goes to the AI, which is told that it can't see earlier orders.
-10. Only our own code says that the cart is empty, after it has read the cart. An AI can say so without looking. Such a sentence is taken out of the AI's answer now, and our code writes what is true: "Your cart is empty now.", or "Your cart has 1 Masala Dosa, ₹272. Shall I take it out?".
-11. The order and the message "Order placed" are saved together, so the message appears exactly once.
-
-The AI never gets the person's name, email or address. When one AI reaches its limit, fails, or says nothing for 10 seconds, the next one takes over, and nothing in the cart is changed twice. An answer that has started is not cut off. We stop at 90% of each daily limit, and count every call before it is sent. An AI that is busy, or silent twice in a row, rests for a minute.
-
-## Live order updates
-
-- The page opens one stream, `GET /api/orders/live` (server-sent events), only while an order is on its way and the tab is visible. Inside it, the server checks the database every 3 seconds with one query, and sends something only when a status changed. No database connection is held in between.
-- Vercel's free plan ends a connection after 5 minutes. So the server ends each stream after 4, and the page connects again at once. The first event always has the status of now.
-- If the stream breaks, or says nothing for 25 seconds, the page asks `GET /api/orders/updates` every 10 seconds and tries the stream again after a minute. It shows no error for that.
-- Our own code writes the lines, not an AI. They are worked out from the times of the order and not saved as chat messages, because a typed yes counts only for the last message of the chat. The page never shows the same status of an order twice.
-- The person comes from the login, and it is checked again every 3 seconds. Nothing in the request can choose another person or order.
-- A new status is only written, never read aloud. The voice reads only Genie's answers.
-
-## Voice
-
-- Gnani listens (Prisma v3) and speaks (Timbre v3). Only our server calls it, with `GNANI_API_KEY`. Without the key, or when Gnani is busy, slow or fails, the browser's own listening and voice take over. Typing always works.
-- Only a logged-in person or the demo can use it, with limits for one person and for the whole site in a day. The sound of a person is never saved or logged.
-- The page can't choose what our server speaks. It only names Genie's newest answer, and the server makes the words from its own saved chat. An answer is asked for once, and played again from memory.
-- Gnani gets the dish names in Hindi letters, such as छोले भटूरे, because it says them better. The list is in `app/policy/hindi_names.py`. The screen, the database and the tools keep the English letters.
-- Gnani also gets every number in English words, such as "three hundred and forty three", because it reads digits in Hindi beside those names. The rules are in `app/policy/spoken_numbers.py`.
-- Spoken words go through the same chat and the same checks as typed ones. Prices in words, such as "dhai sau", and allergies in Hindi or English letters are read by our own code.
-- The microphone stays on through short pauses. When the browser ends by itself, it starts again and the words are kept. After 2.5 seconds of silence the message is sent, and after 10 seconds without a word it closes and sends nothing. Both times are in `web/src/voice/untilSilent.js`. A tap on the microphone, or typing, keeps the words in the box.
-- What is read aloud is short: the name and price of each dish, and then the question. Two dishes with the same name and price also get their size. Spice, rating, time, reasons and the "No listed peanut" note stay on the screen. Genie still says why a dish is refused or missing, what changed in the cart, and the dish and total before an order.
-- `web/src/voice/startListening.js` and `web/src/voice/startSpeaking.js` choose between Gnani and the browser.
-
 ## Limits and misuse
 
 These limits are only for the chat on the website. `/mcp` has one limit: 120 calls a minute for each token.
@@ -197,6 +497,17 @@ A scripted customer sent all 40 requests to Genie on a local computer, with the 
 - After that fix we played the saved AI answers of the 40 through the new code, without an AI: every result was the same.
 - We did the same after adding past orders to the chat: all 40 gave the same answers, word for word.
 - Two requests broke off because Google's servers were full, and passed when they were tried again.
+
+### Requests that Twiggy had never seen
+
+The 40 were used to find and fix mistakes, so we also tried new ones.
+
+| What | First result | After the fixes |
+| --- | --- | --- |
+| 208 requests straight to `/mcp`, drawn from the raw dataset with a fixed seed | 0 problems | |
+| 15 chats with a real AI, read by hand | 13 of 15 right | both wrong ones were right in the end, one of them after a second fix |
+
+No blocked dish was offered or ordered in either, and nothing was ordered without a yes.
 
 Every failure, its cause and what changed is in [EVAL_LOG.md](EVAL_LOG.md).
 
@@ -238,4 +549,27 @@ uv run pytest
 uv run ruff check .
 ```
 
-The tests use only `twiggy_test`. They stop with an error if the database is not on this computer.
+There are more than 4,300 tests. They always use a fake AI and a fake voice service, so they cost no quota. They use only the database `twiggy_test`, and stop with an error if it is not on this computer. For the website, run `npm run lint` in `web`.
+
+To run the sample requests again:
+
+| Command | What it does |
+| --- | --- |
+| `uv run python -m evals.run_mcp --name mcp-try-1` | sends them straight to `/mcp`, without an AI |
+| `uv run python -m evals.run --name fake-1 --model fake` | tries the script with a fake AI |
+| `uv run python -m evals.run --name my-run --model gemini-3.5-flash-lite --ids 1,3 --max-calls 12` | sends two of them to Genie with a real AI, and stops after 12 calls |
+| `uv run python -m evals.grade my-run` | grades a run and writes the report |
+
+## Known limits
+
+- Twiggy knows only what the restaurants list: seven allergens, and no ingredient lists. "I hate coriander" can't be checked, and Genie says so.
+- Genie takes "for both of us" as one portion. Say a number, such as "two".
+- "My usual and a coke" is only half understood. "My usual" alone works.
+- "No rice" doesn't keep rice dishes away, because rice is not an allergen in the data.
+- The voice was tested with a pretend microphone and voice. On an iPhone it may stay silent after a reload until you tap the speaker again.
+- After a quiet time the free database needs some seconds to wake up, so the first page can be slow.
+- An unusual sentence can still go wrong. Then Genie may show the wrong dishes, but the safety rules and your yes stay.
+
+## AI usage
+
+Which AI tools helped with this project, what they were used for, and what was checked and corrected by hand is in [AI_USAGE.md](AI_USAGE.md).

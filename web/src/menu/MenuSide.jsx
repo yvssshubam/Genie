@@ -522,15 +522,18 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (emptied && !showsAnswer) return { ...page, line: withEmptied(page.line), hasNews: true }
     if (!showsAnswer || closed === lastId) return page
     const { steps } = answer
-    const saysNothing = answer.line === null && !answer.question
-    if (saysNothing || (isCart && answer.show !== 'checkout' && !answer.line)) {
+    // It names the total, so it goes when the order was changed on the page.
+    const isTrue = isCart && !order?.isChecking && order?.message?.messageId === answer.preview?.messageId
+    const line = [answer.line, isTrue && answer.orderLine].filter(Boolean).join(' ') || answer.line
+    const saysNothing = line === null && !answer.question
+    if (saysNothing || (isCart && answer.show !== 'checkout' && !line)) {
       return { ...page, steps, hasNews: steps.length > 0 }
     }
-    const links = PAGES_IN_WORDS.filter(({ label }) => answer.line?.includes(label))
+    const links = PAGES_IN_WORDS.filter(({ label }) => line?.includes(label))
     return {
       ...page,
       suggestions: [...links, ...page.suggestions],
-      line: withEmptied(answer.line ?? ''),
+      line: withEmptied(line ?? ''),
       question: answer.question && `${answer.question} ${answer.tip}`.trim(),
       said: answer.said,
       steps,

@@ -72,7 +72,7 @@ def is_old_name(query: str | None, swap_out: str, text: str) -> bool:
 
 def goes_on(memory: ChatState, text: str, new: dict) -> bool:
     """ "Not these" or "cheaper", while the dishes for a swap are on the screen."""
-    if memory.swap is None or names_swap(text):
+    if memory.swap is None or memory.swap.anywhere or names_swap(text):
         return False
     only_limits = bool(new) and all(name in LIMITS for name in new)
     return wants_more(text) or narrows(text) or only_limits

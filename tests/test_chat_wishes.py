@@ -106,7 +106,7 @@ def test_an_answer_to_the_budget_question_stays_after_an_order(server, play):
     ask(chat, play, "something spicy", look(spice_min=4))
     assert "another limit for this chat" in text_of(chat)
     ask(chat, play, "400", look(last="change", max_price=400))
-    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa")
     chat.say("yes")
     assert count_orders(chat) == 1 and chat.page()["budget"] == 400
 

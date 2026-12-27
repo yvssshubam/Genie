@@ -275,7 +275,8 @@ def test_a_tap_about_an_allergy_brings_no_old_order_back(server, play):
     chat = open_chat(server, address_text="1 Test Street")
     complete = ("add_to_cart", {"dish_id": DOSA, "order_complete": True})
     ask(chat, play, "something spicy, no peanuts", look(spice_min=4))
-    ask(chat, play, "the mysore masala dosa", [complete])
+    # The one on the list is from another restaurant, so the AI reads this.
+    ask(chat, play, "the mysore masala dosa from Chaat Hub 1", [complete])
     assert chat.last()["preview_id"] and chat.page()["allergy_question"] == ["peanut"]
     take_out(chat)
     body = {"conversation_id": chat.id, "allergens": ["peanut"], "answer": "this_chat"}

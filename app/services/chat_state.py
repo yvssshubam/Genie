@@ -29,7 +29,15 @@ class Swap(BaseModel):
 
     dish_id: str  # in the cart
     search: dict = {}  # what the new dish must be
+    anywhere: bool = False  # the new dish can be from another restaurant: "the normal one"
     than: list[Comparison] = []  # compared with the old dish: only for our words
+
+
+class ShownList(BaseModel):
+    """An earlier list, for "show those three again"."""
+
+    ids: list[str]
+    search: dict = {}
 
 
 class Choice(BaseModel):
@@ -55,6 +63,7 @@ class Choice(BaseModel):
 class ChatState(BaseModel):
     language: Language = "english"  # of the person's last message that shows one
     results: list[ShownDish] = []  # the last dishes offered, in the order they were shown
+    lists: list[ShownList] = []  # the last lists, the newest at the end. An order doesn't end them
     budget: int | None = None  # named in this chat. None: the profile's budget counts
     budget_is_wish: bool = (
         False  # it came with a wish, such as "spicy, under 300", and goes with it
@@ -94,11 +103,24 @@ class ChatState(BaseModel):
 BUDGET_FIELDS = {"budget", "budget_is_wish", "budget_asked", "budget_open", "budget_changes"}
 
 
+MOST_LISTS = 5
+
+
+def keep_list(state: ChatState) -> None:
+    """After dishes were shown. Each list is there once."""
+    if state.results:
+        ids = [dish.dish_id for dish in state.results]
+        now = ShownList(ids=ids, search=state.last_search or {})
+        others = [one for one in state.lists if one.ids != now.ids]
+        state.lists = [*others, now][-MOST_LISTS:]
+
+
 def after_order(state: ChatState) -> ChatState:
     """What is left when an order is placed. The wishes were for that order. Allergies are not
     in here at all: they are saved on the cart, and stay."""
     return ChatState(
         language=state.language,
+        lists=state.lists,
         budget=None if state.budget_is_wish else state.budget,
         budget_asked=state.budget_asked,
         budget_changes=state.budget_changes,

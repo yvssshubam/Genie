@@ -188,7 +188,7 @@ def test_a_total_above_a_price_they_named(server, play):
     chat = open_chat(server)
     # The AI understood a limit that our code didn't read as a budget.
     ask(chat, play, "a dosa for 350 rupees at most", look(query="dosa", max_price=350))
-    ask(chat, play, "Mysore masala dosa", [add(DOSA)])
+    ask(chat, play, "Mysore masala dosa from Chaat Hub 1", [add(DOSA)])
     ask(chat, play, "make it two")
     assert text_of(chat) == (
         "That's 2 Mysore Masala Dosa now.\nThe total is ₹686, ₹336 over the ₹350 you named.\n"
@@ -199,7 +199,7 @@ def test_a_total_above_a_price_they_named(server, play):
 def test_a_total_above_the_budget_is_said_once(server, play):
     chat = open_chat(server)
     ask(chat, play, "a dosa under 350", look(query="dosa", max_price=350))
-    ask(chat, play, "Mysore masala dosa", [add(DOSA)])
+    ask(chat, play, "Mysore masala dosa from Chaat Hub 1", [add(DOSA)])
     ask(chat, play, "make it two")
     assert text_of(chat) == (
         "That's 2 Mysore Masala Dosa now.\n"
@@ -588,7 +588,7 @@ def test_the_ai_cannot_choose_the_new_dish(paneer_chat, play):
     assert cart(chat) == {PANEER: 2}
     ask(chat, play, "the cheaper one of them", direct)  # two cost the same, so we ask
     assert cart(chat) == {PANEER: 2} and len(shown(chat)) == 2
-    ask(chat, play, "the dal makhani", direct)  # this is a pick
+    ask(chat, play, "the dal makhani")  # this is a pick, and needs no AI
     assert cart(chat) == {"D0605": 2}
 
 

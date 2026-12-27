@@ -3,7 +3,7 @@
 // These words are for the browser's voice. For Gnani, our server makes the same ones itself, in
 // app/services/aloud.py: change both together. tests/test_voice.py compares them with real chats.
 import { blocksOf } from '../chat/answerLines.js'
-import { pageFromChat, SAID_BY_THE_CHECKOUT } from '../chat/pageFromChat.js'
+import { pageFromChat, PICKED, SAID_BY_THE_CHECKOUT } from '../chat/pageFromChat.js'
 import { talkLines } from '../menu/talkLines.js'
 
 const OR_CHOOSE = ['Or choose one of these:', 'Ya inmein se chuniye:']
@@ -83,7 +83,9 @@ function linesOf(chat, order) {
 
 function orderLines(language, message, order) {
   const over = message.text.match(OVER_BUDGET)
+  const picked = message.text.match(PICKED)
   const news = message.text
+    .replace(PICKED, '')
     .replace(SAID_BY_THE_CHECKOUT, '')
     .replace(OVER_BUDGET, '')
     .replace(TOTAL_WENT_UP, '')
@@ -92,6 +94,10 @@ function orderLines(language, message, order) {
   if (!order?.preview) return [message.text] // it has the total too
   const { items, notes, total, question } = order.preview
   const say = talkLines(language)
+  // It is read as it is, while its total is still true.
+  if (picked && Number(picked[1] ?? picked[2]) === total && !question) {
+    return [...news, ...notes.map(aroundDishes), picked[0], say.tapToOrder]
+  }
   const isTrue = over && Number(over[1] ?? over[2]) === total
   return [
     ...news,

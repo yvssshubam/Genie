@@ -11,7 +11,6 @@ from app.genie.find import without_invented_time
 from app.policy.chat_words import price_said
 from app.policy.hinglish_rules import minutes_said
 from tests.helpers import open_chat
-from tests.test_chat import DOSA, add
 from tests.test_chat_wishes import tags
 from tests.test_waiter import ask, look, shown, text_of
 
@@ -75,7 +74,7 @@ def test_a_time_from_an_older_order_is_not_used_again(server, play):
     old = "something spicy under 600, delivered in 30 min"
     ask(chat, play, old, look(spice_min=4, max_price=600, max_eta_minutes=30))
     assert "Within 30 min" in tags(chat)
-    ask(chat, play, "the mysore masala dosa", [add(DOSA)])
+    ask(chat, play, "the mysore masala dosa")
     chat.say("yes")
     ask(chat, play, SPOKEN, look(spice_max=2, max_price=250, prefer="quick", max_eta_minutes=30))
     assert "Under ₹250" in tags(chat) and "Within 30 min" not in tags(chat)

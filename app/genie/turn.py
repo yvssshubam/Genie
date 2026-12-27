@@ -23,6 +23,7 @@ from app.genie.cart_changes import (
     dish_to_change,
 )
 from app.genie.dish_facts import answer_about_allergens
+from app.genie.earlier_list import NONE_LEFT, NONE_SHOWN, find_list, is_on_the_page
 from app.genie.find import NOT_SWEET, Find
 from app.genie.guard import (
     FOOD_PART,
@@ -32,13 +33,24 @@ from app.genie.guard import (
     is_slowed_down,
 )
 from app.genie.lines import done_line
+from app.genie.list_pick import (
+    is_in_the_cart,
+    normal_instead,
+    note_for_the_ai,
+    numbers_for,
+    read_name,
+    wants_more_of_it,
+)
 from app.genie.my_order import answer_about_order
 from app.genie.past_orders import LOOKED, find_for_them, find_past_order
 from app.genie.shortcuts import read_shortcut
+from app.genie.swap import swap_words
 from app.genie.waiter import (
     KEEP_IT,
     add_choices,
+    list_again,
     opening_choices,
+    plan,
     run_choice,
     search_again,
     words_for_question,
@@ -67,13 +79,15 @@ from app.policy.chat_words import (
     read_budget,
     read_quantity,
     says_not_okay,
+    wants_only_one,
 )
 from app.policy.emergency import EMERGENCY
 from app.policy.food_rules import ALLERGENS, allergens_in
 from app.policy.hinglish import read_language
 from app.policy.hinglish_rules import says_no_in_hinglish, what_do_means_is_open
-from app.policy.how_many import Count
+from app.policy.how_many import Count, without_dish
 from app.policy.in_hinglish import say_in
+from app.policy.list_words import Named
 from app.policy.past_words import (
     agrees_to_add,
     asks_for_past_order,
@@ -82,6 +96,7 @@ from app.policy.past_words import (
     takes_it_out,
 )
 from app.policy.scope import ONLY_FOOD, read_scope
+from app.policy.show_again import asks_for_the_list
 from app.policy.wish_tags import WishName, wish_tags, without_wish
 from app.services import cart
 from app.services.answers import CartAnswer, CartLine
@@ -91,11 +106,12 @@ from app.services.chat import (
     is_a_yes,
     open_question,
     order_question,
+    picked_question,
     require_chat,
     say_yes,
 )
 from app.services.chat_rows import add_message, add_our_words, last_messages
-from app.services.chat_state import ChatState, Choice, ShownDish, read_state, save_state
+from app.services.chat_state import ChatState, Choice, ShownDish, Swap, read_state, save_state
 from app.services.errors import AppError
 from app.services.flags import save_flag
 from app.services.order_answers import PreviewAnswer
@@ -134,6 +150,7 @@ class Turn:
     cart: CartAnswer | None = None  # as it is now: kept up to date after each change
     offered: list[str] = field(default_factory=list)  # ids of the dishes they could pick from
     shown: list[ShownDish] = field(default_factory=list)  # and those dishes themselves
+    list_on_page: bool = False  # the page shows those dishes now, and no order in their place
     clear_for: list[str] = field(default_factory=list)  # with may_clear: ids of the new dishes
     may_clear: bool = False  # we asked if another restaurant's food can go, and this answers it
 
@@ -164,9 +181,12 @@ class Turn:
     not_sweet: bool = False  # "not sweet", and they named no dessert
     # The numbers that they said, now or before the list. None: not read yet
     counts: list[Count] | None = None
+    named: Named | None = None  # the dishes of the list that this message names
+    told_to_add: bool = False  # the AI searched for it all the same, and was told so
     # The AI's words that are not shown yet, because their sentence is not finished: see
     # app/genie/reply_check.py
     waiting: str = ""
+    about_the_list: list[str] = field(default_factory=list)  # "pick one of those": is it true?
     prices: set[float] = field(default_factory=set)  # from the tool answers to this message
     flags: list[str] = field(default_factory=list)  # what was wrong in the AI's words
     cart_before: CartAnswer | None = None  # when the AI started
@@ -227,6 +247,7 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         has_question = bool(open_question(db, user_id, state))
         turn.offered = [dish.dish_id for dish in state.results]
         turn.shown = list(state.results)
+        turn.list_on_page = is_on_the_page(turn.shown, before)
         turn.may_clear, state.asked_to_clear = state.asked_to_clear, False
         turn.clear_for, state.clear_for = state.clear_for, []
         save_state(db, conversation, state)
@@ -294,12 +315,18 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
     if quantity:
         make_it(turn, turn.cart.items, quantity)
         return turn
+    if choice is None and show_list_again(turn):
+        return turn
+    if choice is None and show_the_normal_one(turn):
+        return turn
 
     if choice is None and not on_screen and (wish := asks_about_order(text)):
         turn.answered = True
         with transaction() as db:
             words = answer_about_order(db, user_id, wish)
         save_answer(turn, " ".join(part for part in (turn.aside, words) if part), [])
+        return turn
+    if choice is None and take_from_list(turn):
         return turn
     if choice is None and answer_from_orders(turn):
         return turn
@@ -469,6 +496,120 @@ def add_dish(turn: Turn, choice: Choice) -> None:
         return
     turn.memory.last_changed, turn.memory.pending_quantity = choice.dish_id, None
     show_order(turn, [done_line("add_to_cart", now.model_dump())])
+
+
+def show_list_again(turn: Turn) -> bool:
+    """ "Show those three again". The cart stays as it is, and the order on the screen is closed:
+    a later "yes" is an answer to the list. False: they want something else."""
+    number = asks_for_the_list(turn.text)
+    has_list = bool(turn.memory.lists or turn.shown)
+    if number is None or not has_list and number == 0:  # "show me the list" of what?
+        return False
+    turn.answered = True
+    with transaction() as db:
+        if find := find_list(db, turn, number):
+            save_find(db, turn, find, [])
+            return True
+    turn.memory.order_waits = False
+    save_answer(turn, with_question(turn, NONE_LEFT if has_list else NONE_SHOWN), [])
+    return True
+
+
+def show_the_normal_one(turn: Turn) -> bool:
+    """ "No, the normal one", after the total of a Mysore Masala Dosa: all restaurants with the
+    Masala Dosa. The one they pick takes the place of the other. False: they say something else."""
+    with transaction() as db:
+        found = normal_instead(db, turn)
+        if found is None:
+            return False
+        old, name = found
+        turn.answered = True
+        search = plan(turn.memory, "", {"query": name}).search
+        profile = require_profile(db, turn.user_id)
+        choice = Choice(label=name, search=search)
+        find, turn.used_default_budget = run_choice(db, profile, turn.memory, turn.budget, choice)
+        find.swap = Swap(dish_id=old.dish_id, search=search, anywhere=True)
+        if old.quantity > 1:
+            turn.memory.pending_quantity = old.quantity
+        save_find(db, turn, find, [done_line("search_restaurants", find.answer)])
+    return True
+
+
+def take_from_list(turn: Turn) -> bool:
+    """ "Masala dosa kar do", and a masala dosa is on the list: exactly that one goes into the cart,
+    and the order is shown with its total. When two dishes fit, we ask between those two. No AI
+    reads it, because an AI may search again. False: the AI answers."""
+    with transaction() as db:
+        turn.named = named = read_name(db, turn)
+        if named is None or not named.is_plain:
+            return False
+        chosen = [dish for dish in turn.shown if dish.dish_id in named.ids]
+        numbers = numbers_for(db, turn, [dish.name for dish in chosen])
+    if len(numbers) > 1:
+        return False
+    number = next(iter(numbers), None)
+    if named.is_open:
+        return ask_which_of(turn, named, number)
+    [dish] = chosen
+    if is_in_the_cart(turn, dish.dish_id):
+        if wants_more_of_it(turn, numbers):
+            return False  # "make it two" or "two more"? The AI knows the cart
+        turn.answered, turn.memory.last_changed = True, dish.dish_id
+        show_order(turn, [])
+        return True
+    return put_in_the_cart(turn, dish, number)
+
+
+def ask_which_of(turn: Turn, named: Named, number: int | None) -> bool:
+    with transaction() as db:
+        profile = require_profile(db, turn.user_id)
+        find = list_again(db, profile, turn.memory, turn.cart, list(named.ids))
+        if find is None:
+            return False  # none of them can be ordered any more
+        turn.answered = True
+        if number and number > 1:
+            turn.memory.pending_quantity = number  # of the one they pick
+        save_find(db, turn, find, [])
+    return True
+
+
+def put_in_the_cart(turn: Turn, dish: ShownDish, number: int | None) -> bool:
+    """The same checks as for a tap or the AI: only cart.add_to_cart() decides. When it says no,
+    the AI explains why, with other dishes."""
+    swap = turn.memory.swap
+    old = next((item for item in turn.cart.items if swap and item.dish_id == swap.dish_id), None)
+    if old and (number is None or number == 1 and not wants_only_one(turn.text)):
+        number = old.quantity  # "swap it for a dosa" keeps the number of the old dish
+    try:
+        with transaction() as db:
+            now = cart.add_to_cart(
+                db,
+                turn.user_id,
+                dish.dish_id,
+                number or 1,
+                replaces_dish_id=old and old.dish_id,
+            )
+    except AppError as error:
+        if error.code != "CART_RESTAURANT_CONFLICT":
+            return False
+        clear = Choice(
+            label=CLEAR_AND_ADD,
+            how="add",
+            dish_id=dish.dish_id,
+            quantity=number or 1,
+            replace_cart=True,
+        )
+        turn.answered, turn.memory.choices = True, [clear, KEEP_IT]
+        save_answer(turn, error.message, [])
+        return True
+    turn.answered = True
+    if old:
+        turn.swapped.append(swap_words(old.name, dish.name, turn.cart.total, now.total))
+        turn.memory.swap = None
+    turn.memory.counts = without_dish(turn.memory.counts, dish.name)
+    turn.memory.last_changed, turn.memory.pending_quantity = dish.dish_id, None
+    show_order(turn, [done_line("add_to_cart", now.model_dump())])
+    return True
 
 
 def make_it(turn: Turn, items: list[CartLine], quantity: int) -> None:
@@ -664,9 +805,16 @@ def write_note(turn: Turn, cart_now: CartAnswer, order: tuple[Order, str] | None
             f"Dish {number} that you offered: {dish.name}, ₹{dish.price}, {dish.restaurant_name} "
             f"(dish_id {dish.dish_id}, restaurant_id {dish.restaurant_id})"
         )
+    if shown and not turn.list_on_page:
+        lines.append(
+            "These dishes are not on the page now. Never say that the person sees them or can "
+            "choose from them. They can write: show those again."
+        )
     number = 1 if shown and lets_us_choose(turn.text) else chosen_number(turn.text, len(shown))
     if number:
         lines.append(f"In the newest message the person means dish {number}.")
+    elif named := note_for_the_ai(turn):
+        lines.append(named)
     if turn.memory.last_search:
         inputs = {name: one for name, one in turn.memory.last_search.items() if name != NOT_SWEET}
         lines.append(f"Their last search: {json.dumps(inputs)}")
@@ -715,8 +863,12 @@ def closing_words(turn: Turn) -> str:
         turn.memory.order_waits = True
         order = PreviewAnswer.model_validate(turn.preview)
         is_over = over_budget(order.total, turn.budget) is not None
-        words = [] if order.question or is_over else ["Here is your order."]
-        words.append(first_question(order, turn.budget))
+        if order.question or is_over:
+            words = [first_question(order, turn.budget)]
+        elif is_from_the_list(turn, order):
+            words = [picked_question(order)]
+        else:
+            words = ["Here is your order.", first_question(order, turn.budget)]
         lines = [turn.aside, *turn.notes, *turn.swapped, " ".join(words)]
         return "\n".join(line for line in lines if line)
     words = [turn.aside] if turn.aside else []
@@ -733,6 +885,12 @@ def closing_words(turn: Turn) -> str:
             "Keep it, or do you want another limit for this chat?"
         )
     return "\n\n".join(words)
+
+
+def is_from_the_list(turn: Turn, order: PreviewAnswer) -> bool:
+    if turn.named is None or turn.named.is_open:
+        return False
+    return any(item.dish_id in turn.named.ids for item in order.items)
 
 
 def finds_to_show(turn: Turn) -> list[Find]:

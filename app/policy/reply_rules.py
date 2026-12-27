@@ -4,6 +4,7 @@ Each sentence of the AI is checked before anyone sees it. A bad one is replaced 
 - a price that is in no tool answer and is not the person's own budget,
 - a promise of a discount, a refund or something free,
 - that the cart is empty: only our own code says that, after it has read the cart,
+- that they can choose from the dishes on the page, when the page shows none,
 - program code, and swear words.
 The sentences that our own code writes don't need this.
 """
@@ -76,6 +77,22 @@ ONLY_IF = re.compile(
     r"|would you like|agar|jab|kya)\b"
 )
 
+# "Pick one of those three", "upar wali dishes mein se chun lijiye"
+CHOOSE = r"(?:\b(?:choos\w*|pick\w*|select\w*|which|want|like|chun\w*|le sakte)\b|चुन)"
+THE_LIST = (
+    r"(?:\b(?:those|these|the) (?:two|three|four|\d)\b(?! (?:cuisines?|minutes?|restaurants?))"
+    r"|\b(?:dishes|options|list|ones) (?:above|(?:that )?i (?:just )?(?:showed|have shown|listed))"
+    r"|\b(?:above|upar)\b|\b(?:from|of) (?:the|those|these|my) (?:\w+ )?(?:dishes|list)\b"
+    r"|\b(?:un|in) (?:dono|donon|teeno|teenon|teen|dishes)\b|\blist (?:mein )?se\b"
+    r"|\bon (?:the|your) (?:list|page|screen)\b|ऊपर|(?:उन|इन) (?:दोनों|तीनों|डिश))"
+)
+FROM_THE_LIST = re.compile(
+    rf"{CHOOSE}.*{THE_LIST}|{THE_LIST}.*{CHOOSE}"
+    r"|\b(?:dishes|options|list|two|three|four|\d) (?:are|is) (?:\w+ )?"
+    r"(?:above|on (?:the|your) (?:list|page|screen))\b"
+    r"|\b(?:dishes|list|teeno|teenon|dono)\b.*\b(?:page|screen|upar)\b.*\bhain?\b"
+)
+
 # "Rs. 343" is one piece
 SENTENCE_END = re.compile(r"(?<!\brs)(?<!\bno)[.!?।]+\s+|\n+", re.IGNORECASE)
 
@@ -93,6 +110,11 @@ def says_empty_cart(sentence: str) -> bool:
     words = plain_words(sentence)
     claim = EMPTY_CART.search(words)
     return bool(claim) and not ONLY_IF.search(words[: claim.start()])
+
+
+def speaks_of_the_list(sentence: str) -> bool:
+    """It tells them to choose from the dishes on the page, or that those are still there."""
+    return bool(FROM_THE_LIST.search(plain_words(sentence)))
 
 
 def without_cart_claims(text: str) -> str:

@@ -56,7 +56,7 @@ from app.policy.wish_tags import WISH_FIELDS
 from app.policy.wishes import Wishes, read_cuisine, split_words
 from app.services.answers import CartAnswer
 from app.services.cart import view_cart
-from app.services.chat_state import ChatState, Choice, ShownDish
+from app.services.chat_state import ChatState, Choice, ShownDish, keep_list
 from app.services.search import (
     desserts_in,
     is_sold,
@@ -233,10 +233,11 @@ def run_choice(
         find = Find(limits, question="kind")
     elif choice.how == "swap":
         find = find_instead(memory, choice.swap, view_cart(db, profile.user_id))
-    elif choice.how == "more" and memory.swap:
+    elif choice.how == "more" and memory.swap and not memory.swap.anywhere:
         find = find_instead(memory, memory.swap, view_cart(db, profile.user_id), is_more=True)
     elif choice.how == "more":
         find = plan(memory, "", choice.search, last="more")
+        find.swap = memory.swap
     else:
         find = Find(choice.search)
     if choice.quantity:
@@ -349,7 +350,7 @@ def search_again(
     db: Session, profile: Profile, memory: ChatState, budget: int | None
 ) -> tuple[Find, bool]:
     """After a wish was removed on the page. The dishes for a swap stay dishes for a swap."""
-    if memory.swap:
+    if memory.swap and not memory.swap.anywhere:
         return run_choice(
             db, profile, memory, budget, Choice(label="", how="swap", swap=memory.swap)
         )
@@ -392,6 +393,7 @@ def write_answer(memory: ChatState, finds: list[Find]) -> str:
             words, question = words_for_dishes(memory, find)
         memory.choices += find.choices
         parts += words
+    keep_list(memory)
     if len(finds) > 1 and memory.results:
         question = "Which ones would you like?"
     return "\n\n".join(part for part in (*parts, question) if part)
@@ -493,7 +495,8 @@ def dish_lines(memory: ChatState, find: Find, dishes: list[dict], reasons: list[
     memory.seen = [*memory.seen, *ids] if find.is_more else ids
     memory.refusals = find.refusals
     memory.swap = find.swap
-    if find.swap is None:  # what they want instead of one dish is no wish for later
+    # What they want instead of one dish, in its restaurant, is no wish for later.
+    if find.swap is None or find.swap.anywhere:
         memory.last_search = find.search
     memory.picks_are = find.answer["picks_are"]
     lines = []

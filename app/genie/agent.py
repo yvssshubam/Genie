@@ -42,11 +42,11 @@ from app.genie.lines import (
     read_error,
     short_problem,
 )
+from app.genie.list_pick import note_numbers, why_no_search
 from app.genie.named import (
     Refused,
     drop_refused_food,
     names_a_pick,
-    note_numbers,
     numbers_said,
     say_not_there,
     show_all_versions,
@@ -305,6 +305,9 @@ async def run_tool(context: RunContext[Turn], call_tool, name: str, arguments: d
         raise ToolFailed(reason)
     find = None
     if name == "search_restaurants":
+        if reason := await to_thread.run_sync(is_on_the_list, turn, arguments):
+            finish_step(turn, context.tool_call_id, "Looked at the dishes on your list")
+            raise ToolFailed(reason)
         await to_thread.run_sync(drop_refused, turn, arguments)
         try:
             if is_only_search(context):  # "do dosa 100 ke andar aur ek thali" has two
@@ -409,6 +412,12 @@ def check_add(turn: Turn, arguments: dict) -> tuple[Refused | None, list[Count]]
 def inputs_for(turn: Turn, find: Find) -> tuple[dict, bool]:
     with transaction() as db:
         return tool_inputs(db, require_profile(db, turn.user_id), find, turn.budget)
+
+
+def is_on_the_list(turn: Turn, arguments: dict) -> str | None:
+    """Why this search is not made: they named a dish that they see already."""
+    with transaction() as db:
+        return why_no_search(db, turn, arguments)
 
 
 def drop_refused(turn: Turn, arguments: dict) -> None:

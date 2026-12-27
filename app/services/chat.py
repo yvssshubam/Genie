@@ -276,6 +276,15 @@ def order_question(order: PreviewAnswer, exactly: bool = False) -> str:
     return f"Your order is {what} for ₹{order.total}. {order.question}{where}"
 
 
+def picked_question(order: PreviewAnswer) -> str:
+    """The same for a dish that they named from the list. The full name comes first, because they
+    may have said a short one."""
+    [first, *others] = order.items
+    is_one = not others and first.quantity == 1
+    what = f"{first.name} from {order.restaurant_name}" if is_one else names_in(order)
+    return f"{what}, total ₹{order.total}. Shall I order {'it' if is_one else 'them'}?"
+
+
 # The yes
 
 

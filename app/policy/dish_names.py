@@ -373,13 +373,14 @@ SPICIEST = re.compile(
 SPICE_LEVEL = re.compile(r"\bspice (?:level )?(\d)\b")
 
 
-def dishes_meant(text: str, shown: list[Shown], menu: MenuNames) -> Meant:
-    """ "Add dosa" means a dish on the list only when one fits. When more fit, we never guess."""
+def dishes_meant(text: str, shown: list[Shown], menu: MenuNames, is_short: bool = False) -> Meant:
+    """ "Add dosa" means a dish on the list only when one fits. When more fit, we never guess.
+    `is_short`: see fitting()."""
     if shown and lets_us_choose(text):
         return meant([shown[0]], [])
     words, asked = same_spelling(text).casefold(), read(text, menu)
     if BOTH.search(words) or ALL.search(words):
-        groups = [fitting(one, shown, menu) for one in asked.mentions] or [shown]
+        groups = [fitting(one, shown, menu, is_short) for one in asked.mentions] or [shown]
         every = [dish for group in groups for dish in group]
         if BOTH.search(words) and len(every) != 2:
             return meant([], every)
@@ -389,7 +390,7 @@ def dishes_meant(text: str, shown: list[Shown], menu: MenuNames) -> Meant:
     numbers = chosen_numbers(text, len(shown))
     numbered = [shown[number - 1] for number in sorted(numbers)]
     for one in asked.mentions:
-        fits = narrow(fitting(one, shown, menu), words, asked)
+        fits = narrow(fitting(one, shown, menu, is_short), words, asked)
         if one.number:  # "the second dosa": the second on the list, or the second dosa on it?
             could_be = {*fits[one.number - 1 : one.number], *(d for d in numbered if d in fits)}
             numbered = []
@@ -410,10 +411,15 @@ def meant(clear: list[Shown], unclear: list[Shown]) -> Meant:
     return Meant(is_clear, frozenset(dish.dish_id for dish in unclear) - is_clear)
 
 
-def fitting(mention: Mention, shown: list[Shown], menu: MenuNames) -> list[Shown]:
+def fitting(
+    mention: Mention, shown: list[Shown], menu: MenuNames, is_short: bool = False
+) -> list[Shown]:
+    """A whole name means only that dish: "masala dosa" is not Mysore Masala Dosa. With `is_short`
+    it can also be a short name for that one, when the list has no Masala Dosa."""
     if mention.words in {frozenset(words_of(name)) for name in menu.dishes}:
-        # A whole name means only that dish: "masala dosa" is not Mysore Masala Dosa.
-        return [dish for dish in shown if mention.words == {*words_of(dish.name)}]
+        exact = [dish for dish in shown if mention.words == {*words_of(dish.name)}]
+        if exact or not is_short:
+            return exact
     return [dish for dish in shown if mention.words <= {*words_of(dish.name)}]
 
 

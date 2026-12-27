@@ -161,3 +161,39 @@ Seen on the live site: quantity 2 instead of 1.
 **Change.** `app/policy/how_many.py` finds the numbers that a person really says for a dish. "Do" behind a verb or at the end is polite. Before a dish, before "plate" or before "kar do" it is 2. Without a number it is 1, whatever the AI sends. A number from before the list counts until a dish is chosen, also when the AI forgets it. A dish that is in the cart already stays as it is, unless they say "one more", "add" or a number. Nothing changed in `/mcp`.
 
 **After it.** Each way above gives the right number with a fake AI. All 40 dish names are tested with and without a number, also in Hindi letters. **The 40 again, without an AI:** all 80 messages gave the same answers. Not tried again with a real AI after the fix.
+
+## 27 December 2026: "masala dosa kar do" searched all dosas again
+
+Seen on the live site: Genie showed three dishes for "something spicy", one of them Masala Dosa. After "masala dosa kar do" it left the list and searched again.
+
+**Cause.** Nothing in our code connected a dish name with the list on the screen before the AI read the message. The AI was told "the person means dish 2" only for words such as "the second one", never for a name. So it could search again, and our code followed it. The check for names ran only when the AI wanted to add a dish. With a fake AI that searches, 37 new tests failed on the old code: English, Hinglish, Hindi letters, typed and spoken.
+
+| What | Change |
+| --- | --- |
+| The message only names a dish of the list: "masala dosa", "मसाला डोसा कर दो", "I'll have the masala dosa" | Our own code takes exactly that one, from that restaurant, and shows the order with its total. No AI reads it |
+| The name fits two dishes of the list: "dosa kar do" | We ask which one, only between those. A whole name wins: with both on the list, "masala dosa" is not Mysore Masala Dosa |
+| Other words too: "masala dosa final karte hain" | The AI reads it, and is told which dish was named. Its first search for that dish is refused. If it takes the same dish from another restaurant, our code puts the one from the list in its place |
+| Not on the list, another restaurant, size or price, "show me others", a question, a no | The AI searches as before |
+
+It never places an order: the yes to the shown total is still needed. Nothing changed in `/mcp`, in the safety rules or in the order rules.
+
+**After it.** Every dish name on the menu is tested in English and in Hindi letters. 15 older tests had an AI answer ready that is not needed any more, so we took it out or changed the sentence. Three of them had a fake AI that added the dosa of another restaurant than the one on the list, and nobody had noticed. **The 40 again, without an AI:** all 80 messages gave the same answers as before.
+
+**Not tried with a real AI after the fix.** The limit was 3 calls. A script that only had to look up lists sent "Show more" where that button was not there, so the messages went to the real AI: 22 calls (1 Gemini 3.5, 3 Groq, 18 Gemini 3.1), and they tested nothing. We made no more after that.
+
+### Later that day: a short name, "the normal one" and "show those three again"
+
+With spice 4 or more, "something spicy" shows only the Mysore Masala Dosa in Bengaluru, so "masala dosa kar do" still searched. Tests first: 76 failed on the code of the morning.
+
+| What they say | What Genie does now |
+| --- | --- |
+| "Masala dosa kar do", and only a Mysore Masala Dosa is on the list | Takes that one. All words have to be in its name, for every dish. An exact name still wins, and when two fit we ask between those |
+| The answer after a pick from the list | "Mysore Masala Dosa from Chaat Hub 1, total ₹343. Shall I order it?", on the page and read aloud. Above the budget, or without an address, the older sentences stay: they name the dish, the restaurant and the total too |
+| "Normal", "plain" or "sada" masala dosa, "not the Mysore one" | The AI searches as before |
+| "No, the normal one" after the total | Our code searches Masala Dosa in all restaurants, without an AI. The one they pick takes the place of the Mysore one, with the same number |
+| "Show those three again", "wo teen kahan gaye?" | The earlier list is on the page again, without an AI. Each dish is checked again, and one that can't be ordered any more is left out. Genie remembers the last five lists of a chat |
+| The AI writes "pick one of those three", and the page has no dishes | The sentence is taken out and the list is shown again. Without any list: "What would you like?" |
+
+Nothing changed in the MCP tools, the safety rules or the order rules. **The 40 again, without an AI:** all 80 messages are the same. No real AI call and no Gnani call. All 4,762 tests pass.
+
+**What it can't do.** The rule about "pick one of those three" knows common sentences in English and Hinglish, not every way to say it. With a Masala Dosa on the list too, "normal masala dosa" goes to the AI, which is told that it is that one.

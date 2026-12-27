@@ -111,7 +111,7 @@ def test_the_ai_forgets_the_two(chat, play, sent):
 
 def test_an_old_two_doesnt_count_for_a_new_wish(chat, play):
     ask(chat, play, "do masala dosa bhej do", look(query="masala dosa"))
-    ask(chat, play, "masala dosa order kar do", look(query="masala dosa"))
+    ask(chat, play, "masala dosa order kar do")  # all on the list fit, so we ask which one
     first = shown(chat)[0]
     ask(chat, play, "pehla wala", [add(first, quantity=2)])
     assert cart(chat) == {first: 1}

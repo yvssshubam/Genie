@@ -37,6 +37,7 @@ from app.genie.agent import (
 )
 from app.genie.ai_state import state_now
 from app.genie.cart_truth import for_the_history, say_what_is_true
+from app.genie.earlier_list import settle_the_list
 from app.genie.guard import count_message
 from app.genie.limits import run_limits
 from app.genie.lines import working_line
@@ -82,7 +83,8 @@ async def stream_reply(turn: Turn) -> AsyncIterator[str]:
 
 
 def finish(turn: Turn) -> None:
-    say_what_is_true(turn)  # not done yet when the browser went away
+    say_what_is_true(turn)  # these two are not done yet when the browser went away
+    settle_the_list(turn)
     finish_turn(turn)
 
 
@@ -112,6 +114,9 @@ async def ask_genie(turn: Turn) -> AsyncIterator[BaseChunk]:
 
     if about_the_cart := await to_thread.run_sync(say_what_is_true, turn):
         for chunk in text_chunks("cart", about_the_cart):
+            yield chunk
+    if about_the_list := await to_thread.run_sync(settle_the_list, turn):
+        for chunk in text_chunks("list", about_the_list):
             yield chunk
     if errors and not turn.is_done:
         words = await to_thread.run_sync(words_for, errors[0])
