@@ -1,9 +1,28 @@
-// The sentences that the page itself says in the green box. In a Hinglish chat they are Hinglish
-// too. Buttons and titles stay English, only the weather offer has its own button in both.
+// The sentences that the page itself says in the green box.
 
+// The first page is always in English, also when the chat before was in Hinglish.
+export const FIRST_PAGE = {
+  placeholder: 'What do you feel like eating?',
+  shortPlaceholder: 'What do you feel like?', // on a phone, where the long one doesn't fit
+  emptyNow: 'Your cart is empty now.', // the same words as in cart_truth.py
+  // the heading without a weather offer: see mealTime.js
+  breakfast: 'Up for some breakfast?',
+  lunch: 'Up for some lunch?',
+  snack: 'Up for a snack?',
+  dinner: 'Up for some dinner?',
+  hungry: 'Hungry?',
+  // the weather offer: a reason to ask, and never a claim about a dish
+  rain: (city) => `It’s raining in ${city}. Something spicy?`,
+  cold: (city, degrees) => `It’s ${degrees}° in ${city}. Something spicy?`,
+  hot: (city, degrees) => `It’s ${degrees}° in ${city}. Something mild?`,
+  // its button. A tap sends exactly these words: FIXED in shortcuts.py knows them
+  'Something spicy': 'Show me something spicy',
+  'Something mild': 'Show me something mild',
+}
+
+// The other sentences are Hinglish in a Hinglish chat. Buttons and titles stay English.
 const ENGLISH = {
   and: ' and ',
-  first: 'What do you feel like eating?',
   pick: 'Pick a dish, or tell me more',
   change: 'Pick one, or change anything',
   more: 'Anything else with that?',
@@ -18,16 +37,10 @@ const ENGLISH = {
   tapSend: 'Tap Send to place the order',
   save: (allergies) => `You mentioned ${allergies}. Save this?`,
   startOver: 'Sure, what do you feel like now?',
-  emptyNow: 'Your cart is empty now.', // the same words as in cart_truth.py
+  emptyNow: FIRST_PAGE.emptyNow,
   cartStays: 'Your cart is still here.',
   startOverHint: 'Your cart stays as it is.',
   showAgain: (allergies) => `I don’t leave out ${allergies} any more.`,
-  // the weather offer: a reason to ask, and never a claim about a dish
-  rain: (city) => `It’s raining in ${city}. Something spicy?`,
-  cold: (city, degrees) => `It’s ${degrees}° in ${city}. Something spicy?`,
-  hot: (city, degrees) => `It’s ${degrees}° in ${city}. Something mild?`,
-  'Something spicy': 'Find something spicy',
-  'Something mild': 'Find something mild',
   // only read aloud
   total: (amount) => `The total is ₹${amount}.`,
   tapToOrder: 'Tap the button to place the order.',
@@ -35,7 +48,6 @@ const ENGLISH = {
 
 const HINGLISH = {
   and: ' aur ',
-  first: 'Kya khane ka mann hai?',
   pick: 'Dish chuniye, ya aur bataiye',
   change: 'Ek chuniye, ya kuch bhi badaliye',
   more: 'Iske saath kuch aur?',
@@ -54,11 +66,6 @@ const HINGLISH = {
   cartStays: 'Aapka cart waise hi hai.',
   startOverHint: 'Aapka cart waise hi rahega.',
   showAgain: (allergies) => `Ab ${allergies} wali dishes bhi dikhengi.`,
-  rain: (city) => `${city} mein baarish ho rahi hai. Kuch teekha?`,
-  cold: (city, degrees) => `${city} mein ${degrees}° hai. Kuch teekha?`,
-  hot: (city, degrees) => `${city} mein ${degrees}° hai. Kuch kam teekha?`,
-  'Something spicy': 'Kuch teekha dikhao',
-  'Something mild': 'Kuch kam teekha dikhao', // typed, it does the same: KAM_TEEKHA in shortcuts.py
   total: (amount) => `Total ₹${amount} hai.`,
   tapToOrder: 'Order karne ke liye button dabaiye.',
 }

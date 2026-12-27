@@ -20,6 +20,9 @@ from app.services.chat_state import ChatState, Choice
 FIXED = {
     "something spicy": {"spice_min": 4},
     "something mild": {"spice_max": MILD},
+    # the button of the weather offer: see talkLines.js
+    "show me something spicy": {"spice_min": 4},
+    "show me something mild": {"spice_max": MILD},
     "something sweet": {"cuisine": "Desserts"},
     **{name.casefold(): {"cuisine": name} for name in CUISINES},
 }
@@ -28,13 +31,13 @@ WITH_A_NUMBER = [
     (re.compile(r"ready in (\d{1,3}) minutes"), "max_eta_minutes"),
 ]
 
-# The Hinglish button of the weather offer: see talkLines.js. A microphone may write Hindi letters.
+# The same as "Something mild", in Hinglish. A microphone may write Hindi letters.
 KAM_TEEKHA = re.compile(r"kuch kam (?:teekh|tikh)[ai] (?:dikhao|दिखाओ)")
 
 
 def read_button_words(memory: ChatState, text: str) -> Choice | None:
-    """ "Kuch kam teekha dikhao", typed or said, is the same as a tap on that button. An AI could
-    take it for a dish, for "mildly spicy", or for "less spicy" than the last list. Only while they
+    """ "Kuch kam teekha dikhao", typed or said, is the same as "Something mild". An AI could take
+    it for a dish, for "mildly spicy", or for "less spicy" than the last list. Only while they
     look for another dish in place of one in the cart, it does mean less spicy than that one."""
     is_swap = memory.swap and not memory.swap.anywhere
     if is_swap or not KAM_TEEKHA.fullmatch(plain_words(text)):

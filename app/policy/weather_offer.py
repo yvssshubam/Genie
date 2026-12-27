@@ -1,7 +1,7 @@
 """When the weather is a reason to ask "Something spicy?" on the first menu page.
 
 All the rules are here. The weather only makes an offer: it never says that a dish suits it, and
-it changes no ranking and no search. A tap sends `wish`, as if the person had typed it.
+it changes no ranking and no search. A tap searches for `wish`, as if the person had typed it.
 """
 
 from typing import Literal, NamedTuple

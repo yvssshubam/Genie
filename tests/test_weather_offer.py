@@ -10,8 +10,7 @@ import httpx2
 import pytest
 
 from app import config
-from app.genie.shortcuts import FIXED, KAM_TEEKHA
-from app.policy.chat_words import plain_words
+from app.genie.shortcuts import FIXED
 from app.policy.location import CITY_POINTS
 from app.policy.weather_offer import Weather, choose_offer
 from app.services import weather
@@ -331,7 +330,13 @@ def test_asking_changes_nothing(server, service):
 
 
 @pytest.mark.parametrize(
-    ("words", "read"), [("Something spicy", {"spice_min": 4}), ("Something mild", {"spice_max": 2})]
+    ("words", "read"),
+    [
+        ("Something spicy", {"spice_min": 4}),
+        ("Something mild", {"spice_max": 2}),
+        ("Show me something spicy", {"spice_min": 4}),  # the button of the offer
+        ("Show me something mild", {"spice_max": 2}),
+    ],
 )
 @pytest.mark.parametrize("rules", [{}, {"diet": "jain", "allergies": ["dairy"], "budget": 200}])
 def test_a_tap_is_the_same_as_typing(server, play, words, read, rules):
@@ -348,7 +353,7 @@ def test_a_tap_is_the_same_as_typing(server, play, words, read, rules):
 @pytest.mark.parametrize(
     "words", ["Kuch kam teekha dikhao", "kuch kam tikha dikhao!", "कुछ कम तीखा दिखाओ"]
 )
-def test_the_words_of_the_hinglish_button_search_the_same(server, play, words, how):
+def test_the_hinglish_words_for_something_mild_search_the_same(server, play, words, how):
     """Our code reads them, or an AI could take "kam teekha" for a dish or for mildly spicy."""
     tapped, typed = open_chat(server), open_chat(server)
     tap(tapped, play, "Something mild")
@@ -361,7 +366,7 @@ def test_the_words_of_the_hinglish_button_search_the_same(server, play, words, h
     assert typed.page()["language"] == "hinglish"
 
 
-def test_after_a_list_they_are_still_the_button(server, play):
+def test_after_a_list_they_are_still_something_mild(server, play):
     """Not "less spicy than these"."""
     tapped, typed = open_chat(server), open_chat(server)
     for chat in (tapped, typed):
@@ -373,14 +378,33 @@ def test_after_a_list_they_are_still_the_button(server, play):
     assert shown(typed) == shown(tapped) != []
 
 
-def test_the_page_and_our_code_have_the_same_words():
+def button_of(wish: str) -> str:
+    """The words on the button of the offer, from the page itself."""
     lines = (Path(__file__).parent.parent / "web/src/menu/talkLines.js").read_text(encoding="utf-8")
-    (button,) = re.findall(r"'Something mild': '(Kuch .*?)'", lines)
-    assert KAM_TEEKHA.fullmatch(plain_words(button))
+    (button,) = re.findall(rf"'{wish}': '(.*?)'", lines)
+    return button
+
+
+@pytest.mark.parametrize("wish", ["Something spicy", "Something mild"])
+@pytest.mark.parametrize("before", ["namaste, kuch khana hai", "hello, I want some food"])
+def test_the_button_works_in_every_chat_and_keeps_its_language(server, play, wish, before):
+    """The button is always English. The person who writes Hinglish still gets a Hinglish answer."""
+    offer, plain = open_chat(server), open_chat(server)
+    for chat, words in ((offer, button_of(wish)), (plain, wish)):
+        ask(chat, play, before, look())
+        ai = play(FakeAI())
+        send(chat, words, "tapped")
+        assert ai.requests == []  # our code knows the words
+    language = "hinglish" if "namaste" in before else "english"
+    assert offer.page()["language"] == language
+    assert last_search(offer) == last_search(plain) == FIXED[wish.casefold()]
+    assert shown(offer) == shown(plain) != []
+    assert offer.page()["wishes"] == plain.page()["wishes"]
+    assert offer.last()["text"] == plain.last()["text"]
 
 
 def test_more_words_beside_them_go_to_the_ai(server, play):
-    """Our code knows only the button's own words. The rest of the sentence must not get lost."""
+    """Our code knows only exactly these words. The rest of the sentence must not get lost."""
     chat = open_chat(server)
     read = look(spice_max=2, max_price=200)
     ai = ask(chat, play, "kuch kam teekha dikhao 200 ke andar", read)
@@ -389,7 +413,7 @@ def test_more_words_beside_them_go_to_the_ai(server, play):
 
 
 def test_in_a_swap_they_mean_less_spicy_than_the_old_dish(server, play, one_version):
-    """The button is never there then, so the AI reads them as before."""
+    """So the AI reads them."""
     chat = open_chat(server)
     with_preview(chat, play)
     ask(chat, play, "swap it for something else", look(swap_out="it"))

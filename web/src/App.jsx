@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { callServer, within } from './api.js'
-import { rememberWritten } from './menu/written.js'
+import { askWeather } from './menu/askWeather.js'
+import { hasWritten, rememberWritten } from './menu/written.js'
 import { goTo, usePath } from './navigation.js'
 import { hasLanded, landAgain, rememberLogin, rememberOpened, startsClosed } from './opening.js'
 import { minutesLeft } from './orderStatus.js'
@@ -60,10 +61,12 @@ function loadPictures(first) {
 }
 
 // The first page, the saved chat and the code that shows them. The menu opens when all are there.
-async function fetchStart() {
+// The weather is asked at the same time, but nothing waits for it: `weather` is still a promise.
+async function fetchStart(isFirstPage) {
   const all = [callServer('GET', '/api/menu').then(loadPictures), callServer('GET', '/api/chat'), loadMenu()]
+  const weather = isFirstPage && !hasWritten() ? askWeather() : null
   const [first, chat, code] = await within(PATIENCE, Promise.all(all))
-  return { first, chat, MenuSide: code.default }
+  return { first, chat, weather, MenuSide: code.default }
 }
 
 // The Menu side lies on the table. All other pages after the login are plain white ones.
@@ -123,7 +126,7 @@ export default function App() {
     let isGone = false
     async function load() {
       try {
-        const newStart = await fetchStart()
+        const newStart = await fetchStart(window.location.pathname === '/')
         if (isClosed) await hasLanded(table.current)
         if (isGone) return
         if (!isClosed) return setStart(newStart)
@@ -147,7 +150,7 @@ export default function App() {
 
   // After the login or the food rules: the cover turns, and the menu lies open.
   async function openTheMenu() {
-    const [newUser, newStart] = await Promise.all([fetchUser(), fetchStart()])
+    const [newUser, newStart] = await Promise.all([fetchUser(), fetchStart(true)])
     turnPage(table.current, () => {
       setUser(newUser)
       setStart(newStart)

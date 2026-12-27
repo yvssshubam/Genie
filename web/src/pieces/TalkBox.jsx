@@ -28,7 +28,8 @@ const NO_STEPS = []
 // toSave        { line, onSave, onOnlyHere }: an allergy that the person said. It stays on every page until a tap
 // onStartOver   clears the wishes and opens the first menu page. Leave it out where Genie has nothing on the page
 // startOverHint one short line beside that button, for a mouse or the keyboard. Leave it out when the cart is empty
-// offer         { line, button, onTake }: one line and one button, because of the weather. It waits while the box has something else to ask
+// isFirstLine   the line is the heading of the first page. It can be empty for a moment, and then it comes in softly
+// offer         { icon, button, onTake }: the line is about the weather, so it has an icon, a button and the link to the weather service
 // orderNews     { lines: [{ id, text }], onClose }: the newest status of an order, until the person closes it or goes on
 // isBusy        an answer is coming: these small buttons wait
 // cart          { count, total } or null. No cart button when it is empty
@@ -36,7 +37,7 @@ export default function TalkBox({
   line, question, said, choices = [], suggestions = [], wishes = [], placeholder, isSlim, hasNews,
   steps = NO_STEPS, isWorking,
   isListening, isWriting, isBrowserMic, voiceLine, words, onWords, onMic, isSpeakerOn, onSpeaker, onSend, onClose, onShowLog, cart, onCart,
-  toSave, onStartOver, startOverHint, offer, orderNews, isBusy,
+  toSave, onStartOver, startOverHint, isFirstLine, offer, orderNews, isBusy,
 }) {
   const isLong = line.length > 120
   const isGrown = Boolean(question) || isLong
@@ -49,7 +50,6 @@ export default function TalkBox({
   const startOverAtTheFoot = onStartOver && !isListening && (
     <StartOverButton place="in-foot" onClick={onStartOver} hint={startOverHint} isBusy={isBusy} />
   )
-  const isQuiet = !isGrown && !isWorking && !isListening && !isWriting && !toSave
   const shownLine = isWorking ? <Sentences text={line} /> : line
 
   // A long message doesn't fit in the box. While the person speaks, its newest words show.
@@ -63,6 +63,8 @@ export default function TalkBox({
     if (words.trim()) onSend(words.trim(), false)
   }
 
+  const size = line.length > 44 ? 'is-long' : line.length > 29 ? 'is-medium' : ''
+  const lineClasses = ['talk-line', size, isFirstLine && 'is-first', offer && 'has-icon'].filter(Boolean).join(' ')
   const classes = ['talk', isSlim && 'is-slim', isGrown && 'is-asking', isListening && 'is-listening', hasNews && 'has-news'].filter(Boolean).join(' ')
   return (
     <>
@@ -106,11 +108,12 @@ export default function TalkBox({
             <div className="talk-top">
               {list}
               <div className="talk-words">
-                <p className={line.length > 44 ? 'talk-line is-long' : line.length > 29 ? 'talk-line is-medium' : 'talk-line'} aria-live="polite">
-                  {shownLine}
+                <p className={lineClasses} aria-live="polite">
+                  {offer ? <><Icon name={offer.icon} size={22} /><span>{line}</span></> : shownLine}
                 </p>
                 {fold}
               </div>
+              {offer && <WeatherOffer {...offer} hasButton={!isListening && !isWriting} isBusy={isBusy} />}
               {wishes.length > 0 && (
                 <div className="wishes">
                   {wishes.map((wish) => (
@@ -168,7 +171,6 @@ export default function TalkBox({
               {voiceLine}
             </p>
           )}
-          {offer && isQuiet && <WeatherOffer {...offer} isBusy={isBusy} />}
           {!isGrown && !isListening && !isWriting && suggestions.length > 0 && (
             <div className="suggestions">
               {wishes.map((wish) => (
@@ -212,15 +214,15 @@ function StartOverButton({ place, onClick, hint, isBusy }) {
   )
 }
 
-// The link is the credit that the licence of the weather data asks for.
-function WeatherOffer({ line, button, onTake, isBusy }) {
+// It belongs to the line. The link is the credit that the licence of the weather data asks for, so it
+// stays as long as the line does. The button waits while the microphone is on.
+function WeatherOffer({ button, onTake, hasButton, isBusy }) {
   return (
     <div className="talk-offer">
-      <p role="status">{line}</p>
       <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
         Weather by <span>Open-Meteo.com</span>
       </a>
-      <button type="button" onClick={onTake} disabled={isBusy}>{button}</button>
+      {hasButton && <button type="button" onClick={onTake} disabled={isBusy}>{button}</button>}
     </div>
   )
 }

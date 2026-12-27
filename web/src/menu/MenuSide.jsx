@@ -22,10 +22,11 @@ import { readAloud, stopReading, wakePlayer } from '../voice/startSpeaking.js'
 import { useSpeaker } from '../voice/useSpeaker.js'
 import { afterAnswer } from './afterAnswer.js'
 import { checkoutPages } from './CheckoutPages.jsx'
+import { mealAt } from './mealTime.js'
 import { cuisinePages, dishPages, emptyCartPages, firstPages } from './menuPages.jsx'
 import { orderNow } from './readOrder.js'
 import StatusPage from './StatusPage.jsx'
-import { talkLines } from './talkLines.js'
+import { FIRST_PAGE, talkLines } from './talkLines.js'
 import { useCheckout } from './useCheckout.js'
 import { loadTalk, useTwiggy } from './useTwiggy.js'
 import { useWeatherOffer } from './useWeatherOffer.js'
@@ -45,7 +46,7 @@ const PAGES_IN_WORDS = [
 // one component, so an answer goes on while the pages turn. The address in the browser chooses the
 // page: / and /chat, /cuisine/..., /cart, /orders/...
 //
-// `start` is { first, chat }: the first page and the saved chat. `table` is the element that turns.
+// `start` is { first, chat, weather }: the first page, the saved chat, and the weather offer (a promise). `table` is the element that turns.
 export default function MenuSide({ path, table, start, user, choices, cart, loadCart, loadUser, orders }) {
   const [first, setFirst] = useState(start.first)
   const [cuisines, setCuisines] = useState({}) // the pages behind the bookmarks, by name
@@ -60,14 +61,11 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const [closedNews, setClosedNews] = useState([]) // ids of the status lines that were closed
   const isWide = useIsWide()
 
-  // Only on the first menu page. On a phone its second page has no offer.
-  const isFirstPage = path === '/' && (isWide || turned !== path)
-  const weather = useWeatherOffer({ isWanted: isFirstPage && orders.live.length === 0, profile: user.profile })
   const twiggy = useTwiggy({
     firstPage: start.chat,
     onAnswer: showAnswer,
     onStart: beforeSending,
-    onSay: weather.end,
+    onSay: () => weather.end(),
     onCart: loadAgain,
     onLost,
   })
@@ -76,6 +74,13 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const [heard, setHeard] = useState(null) // { text, isFinished }: the microphone is off, and now?
   const [yesToOrder, setYesToOrder] = useState(null) // spoken words that place the order after a tap on Send
   const chat = twiggy.page
+  // Only on the first menu page. On a phone its second page has no offer.
+  const weather = useWeatherOffer({
+    isWanted: path === '/' && (isWide || turned !== path),
+    isBlocked: orders.live.length > 0 || isEmptied || chat.allergy_question.length > 0,
+    profile: user.profile,
+    early: start.weather,
+  })
   const voice = useVoice({
     language: chat.language,
     onWords: (heard) => {
@@ -473,7 +478,11 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
 
   const onTheTable = isStatus ? orders.live.find((order) => order.order_id !== id) : orders.live[0]
   const cartButton = cart?.item_count > 0 && !isCart ? { count: cart.item_count, total: cart.total } : null
+  // The heading of the first page: the weather offer, or a line for the time of day. It is empty for
+  // a moment, until we know which one.
+  const firstLine = weather.isWaiting ? '' : weather.offer ? offerLine(weather.offer) : FIRST_PAGE[mealAt(orders.now)]
   const talk = talkNow()
+  const isFirstLine = talk.line === firstLine // else Genie has something else to say
 
   // "Start over" is only where Genie has a list (with its wishes) or an answer. Never on the first
   // menu page, "Your order" or the order status.
@@ -485,8 +494,8 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     const wishes = isWide ? WISHES : SHORT_WISHES
     const noAi = chat.ai_state === 'ready' ? null : chat.ai_state
     const page = {
-      line: lines.first,
-      placeholder: isWide ? 'Tell me in your own words' : 'Tell me in your words',
+      line: firstLine,
+      placeholder: isWide ? FIRST_PAGE.placeholder : FIRST_PAGE.shortPlaceholder,
       suggestions: wishes,
       choices: [],
       wishes: [],
@@ -496,7 +505,10 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
       page.placeholder = 'Tap a dish instead'
       page.suggestions = [{ label: 'Browse restaurants', onClick: () => goTo('/restaurants') }, ...wishes.slice(0, 2)]
     }
-    if (cuisine) page.line = noAi ? page.line : lines.pick
+    if (cuisine && !noAi) {
+      page.line = lines.pick
+      page.placeholder = isWide ? 'Tell me in your own words' : 'Tell me in your words'
+    }
     if (dishesAreOpen) {
       page.line = noAi ? page.line : lines.change
       page.placeholder = 'Change anything'
@@ -540,7 +552,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     if (startedOver && path === '/' && chat.messages.length === 0) {
       return { ...page, line: startedOver, hasNews: true }
     }
-    if (emptied && !showsAnswer) return { ...page, line: withEmptied(page.line), hasNews: true }
+    if (emptied && !showsAnswer) return { ...page, line: `${FIRST_PAGE.emptyNow} ${page.line}`, hasNews: true }
     if (!showsAnswer || closed === lastId) return page
     const { steps } = answer
     // It names the total, so it goes when the order was changed on the page.
@@ -569,9 +581,14 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     }
   }
 
-  // The tap sends the same words that a person could type, and the normal search answers them.
-  function offerNow({ reason, city, degrees, wish }) {
-    return { line: lines[reason](city, degrees), button: lines[wish], onTake: () => send(wish, true) }
+  function offerLine({ reason, city, degrees }) {
+    return FIRST_PAGE[reason](city, degrees)
+  }
+
+  // The tap sends the words on the button, and the normal search answers them.
+  function offerButton({ reason, wish }) {
+    const button = FIRST_PAGE[wish]
+    return { icon: reason, button, onTake: () => send(button, true) }
   }
 
   // Until the first words come. The steps say what is really done.
@@ -702,7 +719,8 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         }}
         onStartOver={canStartOver ? startOver : undefined}
         startOverHint={cart?.item_count > 0 ? lines.startOverHint : undefined}
-        offer={weather.offer ? offerNow(weather.offer) : undefined}
+        isFirstLine={isFirstLine}
+        offer={isFirstLine && weather.offer ? offerButton(weather.offer) : undefined}
         orderNews={news.length > 0 ? { lines: news, onClose: closeNews } : undefined}
         isBusy={!isFree}
       />

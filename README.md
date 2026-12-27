@@ -96,19 +96,19 @@ It is built with Python 3.12, FastAPI, Postgres 18 and React. The restaurants an
 
 ## The customer journey
 
-![The customer journey in Twiggy](docs/customer-journey.png)
+![The customer journey in nine pictures: feel like a regular, list do's and don'ts, order from anywhere, a platter of picks, choose and change, check, say yes, track, order again](docs/customer-journey.png)
 
-*From "I can't decide" to dinner at the door, in nine steps.*
+*From "I can't decide" to food at the door, in nine steps.*
 
-1. **Arrive.** You open the website and tap "Try the demo", or you sign up with your name, an email and a password.
-2. **Set your food rules.** You choose what you eat, your allergies, your city and, if you like, a budget and an address. Every dish is checked against these rules from then on.
-3. **Say what you feel like.** You type, speak or tap a button, in English or Hinglish: "something spicy under 300". Or you turn the pages of the menu yourself.
-4. **Get up to three dishes.** Genie shows dishes that fit you, with price, spice, delivery time and rating. If your wish is not clear, it first asks one question.
+1. **Feel like a regular.** You open the website and tap "Try the demo", or you sign up with your name, an email and a password.
+2. **List Do's and don'ts.** You choose what you eat, your allergies, your city and, if you like, a budget and an address. Every dish is checked against these rules from then on.
+3. **Order from anywhere.** You type or speak to Genie, in English or Hinglish: "something spicy under 300". Or you ask in Claude, through the Twiggy connector. You can also tap a button, or turn the pages of the menu yourself.
+4. **A platter of picks.** Genie shows up to three dishes that fit you, with price, spice, delivery time and rating. If your wish is not clear, it first asks one question.
 5. **Choose and change.** You pick a dish, and it goes into your cart. You can still say "make it two", or swap it for something less spicy.
-6. **Check your order.** You see the dishes, the address, the delivery time and the exact total. Nothing has been ordered yet.
+6. **Check.** You see the dishes, the address, the delivery time and the exact total. Nothing has been ordered yet.
 7. **Say yes.** Only your own yes places the order. If the total is above your budget or above ₹2,000, Twiggy tells you so, and you say yes to the exact amount.
-8. **Follow it.** The order page and the chat show each new status by themselves, until the food is delivered. For the first three minutes you can cancel.
-9. **Come back.** Next time the menu opens with your usual dishes, and "my usual" is enough to start.
+8. **Track.** The order page and the chat show each new status by themselves, until the food is delivered. For the first three minutes you can cancel.
+9. **Order again.** Next time the menu opens with your usual dishes, and "my usual" is enough to start.
 
 You can also take steps 3 to 6 in Claude or Cursor. The yes in step 7 is still yours, on Twiggy's own page.
 
@@ -199,9 +199,11 @@ Each part says what it does, why it is there and how to try it. The examples use
 
 ### Suggestions based on time of day and weather
 
-**What it does.** The weather makes an offer, and you decide. When it rains in your city, or it is 20° or colder, Genie's box asks "It's raining in Mumbai. Something spicy?". From 33° it asks "Something mild?". One tap searches for that, exactly as if you had typed it, and your food rules count as always. If no dish fits them, there is no offer: no Jain dish here is spicy, for example, so a Jain guest sees only the mild offer. The time of day is used for "You might like": other kinds of food in the morning than at night.
+**What it does.** The line at the top of Genie's box fits the moment. When it rains in your city, or it is 20° or colder, it asks "It's raining in Mumbai. Something spicy?", with a button. From 33° it asks "Something mild?". One tap searches for that, exactly as if you had typed it, and your food rules count as always. If no dish fits them, there is no offer: no Jain dish here is spicy, for example, so a Jain guest sees only the mild offer.
 
-![Genie's box says: It's raining in Delhi. Something spicy?](docs/weather.png)
+Without a weather offer, the line goes by the time in India: "Up for some breakfast?" from 10 AM, "Up for some lunch?" from 12, "Up for a snack?" from 4 PM, "Up for some dinner?" from 7 PM, and "Hungry?" from 11 PM until the morning. This line is only a friendly question. The time also counts for "You might like": other kinds of food in the morning than at night.
+
+![The first menu page. Genie's box shows a rain cloud and says: It's raining in Delhi. Something spicy? Beside it is the button: Show me something spicy](docs/weather.png)
 
 *Real rain in Delhi: Genie offers something spicy. You can tap it or ignore it.*
 
@@ -209,7 +211,7 @@ Each part says what it does, why it is there and how to try it. The examples use
 
 **How to try it.** Open the first menu page on a rainy, cold or hot day. On your own computer, put `PRETEND_WEATHER=rain` (or `hot`, or `cold`) into `.env` and restart the app. The offer goes away after a tap or a message, and never shows while an order is on its way.
 
-The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets only the middle of your city and nothing about you. If it is slow or away, there is no offer, and everything else works.
+The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets only the middle of your city and nothing about you. The page never waits for it. If it is slow or away, you see the line for the time of day, and everything else works.
 
 ### Talk to Genie
 
@@ -305,7 +307,7 @@ The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets onl
 
 ### Hinglish
 
-**What it does.** You can write "kuch teekha chahiye 300 ke andar, jaldi", also in Hindi letters, and Genie answers in Hinglish. Our own code reads the allergies, prices, times, yes and no. It knows that "do" can mean "two" or "give". Most buttons and the facts of a dish stay in English.
+**What it does.** You can write "kuch teekha chahiye 300 ke andar, jaldi", also in Hindi letters, and Genie answers in Hinglish. Our own code reads the allergies, prices, times, yes and no. It knows that "do" can mean "two" or "give". The first page of the menu, most buttons and the facts of a dish are always in English.
 
 **Why it is there.** Many people in India talk about food like this.
 

@@ -92,16 +92,37 @@ html { overscroll-behavior-x: none; }
 .talk-save p { flex: 1 0 calc(100% - 8rem); min-width: 0; font-weight: 500; }
 .talk-save > button:not(.start-over) { min-height: 2.375rem; padding: 0 0.875rem; border-radius: 1.1875rem; background: #fff; color: var(--leaf); font-size: 0.9062rem; font-weight: 600; white-space: nowrap; }
 
-/* "It's raining in Mumbai. Something spicy?": one line and one button, under the text box. On a phone
-   the line has its own row, and the link and the button share the next one. */
-.talk-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem 0.75rem; font-size: 0.9375rem; line-height: 1.3; animation: come-in 240ms ease-out; }
-.talk-offer p { flex: 1 0 100%; font-weight: 500; }
-.talk-offer a { flex: 1 1 6rem; padding: 0.25rem 0; color: inherit; font-size: 0.75rem; text-decoration: underline; text-underline-offset: 0.125rem; opacity: 0.88; }
+/* The heading of the first page. Its place is kept while we don't know the weather yet. */
+.talk-line.is-first { min-height: 1.18em; text-wrap: balance; animation: come-in 240ms ease-out; }
+.talk-line.is-first:empty { animation: none; }
+/* The weather icon stands beside the first row, and the next row starts below the words. */
+.talk-line.has-icon { display: flex; gap: 0.375rem; }
+.talk-line.has-icon .icon { margin-top: calc((1.18em - 1.375rem) / 2); }
+
+/* "It's raining in Mumbai. Something spicy?" is that heading, and this is its button and its link:
+   the next row on a phone, and the same row on a laptop. */
+.talk-offer { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; animation: come-in 240ms ease-out; }
+.talk-offer a { padding: 0.25rem 0; color: inherit; font-size: 0.75rem; text-decoration: underline; text-underline-offset: 0.125rem; opacity: 0.88; }
 .talk-offer a span { white-space: nowrap; }
 .talk-offer button { min-height: 2.375rem; margin-left: auto; padding: 0 0.875rem; border-radius: 1.1875rem; background: #fff; color: var(--leaf); font-size: 0.9062rem; font-weight: 600; white-space: nowrap; }
 .talk-offer button:disabled { opacity: 0.5; }
+@media (max-width: 819px) {
+  .talk-top:has(.log-button) > .talk-offer { margin-right: -2.75rem; } /* the round button is above this row */
+}
+@media (max-width: 379px) {
+  .talk:has(.is-first) input::placeholder { font-size: 0.875rem; }
+  .talk-offer { gap: 0.375rem; }
+  .talk-offer a { max-width: 6.25rem; }
+  .talk-offer button { padding: 0.125rem 0.6875rem; line-height: 1.15; white-space: normal; text-wrap: balance; }
+}
 @media (min-width: 820px) {
-  .talk-offer p, .talk-offer a { flex: none; }
+  .talk-offer { flex: none; margin: -0.3125rem 0; } /* the box is not higher than with only a line */
+  .talk-words:has(+ .talk-offer) .is-medium { font-size: 1.4375rem; } /* the longest city still fits in one row, with its icon */
+  .talk-offer a { max-width: 6.25rem; text-align: right; }
+  /* the cart button needs that place, so the offer gets its own row */
+  .talk-top:has(> .talk-offer ~ .cart-button) { flex-wrap: wrap; }
+  .talk-offer:has(~ .cart-button) { order: 1; flex: 1 0 100%; margin: 0; }
+  .talk-offer:has(~ .cart-button) a { max-width: none; }
 }
 
 /* "Start over": in the first line of the box on a laptop, else at its foot */

@@ -79,7 +79,7 @@ Blue is who calls, yellow is AI, green is our own code, and grey is other outsid
 | --- | --- | --- |
 | Gemini and Groq | Genie's AI: Gemini 3.5 Flash-Lite, then gpt-oss-120b on Groq, then Gemini 3.1 Flash-Lite | The next model takes over. Without any, the menu, the buttons, the search and ordering still work |
 | Gnani | Writes down spoken messages and reads Genie's answers aloud | The browser's own listening and voice |
-| Open-Meteo | The weather in the person's city | The first page has no weather offer |
+| Open-Meteo | The weather in the person's city | The first page shows a line for the time of day, such as "Up for some lunch?", instead of the weather offer |
 
 Only our server calls these services. Open-Meteo gets the fixed middle of the city, never the person's own location. The page itself loads only its font from another server, Google Fonts.
 

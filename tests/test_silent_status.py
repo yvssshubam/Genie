@@ -93,9 +93,11 @@ const { isLive } = await vite.ssrLoadModule('/src/orderStatus.js')
 const nothing = { querySelector: () => null, addEventListener() {}, removeEventListener() {} }
 let known
 let before
+let early = null // the weather answer that App.jsx asked for
 const props = () => ({
   path: location.pathname, table: { current: nothing },
-  start: { first: given.first, chat: before }, user: given.user, choices: given.choices,
+  start: { first: given.first, chat: before, weather: early },
+  user: given.user, choices: given.choices,
   cart: given.cart, loadCart: async () => given.cartAfter ?? given.cart, loadUser: async () => {},
   orders: {
     live: known.orders.filter(isLive), all: known.orders, lines: known.lines, now: Date.now(),

@@ -26,10 +26,11 @@
         const isFirstPage = ['', 'chat'].includes(section)
         const isMenu = isFirstPage || ['cuisine', 'cart'].includes(section) || (section === 'orders' && id)
         const isCover = ['login', 'signup', 'setup'].includes(section)
-        let wasLoggedIn, isOpened // a browser can refuse to remember things
+        let wasLoggedIn, isOpened, hasWritten // a browser can refuse to remember things
         try {
           wasLoggedIn = localStorage.getItem('twiggy-in')
           isOpened = sessionStorage.getItem('twiggy-opened')
+          hasWritten = sessionStorage.getItem('twiggy-wrote')
         } catch {}
 
         // closed: the closed menu lands on the table. table: only the table. plain: nothing yet.
@@ -39,6 +40,7 @@
         const paths = ['/api/me', '/api/choices']
         if (wasLoggedIn) paths.push('/api/cart', '/api/orders/updates')
         if (wasLoggedIn && isMenu) paths.push('/api/menu', '/api/chat')
+        if (wasLoggedIn && !section && !hasWritten) paths.push('/api/menu/weather') // nothing waits for it
         window.early = {}
         for (const path of paths) {
           window.early[path] = fetch(path)
