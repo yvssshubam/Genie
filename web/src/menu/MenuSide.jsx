@@ -685,6 +685,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
           onOnlyHere: () => answerAllergy('this_chat'),
         }}
         onStartOver={canStartOver ? startOver : undefined}
+        startOverHint={cart?.item_count > 0 ? lines.startOverHint : undefined}
         orderNews={news.length > 0 ? { lines: news, onClose: closeNews } : undefined}
         isBusy={!isFree}
       />

@@ -4,7 +4,9 @@ Node runs the real page of the menu, with a pretend React. The chats are real, a
 fake.
 """
 
+import json
 import re
+import subprocess
 
 import pytest
 
@@ -12,7 +14,7 @@ from app.db.session import transaction
 from app.services.cart import add_to_cart
 from tests.helpers import FakeAI, open_chat, user_id_of
 from tests.test_chat import DOSA, add
-from tests.test_silent_status import PRETEND, SRC, needs_packages, run_pages
+from tests.test_silent_status import PRETEND, SRC, WEB, needs_packages, run_pages
 from tests.test_waiter import ask, look
 
 pytestmark = pytest.mark.usefixtures("one_version")
@@ -23,6 +25,7 @@ CART = {
     "english": f"{ENGLISH} Your cart is still here.",
     "hinglish": f"{HINGLISH} Aapka cart waise hi hai.",
 }
+HINTS = {"english": "Your cart stays as it is.", "hinglish": "Aapka cart waise hi rahega."}
 
 # Is the button there? Then `act` (if there is one): what happens on the page.
 LOOK = """
@@ -33,6 +36,7 @@ for (const { path, act } of given.pages) {
   await settle(4)
   const look = () => ({
     path: location.pathname, hasButton: Boolean(talkBox.props.onStartOver),
+    hint: talkBox.props.startOverHint ?? null,
     line: talkBox.props.line, wishes: talkBox.props.wishes.map((one) => one.label),
   })
   const steps = [look()]
@@ -145,6 +149,8 @@ def test_genie_asks_again_and_the_first_page_opens(server, play, tmp_path, langu
     assert before["hasButton"]
     plain = {"english": ENGLISH, "hinglish": HINGLISH}[language]
     line = CART[language] if has_cart else plain
+    assert before["hint"] == (HINTS[language] if has_cart else None)
+    after.pop("hint")  # nobody sees it without the button
     assert after == {"path": "/", "hasButton": False, "line": line, "wishes": []}
     assert seen["gnani"] == 0
 
@@ -173,6 +179,82 @@ def test_it_says_which_allergy_does_not_count_any_more(server, play, tmp_path):
     given["cartAfter"] = chat.browser.get("/api/cart").json()
     (seen,) = look_at(given, "/chat", act="tap")
     assert seen["steps"][-1]["line"] == f"{ENGLISH} I don’t leave out peanut any more."
+
+
+# The talk box as HTML, made with the real React
+DRAW = """
+import { createServer } from 'vite'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+let text = ''
+for await (const part of process.stdin) text += part
+const { cache, boxes } = JSON.parse(text)
+const vite = await createServer({
+  root: process.cwd(), configFile: false, logLevel: 'error', appType: 'custom', cacheDir: cache,
+  optimizeDeps: { noDiscovery: true },
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+})
+const { default: TalkBox } = await vite.ssrLoadModule('/src/pieces/TalkBox.jsx')
+const run = () => {}
+const always = { words: '', onWords: run, onSend: run, onStartOver: run }
+const pages = boxes.map((box) => (
+  renderToStaticMarkup(createElement(TalkBox, { ...always, ...box }))
+))
+await vite.close()
+console.log(JSON.stringify(pages))
+process.exit(0)
+"""
+
+
+def draw(tmp_path, *boxes: dict) -> list[str]:
+    done = subprocess.run(
+        ["node", "--input-type=module", "--eval", DRAW],
+        input=json.dumps({"cache": (tmp_path / "vite").as_posix(), "boxes": boxes}),
+        capture_output=True,
+        cwd=WEB,
+        encoding="utf-8",
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    return json.loads(done.stdout.splitlines()[-1])
+
+
+@needs_packages
+def test_a_screen_reader_can_read_the_hint(tmp_path):
+    """The button keeps its name, and the hint describes it, also while nobody can see the hint."""
+    small = {"line": "Pick one", "startOverHint": HINTS["english"]}
+    grown = small | {"question": "Which one?"}
+    save = small | {"toSave": {"line": "You mentioned dairy. Save this?"}}
+    for html in draw(tmp_path, small, grown, save):
+        buttons = re.findall(r'<button[^>]*class="start-over .*?</button>', html)
+        assert buttons
+        ids = set()
+        for button in buttons:
+            assert 'aria-label="Start over"' in button
+            assert "title=" not in button  # not the grey box of the browser
+            (one,) = re.findall(r'aria-describedby="([^"]+)"', button)
+            assert f'<span id="{one}" class="start-over-hint">{HINTS["english"]}</span>' in button
+            ids.add(one)
+        assert len(ids) == len(buttons)
+
+
+@needs_packages
+def test_no_hint_with_an_empty_cart(tmp_path):
+    (html,) = draw(tmp_path, {"line": "Pick one"})
+    assert "Start over" in html
+    assert "start-over-hint" not in html
+    assert "aria-describedby" not in html
+
+
+def test_the_hint_shows_only_with_a_mouse_or_the_keyboard():
+    css = (SRC / "site.css").read_text(encoding="utf-8")
+    assert re.search(r"^\.start-over-hint \{ display: none;", css, re.M)
+    laptop = "@media (min-width: 820px) and (hover: hover) {"
+    assert css.count(laptop) == 1
+    rules = css.split(laptop)[1].split("\n}")[0]
+    assert ".start-over:enabled:is(:hover, :focus-visible) .start-over-hint" in rules
+    assert "pointer-events: none" in rules
+    assert css.count(".start-over-hint") == 1 + rules.count(".start-over-hint")
 
 
 def test_no_page_says_new_chat_any_more():

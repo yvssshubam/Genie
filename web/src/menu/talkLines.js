@@ -20,6 +20,7 @@ const ENGLISH = {
   startOver: 'Sure, what do you feel like now?',
   emptyNow: 'Your cart is empty now.', // the same words as in cart_truth.py
   cartStays: 'Your cart is still here.',
+  startOverHint: 'Your cart stays as it is.',
   showAgain: (allergies) => `I don’t leave out ${allergies} any more.`,
   // only read aloud
   total: (amount) => `The total is ₹${amount}.`,
@@ -45,6 +46,7 @@ const HINGLISH = {
   startOver: 'Theek hai, ab kya khane ka mann hai?',
   emptyNow: 'Aapka cart ab khaali hai.',
   cartStays: 'Aapka cart waise hi hai.',
+  startOverHint: 'Aapka cart waise hi rahega.',
   showAgain: (allergies) => `Ab ${allergies} wali dishes bhi dikhengi.`,
   total: (amount) => `Total ₹${amount} hai.`,
   tapToOrder: 'Order karne ke liye button dabaiye.',

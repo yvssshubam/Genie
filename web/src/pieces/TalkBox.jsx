@@ -27,6 +27,7 @@ const NO_STEPS = []
 // onShowLog     opens "Our chat so far". Leave it out while there is nothing to read
 // toSave        { line, onSave, onOnlyHere }: an allergy that the person said. It stays on every page until a tap
 // onStartOver   clears the wishes and opens the first menu page. Leave it out where Genie has nothing on the page
+// startOverHint one short line beside that button, for a mouse or the keyboard. Leave it out when the cart is empty
 // orderNews     { lines: [{ id, text }], onClose }: the newest status of an order, until the person closes it or goes on
 // isBusy        an answer is coming: these small buttons wait
 // cart          { count, total } or null. No cart button when it is empty
@@ -34,7 +35,7 @@ export default function TalkBox({
   line, question, said, choices = [], suggestions = [], wishes = [], placeholder, isSlim, hasNews,
   steps = NO_STEPS, isWorking,
   isListening, isWriting, isBrowserMic, voiceLine, words, onWords, onMic, isSpeakerOn, onSpeaker, onSend, onClose, onShowLog, cart, onCart,
-  toSave, onStartOver, orderNews, isBusy,
+  toSave, onStartOver, startOverHint, orderNews, isBusy,
 }) {
   const isLong = line.length > 120
   const isGrown = Boolean(question) || isLong
@@ -45,7 +46,7 @@ export default function TalkBox({
     <StepsButton steps={steps} isOpen={isOpen} onClick={() => setOpenSteps(isOpen ? null : steps)} />
   )
   const startOverAtTheFoot = onStartOver && !isListening && (
-    <StartOverButton place="in-foot" onClick={onStartOver} isBusy={isBusy} />
+    <StartOverButton place="in-foot" onClick={onStartOver} hint={startOverHint} isBusy={isBusy} />
   )
   const shownLine = isWorking ? <Sentences text={line} /> : line
 
@@ -122,7 +123,7 @@ export default function TalkBox({
                   <Icon name="chat" />
                 </button>
               )}
-              {onStartOver && <StartOverButton place="in-top" onClick={onStartOver} isBusy={isBusy} />}
+              {onStartOver && <StartOverButton place="in-top" onClick={onStartOver} hint={startOverHint} isBusy={isBusy} />}
               {cart && !isSlim && <CartButton place="in-talk" {...cart} onClick={onCart} />}
             </div>
           )}
@@ -196,11 +197,14 @@ export default function TalkBox({
 }
 
 // In the first line of the box on a laptop, and at its foot on a phone and in a grown box. There it
-// shares a row with "Save this?", so that the box stays low.
-function StartOverButton({ place, onClick, isBusy }) {
+// shares a row with "Save this?", so that the box stays low. The styles decide when the hint shows.
+// A screen reader reads it after the name of the button.
+function StartOverButton({ place, onClick, hint, isBusy }) {
+  const hintId = `start-over-hint-${place}`
   return (
-    <button type="button" className={`start-over ${place}`} onClick={onClick} disabled={isBusy}>
+    <button type="button" className={`start-over ${place}`} onClick={onClick} disabled={isBusy} aria-label="Start over" aria-describedby={hint && hintId}>
       <Icon name="again" size={16} /> Start over
+      {hint && <span id={hintId} className="start-over-hint">{hint}</span>}
     </button>
   )
 }

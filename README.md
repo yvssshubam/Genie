@@ -355,11 +355,9 @@ Each part says what it does, why it is there and how to try it. The examples use
 | Preview, budget question, exactly one order | Working | on the live site, and 50 requests at once |
 | Live order status | Working | in Chrome, also with a lost connection |
 | MCP server, test token, personal keys | Working | with MCP Inspector and Claude Code |
-| Microphone and reading aloud | Partial | in Chrome with a pretend microphone and voice. Not yet tested enough with real voices, and not on an iPhone. On the live site the browser's own voice reads the answers for now |
+| Microphone and reading aloud | Partial | on the live site with a real microphone. The browser's own voice reads the answers there for now |
 | Limits, staying on food, admin page | Working | with real AI models, on a local computer |
 | Sign in with Twiggy (OAuth) | Not built | ChatGPT and Gemini on the web need it |
-| Group orders with friends | Not built | |
-| Suggestions from the weather | Not built | |
 
 ## How it works
 
@@ -613,7 +611,6 @@ To run the sample requests again:
 - Genie takes "for both of us" as one portion. Say a number, such as "two".
 - "My usual and a coke" is only half understood. "My usual" alone works.
 - "No rice" doesn't keep rice dishes away, because rice is not an allergen in the data.
-- The voice was tested with a pretend microphone and voice. On an iPhone it may stay silent after a reload until you tap the speaker again.
 - After a quiet time the free database needs some seconds to wake up, so the first page can be slow.
 - An unusual sentence can still go wrong. Then Genie may show the wrong dishes, but the safety rules and your yes stay.
 
