@@ -17,7 +17,7 @@ export default function FoodRulesPage({ choices, user, cart, loadUser, loadCart,
       <RulesForm choices={choices} user={user} loadUser={loadUser} loadCart={loadCart} />
       <ThisChat cart={cart} choices={choices} loadCart={loadCart} savedBudget={user.profile.budget} />
       <section className="plain-form plain-section">
-        <h2>Claude and Cursor</h2>
+        <h2>Your AI apps</h2>
         <p className="small">Order from your own AI app. You approve every order here.</p>
         <button className="second-button" onClick={() => goTo('/keys')}>
           Connect an app

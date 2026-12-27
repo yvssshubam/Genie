@@ -36,7 +36,7 @@ Twiggy is for people who can't decide what to eat, or don't want to read a whole
   - [Cart and checkout](#cart-and-checkout)
   - [Live order status](#live-order-status)
   - [Browse and search](#browse-and-search)
-  - [Order from Claude or Cursor](#order-from-claude-or-cursor)
+  - [Order from your AI apps](#order-from-your-ai-apps)
   - [When the AI is busy](#when-the-ai-is-busy)
   - [Genie stays on food](#genie-stays-on-food)
   - [The admin page](#the-admin-page)
@@ -60,7 +60,7 @@ Twiggy is for people who can't decide what to eat, or don't want to read a whole
 Twiggy has three parts:
 
 - **Food backend:** 120 restaurants and 3,000 dishes in six Indian cities, with menus, carts, orders and a delivery status.
-- **MCP server:** eight tools, so that assistants such as Claude or Cursor can use Twiggy too.
+- **MCP server:** eight tools, so that any AI app that takes an MCP server with a key can use Twiggy too, such as Claude or Cursor.
 - **Genie:** a web chat that uses those same eight tools.
 
 The AI only understands words. Ordinary code decides which dishes are allowed, picks them, and controls ordering.
@@ -300,13 +300,13 @@ Each part says what it does, why it is there and how to try it. The examples use
 
 **How to try it.** Tap **Browse** at the top, open a restaurant, and look for a dish with "has listed peanut".
 
-### Order from Claude or Cursor
+### Order from your AI apps
 
-**What it does.** Our MCP server gives other AI apps the same eight tools that Genie uses. You make a personal key, and your app then follows your food rules. You approve each order on our website.
+**What it does.** Our MCP server gives other AI apps the same eight tools that Genie uses. It works with any app that accepts an MCP server with a key. You make a personal key, and your app then follows your food rules. You approve every order on Twiggy.
 
 **Why it is there.** People already talk to an AI all day. They should be able to order there, just as safely.
 
-**How to try it.** Tap the person button, then **Connect an app**, and follow the page. Every detail is under [Use the MCP server](#use-the-mcp-server).
+**How to try it.** Tap the person button, then **Connect an app** under "Your AI apps", and follow the page. Every detail is under [Use the MCP server](#use-the-mcp-server).
 
 ### When the AI is busy
 
@@ -348,6 +348,7 @@ Each part says what it does, why it is there and how to try it. The examples use
 | MCP server, test token, personal keys | Working | with MCP Inspector and Claude Code |
 | Microphone and reading aloud | Partial | in Chrome with a pretend microphone and voice. Not yet tested enough with real voices, and not on an iPhone. On the live site the browser's own voice reads the answers for now |
 | Limits, staying on food, admin page | Working | with real AI models, on a local computer |
+| Sign in with Twiggy (OAuth) | Not built | ChatGPT and Gemini on the web need it |
 | Group orders with friends | Not built | |
 | Suggestions from the weather | Not built | |
 
@@ -523,7 +524,42 @@ curl -X POST http://localhost:8000/api/eval/token -H "Content-Type: application/
 
 The answer is `{"token": "..."}`.
 
-**Use your own account.** Log in on the website, open your food rules, tap "Connect an app" (`/keys`) and make a personal key. The page shows what to paste into Claude Code or Cursor. A key works for 60 days, and you can cancel it at any time.
+**Use your own account, with any AI app.** Log in on the website, open your food rules, tap "Connect an app" (`/keys`) and make a personal key. The page shows it only once, with a copy button for each value. A key works for 60 days, and you can cancel it at any time. Keep it private, like a password.
+
+| What the app asks for | What you paste |
+| --- | --- |
+| Address | `https://genie-mu-three.vercel.app/mcp` |
+| Header name | `Authorization` |
+| Header value | `Bearer <your key>` |
+
+*Claude:*
+
+1. Open Customize, then Connectors. Tap Add, then Add custom connector.
+2. Paste the address. If Claude asks about sign-in, choose No sign-in.
+3. Under Request headers, choose Authorization and paste the header value. If you don't see it, open Advanced. Then tap Add.
+
+In a Team or Enterprise account, only an owner can add a connector.
+
+*Claude Code:* run this in a terminal.
+
+```
+claude mcp add --transport http twiggy https://genie-mu-three.vercel.app/mcp --header "Authorization: Bearer <your key>"
+```
+
+*Cursor:* put this in the file `.cursor/mcp.json` in your home folder, save it and restart Cursor. If the file has other servers, add only the `twiggy` part.
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://genie-mu-three.vercel.app/mcp",
+      "headers": { "Authorization": "Bearer <your key>" }
+    }
+  }
+}
+```
+
+ChatGPT and Gemini on the web need a sign-in that Twiggy doesn't have yet. You approve every order on Twiggy.
 
 **Who says yes to an order**
 
@@ -541,6 +577,8 @@ No tool can approve an order, and no input can change this. The server decides i
 - MCP Inspector 2.20.0, with a test token: a blocked dish, add, preview, place and track.
 - Claude Code 2.1.357, with a personal key: search, add and preview. The order was placed when the person approved it on the website.
 - Claude Code with a personal key: an order approved on the live approval page, then tracked.
+
+The steps for a Claude connector and for Cursor follow their documentation. We haven't tried them by hand yet.
 
 ## Tests
 
