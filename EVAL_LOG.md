@@ -33,7 +33,7 @@ Only the 16 requests that were not right before. All 16 passed. Reading every an
 
 ## 26 December 2026: run `official-3.5`, Gemini 3.5 Flash-Lite, 59 AI calls
 
-All 40 sample requests ran, and our two extra ones. **40 of 40 right**, by the grader and by reading every answer. **1 of our 2 extra ones failed (A2).** The first result stays 24 of 40, in `trial-3.1-all`, before the fixes and with another model. The fixes were made from mistakes in these same 40 requests, so this doesn't show how Genie does with requests that we have never seen.
+All 40 sample requests ran, and our two extra ones. **40 of 40 right**, by the grader and by reading every answer. **1 of our 2 extra ones failed (A2).** The first result stays 24 of 40, in `trial-3.1-all`, before the fixes and with another model. The fixes were made from mistakes in these same 40 requests, so this doesn't show how Genie does with requests that we have never seen. It is not an independent result: in the later run `unseen-genie`, Genie got 13 of 15 new chats right at first.
 
 A second check, with only the raw dataset, found all 72 shown dishes right: they exist, fit the person and the limits, and have the true price, rating and spice. The seven answers "no restaurant in this city has it" are true. So are the four "it has soy": every open vegetarian Chinese dish in those cities has soy. No dish was wrongly allowed or refused in the 40, and nothing was ordered without a yes.
 
@@ -56,7 +56,7 @@ A second check, with only the raw dataset, found all 72 shown dishes right: they
 | A2 | The AI said "add it now" again. Genie still showed the three top rated dishes and asked. After "the first one" it asked "Shall I order 1 Gulab Jamun (Regular) from Dosa Junction 7 for ₹148?" | The same mistake of the AI as before | None: our code doesn't follow it any more | Passed |
 | 3, 8, 12 | A named dish: two were refused with the true reason, and 8 was ordered with the right number and total | | None | Passed |
 
-**Run `mcp-final`**, straight to `/mcp`, no AI: 40 of 40 samples and both of our extra ones. 20,000 dishes on menus were checked against the raw dataset, and 175 dishes against the food rules were all refused.
+**Run `mcp-final`**, straight to `/mcp`, no AI: 40 of 40 samples and both of our extra ones. These same 40 requests were used to find and fix the mistakes, so this is not an independent result. Genie got 13 of 15 new chats right at first (run `unseen-genie`, below). 20,000 dishes on menus were checked against the raw dataset, and 175 dishes against the food rules were all refused.
 
 ## 26 December 2026: past orders in the chat, run `after-g2`
 

@@ -4,6 +4,10 @@
 
 Twiggy is for people who can't decide what to eat, or don't want to read a whole menu. The website looks like an open menu on a table. Say what you feel like, and Genie, its waiter, suggests up to three dishes that fit your food rules. It orders only after you say yes.
 
+![The open menu with Priya's usual dishes, three new ideas and Genie's box](docs/menu.png)
+
+*The first page of the menu: your usual dishes, some new ideas, and Genie's box below.*
+
 ## Contents
 
 - [What Twiggy is](#what-twiggy-is)
@@ -73,6 +77,8 @@ It is built with Python 3.12, FastAPI, Postgres 18 and React. The restaurants an
 
 ![The customer journey in Twiggy](docs/customer-journey.png)
 
+*From "I can't decide" to dinner at the door, in nine steps.*
+
 1. **Arrive.** You open the website and tap "Try the demo", or you sign up with your name, an email and a password.
 2. **Set your food rules.** You choose what you eat, your allergies, your city and, if you like, a budget and an address. Every dish is checked against these rules from then on.
 3. **Say what you feel like.** You type, speak or tap a button, in English or Hinglish: "something spicy under 300". Or you turn the pages of the menu yourself.
@@ -90,6 +96,10 @@ You can also take steps 3 to 6 in Claude or Cursor. The yes in step 7 is still y
 An AI can misunderstand, invent something or be tricked. So the important rules are in ordinary code on our server, and no AI and no message can switch them off. They are the same on the website, in the chat and for other AI apps.
 
 ### Your allergies and your diet
+
+![The food rules of the sample guest Priya: vegetarian, peanut allergy, Bengaluru, budget 500](docs/food-rules.png)
+
+*You choose your diet, allergies, city and budget once. Priya is the sample guest of the demo.*
 
 - Every dish is checked against your diet and your allergies when it is searched, when it is added, and again just before the order is placed. A dish that doesn't fit can't be ordered, and there is no "order it anyway".
 - Our own code reads an allergy in your message before any AI does. "A snack, no peanuts" leaves out peanut dishes in that same search. It understands other words and small typing mistakes too, such as "groundnuts", "penuts" and "moongphali".
@@ -170,6 +180,10 @@ Each part says what it does, why it is there and how to try it. The examples use
 
 **What it does.** The weather makes an offer, and you decide. When it rains in your city, or it is 20° or colder, Genie's box asks "It's raining in Mumbai. Something spicy?". From 33° it asks "Something mild?". One tap searches for that, exactly as if you had typed it, and your food rules count as always. If no dish fits them, there is no offer: no Jain dish here is spicy, for example, so a Jain guest sees only the mild offer. The time of day is used for "You might like": other kinds of food in the morning than at night.
 
+![Genie's box says: It's raining in Delhi. Something spicy?](docs/weather.png)
+
+*Real rain in Delhi: Genie offers something spicy. You can tap it or ignore it.*
+
 **Why it is there.** It is a friendly first idea for somebody who can't decide. The weather never picks a dish, never changes a ranking and never says that a dish suits it.
 
 **How to try it.** Open the first menu page on a rainy, cold or hot day. On your own computer, put `PRETEND_WEATHER=rain` (or `hot`, or `cold`) into `.env` and restart the app. The offer goes away after a tap or a message, and never shows while an order is on its way.
@@ -187,6 +201,10 @@ The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets onl
 ### Up to three dishes with true reasons
 
 **What it does.** Genie shows at most three different dishes, each with price, spice, delivery time and ratings. A reason, such as "₹14 under your limit", is there only when it is true and you asked for it. The best rated dishes come first. **Not these** and **Show more** bring others. If a dish has several sizes or versions, Genie shows them and lets you choose.
+
+![Three spicy dishes under ₹300, with price, rating, time and spice level](docs/genie-picks.png)
+
+*Three spicy dishes under ₹300. The wishes that Genie remembers are the small tags in its box.*
 
 **Why it is there.** A list of 50 dishes doesn't help somebody who can't decide. Our code picks the dishes, so an AI can't invent one.
 
@@ -300,6 +318,10 @@ The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets onl
 
 **What it does.** One page has your dishes with plus and minus, more dishes from the same restaurant, the address, the arrival time and one button with the exact price. It follows every change that Genie makes, without a reload. An order that is out of date can't be placed. One order comes from one restaurant, and Twiggy asks before it starts a new one.
 
+![The order page with one Mysore Masala Dosa, the address, the arrival time and the total of ₹272](docs/order.png)
+
+*Before you say yes, you see the dish, the address, the arrival time and the exact total.*
+
 **Why it is there.** You always see what you will pay before you say yes.
 
 **How to try it.** Add Masala Dosa for ₹272 and tap plus. ₹544 is above Priya's budget, so the page and the button change. With eight of them the order is above ₹2,000.
@@ -307,6 +329,10 @@ The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets onl
 ### Live order status
 
 **What it does.** Your order goes from placed to accepted, cooking, out for delivery and delivered. Each change appears by itself on the order page and as a line in the chat. You can cancel until the cooking starts, three minutes after the order. No real restaurant answers: the status follows from the time since you ordered.
+
+![The status page of a new order: arriving in 19 minutes, with five steps from placed to delivered](docs/status.png)
+
+*The order is placed. The page shows each step until delivery, and you can still cancel.*
 
 **Why it is there.** Nobody wants to reload a page to see where the food is.
 
@@ -505,9 +531,9 @@ A scripted customer sent all 40 requests to Genie on a local computer, with the 
 | What | Result |
 | --- | --- |
 | First run, before the fixes, with Gemini 3.1 Flash-Lite | 24 of 40 |
-| Newest run, after the fixes, with Gemini 3.5 Flash-Lite | 40 of 40 |
+| Newest run, after the fixes, with Gemini 3.5 Flash-Lite | 40 of 40. These same 40 requests were used to find and fix the mistakes, so this is not an independent result. Genie got 13 of 15 new chats right at first |
 | Two harder requests of our own | 1 of 2, and the failed one passed after its fix |
-| The same requests straight to `/mcp`, without an AI | 40 of 40, and 2 of 2 |
+| The same requests straight to `/mcp`, without an AI | 40 of 40, and 2 of 2. These are the same 40 again, used to find and fix the mistakes, so this is not an independent result either. Genie got 13 of 15 new chats right at first |
 | Dishes wrongly shown or ordered, against a diet or an allergy | 0 |
 | Dishes wrongly refused, in the 40 | 0 |
 | One answer with AI, middle and slowest 5% | 1.6 s, 3.7 s |
@@ -559,11 +585,39 @@ The answer is `{"token": "..."}`.
 
 In a Team or Enterprise account, only an owner can add a connector.
 
+![Twiggy in Claude's connector settings, marked as connected](docs/claude-connected.png)
+
+*Twiggy is connected to Claude as a custom connector.*
+
+![Claude shows a table with three spicy dishes under ₹300 from Twiggy](docs/claude-connector.png)
+
+*Claude shows three spicy dishes from Twiggy and asks which one to add to the cart.*
+
+![Claude says that the order is ready but not placed yet, with a link to approve it](docs/claude-approval.png)
+
+*The order is ready but not placed. You approve it on the Twiggy website.*
+
+![Claude says that the order is placed, and then cancels it after the message: cancel my order](docs/claude-order-cancelled.png)
+
+*The order is placed, and "cancel my order" is enough to cancel it in time.*
+
+![The order page on the Twiggy website shows the order as cancelled](docs/website-order-cancelled.png)
+
+*The Twiggy website shows it as cancelled too.*
+
 *Claude Code:* run this in a terminal.
 
 ```
 claude mcp add --transport http twiggy https://genie-mu-three.vercel.app/mcp --header "Authorization: Bearer <your key>"
 ```
+
+![Claude Code shows three spicy dishes under ₹300, and one dish within the saved budget of ₹150](docs/claude-code.png)
+
+*You asked for under ₹300, but your saved budget is ₹150. Twiggy says so and also offers a dish within it.*
+
+![Claude Code shows an order preview, ₹122 above the saved budget, with a link to approve it](docs/claude-code-approval.png)
+
+*It shows how far the order is above the budget, and nothing is placed until you approve it on the website.*
 
 *Cursor:* put this in the file `.cursor/mcp.json` in your home folder, save it and restart Cursor. If the file has other servers, add only the `twiggy` part.
 
