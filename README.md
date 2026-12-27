@@ -8,8 +8,29 @@ Twiggy is for people who can't decide what to eat, or don't want to read a whole
 
 *The first page of the menu: your usual dishes, some new ideas, and Genie's box below.*
 
+## The problem
+
+**You're hungry, you open a food app, and you still can't decide.**
+
+![Without Twiggy, Priya reads the whole menu, checks each dish and still can't decide. With Twiggy, Priya says what they feel like, sees up to three dishes that fit, and says yes.](docs/problem.png)
+
+In a restaurant, you ask the waiter "what's good here?" In a food app, there is nobody to ask. You get a long list and do the work yourself:
+
+1. **Too much to read.** Our dataset alone has 120 restaurants and 3,000 dishes. Most people don't want to read a menu, they want a good suggestion.
+2. **You have to check every dish yourself.** Is it vegetarian? Is it within my budget? Does it have peanut? The name often doesn't tell: of the 372 dishes with peanut in our dataset, 312 don't have the word in their name.
+3. **An AI alone is not safe enough.** People now order through assistants like Claude. But an AI can guess wrong, miss an allergy or order something nobody agreed to.
+
+**Twiggy brings the waiter back.** You say what you feel like, and Genie suggests up to three dishes.
+
+| The problem | What Twiggy does |
+| --- | --- |
+| Too much to read | You say "something spicy under 300", by text or voice, in English or Hinglish, and see up to three dishes |
+| Checking every dish | Your diet, allergies and budget are saved once and used in every search |
+| An AI can be wrong | Our own code checks the food rules, not the AI, and nothing is ordered without your yes. The same rules count when you order from Claude |
+
 ## Contents
 
+- [The problem](#the-problem)
 - [What Twiggy is](#what-twiggy-is)
 - [The customer journey](#the-customer-journey)
 - [How Twiggy keeps you safe](#how-twiggy-keeps-you-safe)
@@ -399,7 +420,7 @@ The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets onl
 
 ## How it works
 
-This part is for people who want to know what happens inside.
+This part is for people who want to know what happens inside. The diagram, the tables and the reasons for our choices are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ### How Genie orders
 
