@@ -28,6 +28,7 @@ const NO_STEPS = []
 // toSave        { line, onSave, onOnlyHere }: an allergy that the person said. It stays on every page until a tap
 // onStartOver   clears the wishes and opens the first menu page. Leave it out where Genie has nothing on the page
 // startOverHint one short line beside that button, for a mouse or the keyboard. Leave it out when the cart is empty
+// offer         { line, button, onTake }: one line and one button, because of the weather. It waits while the box has something else to ask
 // orderNews     { lines: [{ id, text }], onClose }: the newest status of an order, until the person closes it or goes on
 // isBusy        an answer is coming: these small buttons wait
 // cart          { count, total } or null. No cart button when it is empty
@@ -35,7 +36,7 @@ export default function TalkBox({
   line, question, said, choices = [], suggestions = [], wishes = [], placeholder, isSlim, hasNews,
   steps = NO_STEPS, isWorking,
   isListening, isWriting, isBrowserMic, voiceLine, words, onWords, onMic, isSpeakerOn, onSpeaker, onSend, onClose, onShowLog, cart, onCart,
-  toSave, onStartOver, startOverHint, orderNews, isBusy,
+  toSave, onStartOver, startOverHint, offer, orderNews, isBusy,
 }) {
   const isLong = line.length > 120
   const isGrown = Boolean(question) || isLong
@@ -48,6 +49,7 @@ export default function TalkBox({
   const startOverAtTheFoot = onStartOver && !isListening && (
     <StartOverButton place="in-foot" onClick={onStartOver} hint={startOverHint} isBusy={isBusy} />
   )
+  const isQuiet = !isGrown && !isWorking && !isListening && !isWriting && !toSave
   const shownLine = isWorking ? <Sentences text={line} /> : line
 
   // A long message doesn't fit in the box. While the person speaks, its newest words show.
@@ -166,6 +168,7 @@ export default function TalkBox({
               {voiceLine}
             </p>
           )}
+          {offer && isQuiet && <WeatherOffer {...offer} isBusy={isBusy} />}
           {!isGrown && !isListening && !isWriting && suggestions.length > 0 && (
             <div className="suggestions">
               {wishes.map((wish) => (
@@ -206,6 +209,19 @@ function StartOverButton({ place, onClick, hint, isBusy }) {
       <Icon name="again" size={16} /> Start over
       {hint && <span id={hintId} className="start-over-hint">{hint}</span>}
     </button>
+  )
+}
+
+// The link is the credit that the licence of the weather data asks for.
+function WeatherOffer({ line, button, onTake, isBusy }) {
+  return (
+    <div className="talk-offer">
+      <p role="status">{line}</p>
+      <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">
+        Weather by <span>Open-Meteo.com</span>
+      </a>
+      <button type="button" onClick={onTake} disabled={isBusy}>{button}</button>
+    </div>
   )
 }
 

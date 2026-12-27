@@ -19,6 +19,7 @@ Twiggy is for people who can't decide what to eat, or don't want to read a whole
   - [Sign up and food rules](#sign-up-and-food-rules)
   - [The open menu](#the-open-menu)
   - [Your usual and new ideas](#your-usual-and-new-ideas)
+  - [Suggestions based on time of day and weather](#suggestions-based-on-time-of-day-and-weather)
   - [Talk to Genie](#talk-to-genie)
   - [Up to three dishes with true reasons](#up-to-three-dishes-with-true-reasons)
   - [Buttons that need no AI](#buttons-that-need-no-ai)
@@ -165,6 +166,16 @@ Each part says what it does, why it is there and how to try it. The examples use
 
 **How to try it.** Open the demo: Masala Dosa and Kadai Paneer are Priya's usuals. Turn the page for the new ideas. In the morning you see other dishes than at night.
 
+### Suggestions based on time of day and weather
+
+**What it does.** The weather makes an offer, and you decide. When it rains in your city, or it is 20° or colder, Genie's box asks "It's raining in Mumbai. Something spicy?". From 33° it asks "Something mild?". One tap searches for that, exactly as if you had typed it, and your food rules count as always. If no dish fits them, there is no offer: no Jain dish here is spicy, for example, so a Jain guest sees only the mild offer. The time of day is used for "You might like": other kinds of food in the morning than at night.
+
+**Why it is there.** It is a friendly first idea for somebody who can't decide. The weather never picks a dish, never changes a ranking and never says that a dish suits it.
+
+**How to try it.** Open the first menu page on a rainy, cold or hot day. On your own computer, put `PRETEND_WEATHER=rain` (or `hot`, or `cold`) into `.env` and restart the app. The offer goes away after a tap or a message, and never shows while an order is on its way.
+
+The weather comes from [Open-Meteo.com](https://open-meteo.com/), which gets only the middle of your city and nothing about you. If it is slow or away, there is no offer, and everything else works.
+
 ### Talk to Genie
 
 **What it does.** The green box is on every page of the menu. You write what you want in your own words, and Genie finds dishes, changes your cart and prepares your order.
@@ -255,7 +266,7 @@ Each part says what it does, why it is there and how to try it. The examples use
 
 ### Hinglish
 
-**What it does.** You can write "kuch teekha chahiye 300 ke andar, jaldi", also in Hindi letters, and Genie answers in Hinglish. Our own code reads the allergies, prices, times, yes and no. It knows that "do" can mean "two" or "give". Buttons and the facts of a dish stay in English.
+**What it does.** You can write "kuch teekha chahiye 300 ke andar, jaldi", also in Hindi letters, and Genie answers in Hinglish. Our own code reads the allergies, prices, times, yes and no. It knows that "do" can mean "two" or "give". Most buttons and the facts of a dish stay in English.
 
 **Why it is there.** Many people in India talk about food like this.
 
@@ -351,6 +362,7 @@ Each part says what it does, why it is there and how to try it. The examples use
 | Diet and allergy checks | Working | against the raw dataset, see [Results](#results-of-the-40-sample-requests) |
 | Genie: dishes, questions, changes, swaps, wishes | Working | with real AI models |
 | Your usual, last order, new ideas | Working | with sample orders |
+| Suggestions based on time of day and weather | Working | in Chrome, with pretend rain, heat and cold |
 | Hinglish | Working | with real AI models. Rare spellings can be missed |
 | Preview, budget question, exactly one order | Working | on the live site, and 50 requests at once |
 | Live order status | Working | in Chrome, also with a lost connection |

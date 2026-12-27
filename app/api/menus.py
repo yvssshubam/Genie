@@ -6,7 +6,9 @@ from fastapi import APIRouter, Query
 
 from app.api.visitor import CurrentUserId
 from app.db.session import transaction
+from app.genie.weather_offer import weather_offer
 from app.policy.restaurant_text import CUISINES
+from app.policy.weather_offer import WeatherOffer
 from app.policy.wishes import Wishes
 from app.services import menu_pages, search
 from app.services.answers import MenuAnswer, RestaurantList, SearchAnswer
@@ -29,6 +31,12 @@ def cuisine_page(user_id: CurrentUserId, name: Literal[tuple(CUISINES)]) -> Cuis
     """A bookmark of the menu."""
     with transaction() as db:
         return menu_pages.cuisine_page(db, require_profile(db, user_id), name)
+
+
+@router.get("/menu/weather")
+def offer_for_the_weather(user_id: CurrentUserId) -> WeatherOffer | None:
+    """The page asks for it after the first page is there. None: there is nothing to offer."""
+    return weather_offer(user_id)
 
 
 @router.get("/restaurants")

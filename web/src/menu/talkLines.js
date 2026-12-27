@@ -1,5 +1,5 @@
 // The sentences that the page itself says in the green box. In a Hinglish chat they are Hinglish
-// too. Buttons and titles stay English.
+// too. Buttons and titles stay English, only the weather offer has its own button in both.
 
 const ENGLISH = {
   and: ' and ',
@@ -22,6 +22,12 @@ const ENGLISH = {
   cartStays: 'Your cart is still here.',
   startOverHint: 'Your cart stays as it is.',
   showAgain: (allergies) => `I don’t leave out ${allergies} any more.`,
+  // the weather offer: a reason to ask, and never a claim about a dish
+  rain: (city) => `It’s raining in ${city}. Something spicy?`,
+  cold: (city, degrees) => `It’s ${degrees}° in ${city}. Something spicy?`,
+  hot: (city, degrees) => `It’s ${degrees}° in ${city}. Something mild?`,
+  'Something spicy': 'Find something spicy',
+  'Something mild': 'Find something mild',
   // only read aloud
   total: (amount) => `The total is ₹${amount}.`,
   tapToOrder: 'Tap the button to place the order.',
@@ -48,6 +54,11 @@ const HINGLISH = {
   cartStays: 'Aapka cart waise hi hai.',
   startOverHint: 'Aapka cart waise hi rahega.',
   showAgain: (allergies) => `Ab ${allergies} wali dishes bhi dikhengi.`,
+  rain: (city) => `${city} mein baarish ho rahi hai. Kuch teekha?`,
+  cold: (city, degrees) => `${city} mein ${degrees}° hai. Kuch teekha?`,
+  hot: (city, degrees) => `${city} mein ${degrees}° hai. Kuch kam teekha?`,
+  'Something spicy': 'Kuch teekha dikhao',
+  'Something mild': 'Kuch kam teekha dikhao', // typed, it does the same: KAM_TEEKHA in shortcuts.py
   total: (amount) => `Total ₹${amount} hai.`,
   tapToOrder: 'Order karne ke liye button dabaiye.',
 }

@@ -13,12 +13,13 @@ from app.db.models import Dish
 from app.genie.swap import MOST_SPICE, changed_swap, compared
 from app.genie.waiter import ANYTHING, plan
 from app.policy.chat_words import compares, plain_words
+from app.policy.picks import MILD
 from app.policy.restaurant_text import CUISINES
 from app.services.chat_state import ChatState, Choice
 
 FIXED = {
     "something spicy": {"spice_min": 4},
-    "something mild": {"spice_max": 1},
+    "something mild": {"spice_max": MILD},
     "something sweet": {"cuisine": "Desserts"},
     **{name.casefold(): {"cuisine": name} for name in CUISINES},
 }
@@ -26,6 +27,19 @@ WITH_A_NUMBER = [
     (re.compile(r"under ₹(\d{1,5})"), "max_price"),
     (re.compile(r"ready in (\d{1,3}) minutes"), "max_eta_minutes"),
 ]
+
+# The Hinglish button of the weather offer: see talkLines.js. A microphone may write Hindi letters.
+KAM_TEEKHA = re.compile(r"kuch kam (?:teekh|tikh)[ai] (?:dikhao|दिखाओ)")
+
+
+def read_button_words(memory: ChatState, text: str) -> Choice | None:
+    """ "Kuch kam teekha dikhao", typed or said, is the same as a tap on that button. An AI could
+    take it for a dish, for "mildly spicy", or for "less spicy" than the last list. Only while they
+    look for another dish in place of one in the cart, it does mean less spicy than that one."""
+    is_swap = memory.swap and not memory.swap.anywhere
+    if is_swap or not KAM_TEEKHA.fullmatch(plain_words(text)):
+        return None
+    return new_wish(memory, "Something mild", FIXED["something mild"])
 
 
 def read_shortcut(db: Session, memory: ChatState, text: str) -> Choice | None:

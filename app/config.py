@@ -148,6 +148,14 @@ def gnani_answers_per_day() -> int:
     return int(os.environ.get("GNANI_ANSWERS_PER_DAY") or 300)
 
 
+# The weather offer on the first menu page
+
+
+def pretend_weather() -> str | None:
+    """ "rain", "hot" or "cold", to see each offer on a local computer. Never on the live site."""
+    return None if on_vercel() else os.environ.get("PRETEND_WEATHER", "").strip().lower() or None
+
+
 # The admin page
 
 

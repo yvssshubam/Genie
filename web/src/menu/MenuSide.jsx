@@ -28,6 +28,7 @@ import StatusPage from './StatusPage.jsx'
 import { talkLines } from './talkLines.js'
 import { useCheckout } from './useCheckout.js'
 import { loadTalk, useTwiggy } from './useTwiggy.js'
+import { useWeatherOffer } from './useWeatherOffer.js'
 import { changesOf, cuisinePath, SHORT_WISHES, WISHES } from './words.js'
 
 const NEW_ORDER = 'Start a new order'
@@ -59,7 +60,17 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
   const [closedNews, setClosedNews] = useState([]) // ids of the status lines that were closed
   const isWide = useIsWide()
 
-  const twiggy = useTwiggy({ firstPage: start.chat, onAnswer: showAnswer, onStart: beforeSending, onCart: loadAgain, onLost })
+  // Only on the first menu page. On a phone its second page has no offer.
+  const isFirstPage = path === '/' && (isWide || turned !== path)
+  const weather = useWeatherOffer({ isWanted: isFirstPage && orders.live.length === 0, profile: user.profile })
+  const twiggy = useTwiggy({
+    firstPage: start.chat,
+    onAnswer: showAnswer,
+    onStart: beforeSending,
+    onSay: weather.end,
+    onCart: loadAgain,
+    onLost,
+  })
   const [words, setWords] = useState('') // in the box, not sent yet
   const [isSpoken, setIsSpoken] = useState(false) // at least a part of them came from the microphone
   const [heard, setHeard] = useState(null) // { text, isFinished }: the microphone is off, and now?
@@ -558,6 +569,11 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
     }
   }
 
+  // The tap sends the same words that a person could type, and the normal search answers them.
+  function offerNow({ reason, city, degrees, wish }) {
+    return { line: lines[reason](city, degrees), button: lines[wish], onTake: () => send(wish, true) }
+  }
+
   // Until the first words come. The steps say what is really done.
   function workingLine(steps) {
     if (isCart || isStatus || steps.length > 0) return lines.working
@@ -686,6 +702,7 @@ export default function MenuSide({ path, table, start, user, choices, cart, load
         }}
         onStartOver={canStartOver ? startOver : undefined}
         startOverHint={cart?.item_count > 0 ? lines.startOverHint : undefined}
+        offer={weather.offer ? offerNow(weather.offer) : undefined}
         orderNews={news.length > 0 ? { lines: news, onClose: closeNews } : undefined}
         isBusy={!isFree}
       />

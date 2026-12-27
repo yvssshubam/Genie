@@ -279,7 +279,8 @@ def test_the_new_dish_of_a_swap(chat, three, play):
         other = db.query(Dish.id).filter(
             Dish.restaurant_id == place, Dish.available, Dish.name.not_like("%Dosa%")
         )
-        old = other.first().id
+        first = other.add_columns(Dish.name).order_by(Dish.id).first()
+        old, old_name = first.id, first.name
     put(chat, **{old: 2})
     ask(chat, play, "swap it for a dosa", look(query="dosa", swap_out="it"))
     dosa = next(one for one in shown(chat) if place_of(one) == place_of(three[1]))
@@ -287,7 +288,7 @@ def test_the_new_dish_of_a_swap(chat, three, play):
     with transaction() as db:
         name = db.get_one(Dish, dosa).name.partition(" (")[0]
     ask(chat, play, f"{name} kar do")
-    assert cart(chat) == {dosa: 2} and "Lemon Rice ki jagah" in text_of(chat)
+    assert cart(chat) == {dosa: 2} and f"{old_name} ki jagah" in text_of(chat)
 
 
 def test_a_dish_that_is_against_a_new_allergy(chat, three, play):

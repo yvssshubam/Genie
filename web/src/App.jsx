@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { callServer, within } from './api.js'
+import { rememberWritten } from './menu/written.js'
 import { goTo, usePath } from './navigation.js'
 import { hasLanded, landAgain, rememberLogin, rememberOpened, startsClosed } from './opening.js'
 import { minutesLeft } from './orderStatus.js'
@@ -168,6 +169,7 @@ export default function App() {
     setCart(null)
     setStart(null)
     rememberLogin(false)
+    rememberWritten(false)
     landAgain()
     goTo('/login')
   }

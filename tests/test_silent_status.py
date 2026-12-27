@@ -88,6 +88,7 @@ const { show, close } = await vite.ssrLoadModule(pretend)
 const { default: MenuSide } = await vite.ssrLoadModule('/src/menu/MenuSide.jsx')
 const { default: TalkBox } = await vite.ssrLoadModule('/src/pieces/TalkBox.jsx')
 const { addUpdates, NO_UPDATES } = await vite.ssrLoadModule('/src/orderUpdates.js')
+const { isLive } = await vite.ssrLoadModule('/src/orderStatus.js')
 
 const nothing = { querySelector: () => null, addEventListener() {}, removeEventListener() {} }
 let known
@@ -97,7 +98,7 @@ const props = () => ({
   start: { first: given.first, chat: before }, user: given.user, choices: given.choices,
   cart: given.cart, loadCart: async () => given.cartAfter ?? given.cart, loadUser: async () => {},
   orders: {
-    live: known.orders, all: known.orders, lines: known.lines, now: Date.now(),
+    live: known.orders.filter(isLive), all: known.orders, lines: known.lines, now: Date.now(),
     loadOrders: async () => {}, clearLines() {},
   },
 })

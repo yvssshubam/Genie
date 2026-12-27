@@ -43,7 +43,7 @@ from app.genie.list_pick import (
 )
 from app.genie.my_order import answer_about_order
 from app.genie.past_orders import LOOKED, find_for_them, find_past_order
-from app.genie.shortcuts import read_shortcut
+from app.genie.shortcuts import read_button_words, read_shortcut
 from app.genie.swap import swap_words
 from app.genie.waiter import (
     KEEP_IT,
@@ -236,7 +236,7 @@ def start_turn(user_id: UUID, conversation_id: UUID, text: str, how: How = "type
         state.budget_open = False
         if not before:
             state.choices = opening_choices()
-        choice = read_choice(state, text)
+        choice = read_choice(state, text) or read_button_words(state, text)
         if choice is None and how == "tapped":
             choice = read_shortcut(db, state, text)
             if choice and amount:  # "Under ₹300" is a wish for this food, and goes with it

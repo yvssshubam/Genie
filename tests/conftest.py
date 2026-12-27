@@ -3,6 +3,7 @@
 import os
 import uuid
 
+import httpx2
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -20,7 +21,7 @@ from app.db.session import get_engine
 from app.genie import agent
 from app.main import app
 from app.seed import seed
-from app.services import accounts
+from app.services import accounts, weather
 from tests.helpers import FakeAI, new_browser, only_version, set_up, sign_up
 
 try:
@@ -37,6 +38,11 @@ os.environ["DATABASE_URL"] = TEST_URL.render_as_string(hide_password=False)
 models.ALLOW_MODEL_REQUESTS = False
 for name in ("GEMINI_API_KEY", "GROQ_API_KEY", "AI_PROVIDER_ORDER", "GNANI_API_KEY"):
     os.environ[name] = ""
+
+
+# And no test asks the real weather service.
+os.environ["PRETEND_WEATHER"] = ""
+weather.TRANSPORT = httpx2.MockTransport(lambda request: httpx2.Response(503))
 
 
 # The real password hash is slow on purpose, and most tests sign somebody up.

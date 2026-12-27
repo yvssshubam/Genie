@@ -13,9 +13,10 @@ const NOTHING_YET = { steps: [], line: '' }
 //
 // onAnswer(newPage) is called when a new answer is saved. It shows the new page with setPage.
 // onStart() is called for each new message, and for each button that changes something.
+// onSay() is called for each new message only, typed, tapped or spoken.
 // onCart() is called when the cart may be another one, while Genie works.
 // onLost() is called after an error: something may have changed, and we didn't hear of it.
-export function useTwiggy({ firstPage, onAnswer, onStart, onCart, onLost }) {
+export function useTwiggy({ firstPage, onAnswer, onStart, onSay, onCart, onLost }) {
   const [page, setPage] = useState(firstPage)
   const [problem, setProblem] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -45,6 +46,7 @@ export function useTwiggy({ firstPage, onAnswer, onStart, onCart, onLost }) {
   async function say(text, how) {
     if (isAnswering || busy) return
     onStart()
+    onSay()
     setProblem(null)
     setLive({ ...NOTHING_YET, said: text })
     setIsAnswering(true)
